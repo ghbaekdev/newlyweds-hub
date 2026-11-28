@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 
 import HousingNoticeSelection from '@/widgets/housing-notice-details/ui/HousingNoticeSelection';
 
@@ -7,9 +8,17 @@ import { MyhomeKind } from '@/entities/housing-notices/model/types';
 
 import Button from '@/shared/ui/Button';
 
-type Props = { notice: MyhomeNoticeDetail };
+type Props = {
+  notice: MyhomeNoticeDetail;
+  saveControl?: ReactNode;
+  eligibilityControl?: ReactNode;
+};
 
-export default function HousingNoticeDetailView({ notice }: Props) {
+export default function HousingNoticeDetailView({
+  notice,
+  saveControl,
+  eligibilityControl,
+}: Props) {
   const {
     applicationPeriods,
     eligibility,
@@ -29,6 +38,7 @@ export default function HousingNoticeDetailView({ notice }: Props) {
           <Link href="/housing" className="text-sm font-bold underline-offset-4 hover:underline">
             <span aria-hidden="true">← </span>공고 목록
           </Link>
+          <div className="mt-4">{saveControl}</div>
         </header>
         <div className="pt-10 pb-8 sm:pt-14 sm:pb-10">
           <p className="text-sm font-semibold text-[#37574b]">
@@ -110,6 +120,7 @@ export default function HousingNoticeDetailView({ notice }: Props) {
               자격 근거 · 원문 {eligibility.sourcePage}쪽
             </a>
           </section>
+          {eligibilityControl}
           <HousingNoticeSelection notice={notice} />
         </div>
       </div>

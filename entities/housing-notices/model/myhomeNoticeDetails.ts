@@ -68,4 +68,10 @@ export type MyhomeNoticeSummary = Pick<
   applicationPeriods?: ApplicationPeriod[];
   catalogPeriod?: { startsOn: string | null; endsOn: string | null };
   statusLabel?: string;
+  regions?: string[];
+  cancelled?: boolean;
+  matchedLocation?: string;
+  applicationStatus?: string;
+  eligibilityLabel?: string;
+  eligibilityUnmet?: boolean;
 };

@@ -2,9 +2,21 @@ import HousingNoticeList from '@/features/housing-filters/ui/HousingNoticeList';
 
 import type { MyhomeNoticeSummary } from '@/entities/housing-notices/model/myhomeNoticeDetails';
 
-type Props = { notices: MyhomeNoticeSummary[]; fetchedAt?: string };
+type Props = {
+  personalized?: MyhomeNoticeSummary[];
+  savedSlugs?: string[];
+  signedIn?: boolean;
+  notices: MyhomeNoticeSummary[];
+  fetchedAt?: string;
+};
 
-export default function HousingNoticesView({ notices, fetchedAt }: Props) {
+export default function HousingNoticesView({
+  notices,
+  fetchedAt,
+  savedSlugs,
+  signedIn,
+  personalized,
+}: Props) {
   return (
     <main className="hub-page">
       <div className="hub-container pt-8 pb-14 sm:pt-10">
@@ -23,7 +35,12 @@ export default function HousingNoticesView({ notices, fetchedAt }: Props) {
             </p>
           )}
         </header>
-        <HousingNoticeList notices={notices} />
+        <HousingNoticeList
+          notices={notices}
+          personalized={personalized}
+          savedSlugs={savedSlugs}
+          signedIn={signedIn}
+        />
       </div>
     </main>
   );

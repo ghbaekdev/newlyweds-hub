@@ -27,5 +27,7 @@ export async function saveHouseholdProfile(
   }
 
   revalidatePath('/my-page');
+  revalidatePath('/housing');
+  revalidatePath('/housing/[slug]', 'page');
   return { saved: true, message: '가구 조건을 저장했어요.' };
 }

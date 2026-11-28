@@ -45,5 +45,6 @@ export type MyhomeCatalogItem = {
 
 export type MyhomeCatalog = {
   fetchedAt: string;
+  verificationUnavailable?: boolean;
   notices: MyhomeCatalogItem[];
 };

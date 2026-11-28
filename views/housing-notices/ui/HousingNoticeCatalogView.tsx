@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 
 import { myhomePdfLabels, MyhomePdfStatus } from '@/entities/housing-notices/model/myhomeCatalog';
 import type { MyhomeCatalogItem } from '@/entities/housing-notices/model/myhomeCatalog';
@@ -8,9 +9,13 @@ import Button from '@/shared/ui/Button';
 import Collapsible, { CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/Collapsible';
 import Table, { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/Table';
 
-type Props = { notice: MyhomeCatalogItem };
+type Props = { notice: MyhomeCatalogItem; saveControl?: ReactNode; eligibilityControl?: ReactNode };
 
-export default function HousingNoticeCatalogView({ notice }: Props) {
+export default function HousingNoticeCatalogView({
+  notice,
+  saveControl,
+  eligibilityControl,
+}: Props) {
   const official = notice.resolvedOfficialUrl ?? notice.officialUrl;
   const pdf = notice.pdfStatus === MyhomePdfStatus.PARSED ? notice.pdfUrl : null;
 
@@ -21,6 +26,7 @@ export default function HousingNoticeCatalogView({ notice }: Props) {
           <Link href="/housing" className="text-sm font-bold hover:underline">
             <span aria-hidden="true">← </span>공고 목록
           </Link>
+          <div className="mt-4">{saveControl}</div>
         </header>
         <div className="pt-10 pb-8 sm:pt-14">
           <p className="text-sm font-semibold text-[#37574b]">
@@ -75,6 +81,7 @@ export default function HousingNoticeCatalogView({ notice }: Props) {
             마이홈 제공 일정입니다. 신청 대상별 일정은 공식 공고에서 확인하세요.
           </p>
         </section>
+        <div className="pb-6">{eligibilityControl}</div>
         <section className="border-t border-[#cdd8ce] pt-6" aria-labelledby="catalog-document">
           <h2 id="catalog-document" className="text-2xl font-bold tracking-tight">
             공고문 확인

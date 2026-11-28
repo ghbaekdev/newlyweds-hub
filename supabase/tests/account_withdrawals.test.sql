@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(28);
+select plan(34);
 
 insert into auth.users (id, aud, role) values
   ('af010000-0000-4000-8000-000000000001', 'authenticated', 'authenticated'),
@@ -24,6 +24,10 @@ insert into public.household_profiles (user_id, applicant_monthly_income_krw) va
   ('af010000-0000-4000-8000-000000000001', 0),
   ('af010000-0000-4000-8000-000000000002', 1000);
 
+insert into public.saved_housing_notices (user_id, notice_slug, title, kind, location) values
+  ('af010000-0000-4000-8000-000000000001', 'rent-1', 'first notice', '임대', '서울'),
+  ('af010000-0000-4000-8000-000000000002', 'rent-1', 'second notice', '임대', '서울');
+
 select ok(not has_function_privilege('authenticated', 'public.request_account_withdrawal(uuid,uuid,text,text)', 'EXECUTE'),
   'ordinary accounts cannot enqueue deletion directly');
 select ok(not has_function_privilege('anon', 'public.get_account_withdrawal_status(text)', 'EXECUTE'),
@@ -32,6 +36,18 @@ select ok(not has_function_privilege('anon', 'public.get_account_withdrawal_stat
 set local role authenticated;
 set local "request.jwt.claims" = '{"sub":"af010000-0000-4000-8000-000000000001","session_id":"af020000-0000-4000-8000-000000000001"}';
 select ok(public.is_active_service_account(), 'verified Kakao session is active');
+select is((select count(*) from public.saved_housing_notices), 1::bigint, 'only own saved notice is visible');
+select lives_ok($sql$insert into public.saved_housing_notices (user_id, notice_slug, title, kind, location)
+  values ('af010000-0000-4000-8000-000000000001', 'rent-1', 'duplicate', '임대', '서울')
+  on conflict (user_id, notice_slug) do nothing$sql$, 'retrying the save is safe');
+with removed as (
+  delete from public.saved_housing_notices
+  where user_id = 'af010000-0000-4000-8000-000000000002' returning 1
+) select is(count(*), 0::bigint, 'another account cannot remove a saved notice') from removed;
+select throws_ok($sql$insert into public.saved_housing_notices (user_id, notice_slug, title, kind, location)
+  values ('af010000-0000-4000-8000-000000000002', 'rent-2', 'foreign notice', '임대', '서울')$sql$,
+  '42501', 'new row violates row-level security policy for table "saved_housing_notices"',
+  'another account cannot save on behalf of an owner');
 select ok((select count(*) = 1 from public.account_profiles), 'own display name visible before withdrawal');
 select ok((select count(*) = 1 and min(applicant_monthly_income_krw) = 0
   from public.household_profiles), 'own household only and zero income are preserved');
@@ -69,6 +85,7 @@ set local role authenticated;
 set local "request.jwt.claims" = '{"sub":"af010000-0000-4000-8000-000000000001","session_id":"af020000-0000-4000-8000-000000000002"}';
 select ok(public.is_account_withdrawal_pending(), 'another browser session sees the pending account');
 select ok(not public.is_active_service_account(), 'pending account cannot access personal data');
+select is((select count(*) from public.saved_housing_notices), 0::bigint, 'pending withdrawal hides saved notices');
 select ok((select count(*) = 0 from public.account_profiles), 'pending account cannot read its display name');
 select ok((select count(*) = 0 from public.household_profiles), 'pending account cannot read its household');
 reset role;
@@ -122,6 +139,9 @@ update account_private.withdrawals set completed_at = now() - interval '25 hours
 do $$ begin perform account_private.process_account_withdrawals(); end; $$;
 select ok(public.get_account_withdrawal_status(repeat('a', 64)) is null,
   'completed receipts are purged after the retention window');
+
+select is((select count(*) from public.saved_housing_notices
+  where user_id = 'af010000-0000-4000-8000-000000000001'), 0::bigint, 'withdrawal deletes saved notices');
 
 select * from finish();
 rollback;

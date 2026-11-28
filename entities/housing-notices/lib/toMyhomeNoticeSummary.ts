@@ -1,4 +1,4 @@
-import { myhomePdfLabels } from '../model/myhomeCatalog';
+import { myhomePdfLabels, MyhomePdfStatus } from '../model/myhomeCatalog';
 import type { MyhomeCatalogItem } from '../model/myhomeCatalog';
 import type { MyhomeNoticeSummary } from '../model/myhomeNoticeDetails';
 
@@ -9,6 +9,8 @@ export function toMyhomeNoticeSummary(item: MyhomeCatalogItem): MyhomeNoticeSumm
     kind: item.kind,
     location: item.regions.join(', ') || '지역 미제공',
     catalogPeriod: { startsOn: item.startsOn, endsOn: item.endsOn },
+    regions: item.regions,
+    cancelled: item.pdfStatus === MyhomePdfStatus.CANCELLED,
     statusLabel: myhomePdfLabels[item.pdfStatus],
   };
 }

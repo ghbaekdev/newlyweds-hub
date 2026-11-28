@@ -5,8 +5,8 @@
     "kind": "임대",
     "eligibilityAsOf": "2026-11-19",
     "source": {
-      "supplierNoticeUrl": "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=2015122300021072&ccrCnntSysDsCd=03&uppAisTpCd=13&aisTpCd=26&mi=1026",
-      "pdfUrl": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69481261"
+      "supplierNoticeUrl": "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=2015122300021134&ccrCnntSysDsCd=03&uppAisTpCd=13&aisTpCd=26&mi=1026",
+      "pdfUrl": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69550896"
     },
     "applicationPeriods": [
       {
@@ -184,7 +184,7 @@
     },
     "slug": "rent-21590",
     "location": "경기 북부",
-    "reviewNote": "LH 상세 페이지에 정정 안내가 있습니다. 신청 전 최신 공고문을 확인하세요.",
+    "reviewNote": "LH 정정공고에서 양주시 공급 주택 1호가 제외됐습니다.",
     "eligibility": {
       "sourcePage": 3,
       "summary": "공고일 현재 무주택세대구성원으로 소득·자산 요건을 충족하는 신혼부부, 예비신혼부부, 한부모가족, 유자녀 혼인가구 또는 신생아 가구가 신청할 수 있습니다. 세부 조건은 가구 유형별로 다릅니다."

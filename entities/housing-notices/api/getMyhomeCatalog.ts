@@ -29,9 +29,10 @@ export async function getMyhomeCatalog(): Promise<MyhomeCatalog | null> {
     .eq('id', 1)
     .maybeSingle<{ snapshot: MyhomeCatalog }>();
 
+  if (error && local) return { ...local, verificationUnavailable: true };
+
   if (error && error.code !== 'PGRST205' && error.code !== '42P01') {
-    if (!local) throw new Error(`마이홈 목록 조회 실패: ${error.message}`);
-    console.warn(`마이홈 목록 조회 실패: ${error.code}`);
+    throw new Error(`마이홈 목록 조회 실패: ${error.message}`);
   }
 
   const published = data?.snapshot;

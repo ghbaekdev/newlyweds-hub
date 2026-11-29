@@ -1,5 +1,6 @@
 'use client';
 
+import { ChevronDown } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import {
@@ -267,22 +268,7 @@ export default function BenefitsBrowser({ benefits, regions }: Props) {
             혜택만 보여 드려요. 시·구청 홈페이지에 따로 공고된 사업이 있을 수 있습니다.
           </p>
         )}
-        <p className="text-hub-muted mb-3 text-sm">
-          최대 지원금액 순 · 실제 신청 자격은 상세와 원문에서 확인하세요.
-        </p>
-        {shown.length > 0 && (
-          <div
-            aria-hidden="true"
-            className="bg-hub-soft text-hub-accent hidden grid-cols-[minmax(0,1fr)_minmax(0,0.54fr)_minmax(0,0.60fr)_1rem] gap-3 rounded-t-xl px-4 py-2 text-sm font-semibold lg:grid"
-          >
-            <span>혜택명</span>
-            <span>지역</span>
-            <span>최대 지원·신청</span>
-          </div>
-        )}
-        <ul
-          className={`border-hub-line divide-hub-line divide-y overflow-hidden rounded-xl border bg-white ${shown.length ? 'lg:rounded-t-none lg:border-t-0' : ''}`}
-        >
+        <ul className="divide-hub-line border-hub-line divide-y border-y">
           {shown.map((benefit) => (
             <BenefitRow key={benefit.service_id} benefit={benefit} />
           ))}
@@ -315,35 +301,26 @@ function BenefitRow({ benefit: b }: BenefitRowProps) {
   return (
     <li id={`benefit-${b.service_id}`} className="target:bg-hub-soft scroll-mt-4">
       <Collapsible className="group">
-        <CollapsibleTrigger className="hover:bg-hub-row-hover focus-visible:bg-hub-row-hover grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_minmax(0,1fr)_1rem] items-center gap-x-3 gap-y-1 px-4 py-3 text-left lg:grid-cols-[minmax(0,1fr)_minmax(0,0.54fr)_minmax(0,0.60fr)_1rem]">
-          <span className="col-span-2 grid gap-0.5 lg:col-span-1">
-            <span className="text-hub-accent text-sm font-semibold">
-              {CATEGORY[b.category] ?? b.category}
-              {b.relevance === BenefitRelevance.INCLUDES && ' · 신혼 포함 일반'}
+        <CollapsibleTrigger className="hover:bg-hub-row-hover focus-visible:bg-hub-row-hover group/trigger flex w-full cursor-pointer items-start justify-between gap-3 px-3 py-4 text-left sm:px-4">
+          <span className="grid min-w-0 gap-1.5">
+            <span className="text-hub-muted text-sm">
+              {CATEGORY[b.category] ?? b.category} · {region || '지역 확인 필요'}
             </span>
-            <strong className="leading-snug tracking-tight group-hover:underline">{b.name}</strong>
+            <strong className="text-lg leading-snug tracking-tight group-hover/trigger:underline">
+              {b.name}
+            </strong>
+            <span className="text-hub-muted flex flex-wrap gap-x-3 gap-y-1 text-sm">
+              {b.amount_max_krw ? (
+                <strong className="text-hub-ink">최대 {won(b.amount_max_krw)}</strong>
+              ) : null}
+              <span>신청 {deadline}</span>
+            </span>
           </span>
-          <span className="text-hub-muted col-start-1 row-start-2 text-sm lg:col-start-2 lg:row-start-1">
-            {region || '지역 확인 필요'}
-          </span>
-          <span className="text-hub-muted col-start-2 row-start-2 grid gap-0.5 text-sm lg:col-start-3 lg:row-start-1">
-            {b.amount_max_krw ? (
-              <strong className="text-hub-accent">최대 {won(b.amount_max_krw)}</strong>
-            ) : null}
-            <span>신청 {deadline}</span>
-          </span>
-          <span
+          <ChevronDown
+            size={18}
             aria-hidden="true"
-            className="text-hub-accent col-start-3 row-start-1 group-data-[state=open]:hidden lg:col-start-4"
-          >
-            +
-          </span>
-          <span
-            aria-hidden="true"
-            className="text-hub-accent col-start-3 row-start-1 hidden group-data-[state=open]:inline lg:col-start-4"
-          >
-            −
-          </span>
+            className="text-hub-accent mt-1 shrink-0 group-data-[state=open]/trigger:rotate-180 motion-safe:transition-transform"
+          />
         </CollapsibleTrigger>
         <CollapsibleContent>
           <CollapsibleReveal>
@@ -370,6 +347,7 @@ function BenefitRow({ benefit: b }: BenefitRowProps) {
                 {b.tags.map((t) => (
                   <Badge key={t}>{TAG[t] ?? t}</Badge>
                 ))}
+                {b.relevance === BenefitRelevance.INCLUDES && <Badge>신혼 포함 일반</Badge>}
                 {b.stale_suspect && <Badge tone="amber">정보 확인 필요</Badge>}
               </div>
               <dl className="text-hub-muted space-y-1.5 text-sm">

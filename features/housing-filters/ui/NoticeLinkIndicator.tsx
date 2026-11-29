@@ -7,7 +7,7 @@ export default function NoticeLinkIndicator() {
   const { pending } = useLinkStatus();
 
   return (
-    <span className="text-hub-accent col-start-3 row-start-1 lg:col-start-4">
+    <span className="text-hub-accent mt-1 shrink-0">
       {pending ? (
         <LoaderCircle
           size={16}

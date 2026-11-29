@@ -6,28 +6,30 @@ type Props = { benefits: Benefit[] | null };
 
 export default function BenefitsPreview({ benefits }: Props) {
   return benefits?.length ? (
-    <ul className="divide-hub-line divide-y">
+    <ul className="mt-2 grid sm:grid-cols-2 sm:gap-x-7">
       {benefits.map((benefit) => {
         const area =
           benefit.level === BenefitLevel.NATIONAL
             ? '전국'
             : [benefit.sido, benefit.sigungu].filter(Boolean).join(' ');
         return (
-          <li key={benefit.service_id} className="max-sm:nth-[n+2]:hidden">
+          <li key={benefit.service_id} className="border-hub-line border-b">
             <Link
               href={`/benefits#benefit-${benefit.service_id}`}
-              className="group flex min-h-16 items-center justify-between gap-3 py-2"
+              className="group grid h-full content-start justify-items-start gap-2 py-4 sm:py-5"
             >
-              <span className="grid gap-0.5">
-                <span className="text-hub-muted text-sm">
-                  {BenefitCategoryLabel[benefit.category] ?? benefit.category}
-                  {area && ` · ${area}`}
-                </span>
-                <strong className="leading-snug group-hover:underline">{benefit.name}</strong>
+              <span className="bg-hub-soft text-hub-accent rounded-md px-2 py-1 text-xs font-semibold">
+                {BenefitCategoryLabel[benefit.category] ?? benefit.category}
               </span>
-              <span aria-hidden="true" className="text-hub-accent">
-                →
-              </span>
+              <h3 className="text-lg leading-snug font-bold group-hover:underline">
+                {benefit.name}
+              </h3>
+              {area && <p className="text-hub-muted text-sm">{area}</p>}
+              {benefit.amount_text && (
+                <p className="text-hub-ink line-clamp-2 text-sm font-medium">
+                  {benefit.amount_text}
+                </p>
+              )}
             </Link>
           </li>
         );

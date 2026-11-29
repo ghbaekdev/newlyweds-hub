@@ -9,12 +9,18 @@ import Button from '@/shared/ui/Button';
 import Collapsible, { CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/Collapsible';
 import Table, { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/Table';
 
-type Props = { notice: MyhomeCatalogItem; saveControl?: ReactNode; eligibilityControl?: ReactNode };
+type Props = {
+  notice: MyhomeCatalogItem;
+  saveControl?: ReactNode;
+  eligibilityControl?: ReactNode;
+  benefitControl?: ReactNode;
+};
 
 export default function HousingNoticeCatalogView({
   notice,
   saveControl,
   eligibilityControl,
+  benefitControl,
 }: Props) {
   const official = notice.resolvedOfficialUrl ?? notice.officialUrl;
   const pdf = notice.pdfStatus === MyhomePdfStatus.PARSED ? notice.pdfUrl : null;
@@ -81,7 +87,10 @@ export default function HousingNoticeCatalogView({
             마이홈 제공 일정입니다. 신청 대상별 일정은 공식 공고에서 확인하세요.
           </p>
         </section>
-        <div className="pb-6">{eligibilityControl}</div>
+        <div className="space-y-6 pb-6">
+          {eligibilityControl}
+          {benefitControl}
+        </div>
         <section className="border-t border-[#cdd8ce] pt-6" aria-labelledby="catalog-document">
           <h2 id="catalog-document" className="text-2xl font-bold tracking-tight">
             공고문 확인

@@ -12,12 +12,14 @@ type Props = {
   notice: MyhomeNoticeDetail;
   saveControl?: ReactNode;
   eligibilityControl?: ReactNode;
+  benefitControl?: ReactNode;
 };
 
 export default function HousingNoticeDetailView({
   notice,
   saveControl,
   eligibilityControl,
+  benefitControl,
 }: Props) {
   const {
     applicationPeriods,
@@ -121,6 +123,7 @@ export default function HousingNoticeDetailView({
             </a>
           </section>
           {eligibilityControl}
+          {benefitControl}
           <HousingNoticeSelection notice={notice} />
         </div>
       </div>

@@ -42,7 +42,10 @@ export default function MyPageView({ displayName, household, saved }: MyPageView
                   )}
                 </div>
               </section>
-              <section className="border-hub-line rounded-xl border bg-white p-6">
+              <section
+                id="household-conditions"
+                className="border-hub-line scroll-mt-6 rounded-xl border bg-white p-6"
+              >
                 <h2 className="text-lg font-semibold">가구 조건</h2>
                 <div className="mt-4">
                   {household === undefined ? (

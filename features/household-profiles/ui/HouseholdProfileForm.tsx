@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useActionState, useState } from 'react';
 
 import type { HouseholdProfile } from '@/entities/household-profiles/model/types';
@@ -94,6 +95,14 @@ export default function HouseholdProfileForm({ profile }: HouseholdProfileFormPr
           >
             {state.message}
           </p>
+          {state.saved && (
+            <Link
+              href="/housing"
+              className="text-hub-accent text-sm font-semibold underline underline-offset-4"
+            >
+              주택 공고 보기
+            </Link>
+          )}
         </div>
       </FieldSet>
     </form>

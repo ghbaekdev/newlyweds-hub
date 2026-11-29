@@ -6,7 +6,7 @@ import { createServerSupabase } from '@/shared/lib/supabase/serverClient';
 import type { Benefit } from '../model/types';
 
 const COLUMNS =
-  'service_id,name,org_name,level,sido,sigungu,relevance,category,benefit_type,summary,amount_max_krw,amount_text,' +
+  'service_id,source_hash,name,org_name,level,sido,sigungu,relevance,category,benefit_type,summary,amount_max_krw,amount_text,' +
   'marriage_max_years,prospective_allowed,age_min,age_max,income_kind,income_max_median_pct,income_max_annual_krw,' +
   'homeless_required,residency_required,residency_scope,residency_min_months,tags,deadline_type,apply_start,apply_end,' +
   'detail_url,eligibility,application,review,stale_suspect,confidence';

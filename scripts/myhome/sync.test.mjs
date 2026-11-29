@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { discoverLhPdf, processPdf, sync } from './sync.mjs';
+import { consolidateLhCorrections, discoverLhPdf, processPdf, sync } from './sync.mjs';
 
 test('PDF discovery follows the actual correction ID and ignores the static notice banner', () => {
   const html = `
@@ -146,4 +146,38 @@ test('publishing preserves old notices and merges successful sources when GH is 
   failRead = true;
   await assert.rejects(sync(directory, 0, true, []), /마이홈 게시 목록 조회 실패/);
   assert.equal(published, undefined);
+});
+
+test('LH explicitly linked revisions collapse to the latest notice before PDF processing', async (t) => {
+  const notice = (id, status, title = '수원당수 행복주택 모집공고') => ({
+    slug: 'rent-' + id,
+    title,
+    kind: '임대',
+    officialSource: 'lh',
+    officialUrl: 'https://apply.lh.or.kr/detail?panId=' + id,
+    noticeStatus: status,
+  });
+  const original = notice('1108', '정정공고중');
+  const intermediate = notice('1119', '정정공고중');
+  const latest = notice('1149', '공고중');
+  const unrelated = notice('1150', '공고중');
+  const complex = { ...original, slug: 'rent-complex', title: '별도 단지 모집' };
+  const all = [original, intermediate, latest, unrelated, complex];
+  t.mock.method(globalThis, 'fetch', async (input) => {
+    const id = new URL(input).searchParams.get('panId');
+    return new Response(
+      `<script>var currPanId = '${id === '1108' ? '1119' : '1149'}'; var currPanKdCd = '02';</script>`,
+    );
+  });
+  await consolidateLhCorrections(all, new Set(all.map((n) => n.slug)));
+  assert.equal(original.duplicateOf, latest.slug);
+  assert.equal(intermediate.duplicateOf, latest.slug);
+  assert.equal(latest.duplicateOf, undefined);
+  assert.equal(unrelated.duplicateOf, undefined);
+  assert.equal(complex.duplicateOf, undefined);
+
+  delete original.duplicateOf;
+  delete intermediate.duplicateOf;
+  await consolidateLhCorrections(all, new Set());
+  assert.equal(original.duplicateOf, latest.slug);
 });

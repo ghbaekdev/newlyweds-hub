@@ -42,7 +42,7 @@ async function RecentNotices() {
   const catalog = await getMyhomeCatalog().catch(() => undefined);
   const notices = catalog
     ? catalog.notices
-        .filter(({ title }) => isNewlywedNotice(title))
+        .filter(({ title, duplicateOf }) => !duplicateOf && isNewlywedNotice(title))
         .slice(0, 2)
         .map(toMyhomeNoticeSummary)
     : catalog === null

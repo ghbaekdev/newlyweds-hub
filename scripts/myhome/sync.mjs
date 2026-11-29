@@ -5,6 +5,15 @@ import { mkdir, readFile, rename, rmdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import {
+  enrichBoardNotice,
+  fetchGhNotices,
+  fetchLhNotices,
+  fetchShNotices,
+  mergeNotices,
+  readLhApplicationStart,
+} from './provider-notices.mjs';
+
 const MYHOME = 'https://apis.data.go.kr/1613000/HWSPR02/';
 const LH = 'https://apply.lh.or.kr';
 const MAX_PDF_BYTES = 32 * 1024 * 1024;
@@ -206,15 +215,20 @@ async function syncDocument(notice, directory) {
   }
 
   let officialUrl = notice.officialUrl.replace(/^http:/, 'https:');
-  let attachment = discoverLhPdf(officialUrl, await (await loadLh(officialUrl)).text());
+  let html = await (await loadLh(officialUrl)).text();
+  let attachment = discoverLhPdf(officialUrl, html);
   const seen = new Set([officialUrl]);
   while (attachment.correctionUrl && !attachment.cancelled) {
     if (seen.has(attachment.correctionUrl) || seen.size >= 5)
       return { pdfStatus: 'correction_pending', pdfUrl: null, pdfHash: null, extracted: null };
     officialUrl = attachment.correctionUrl;
     seen.add(officialUrl);
-    attachment = discoverLhPdf(officialUrl, await (await loadLh(officialUrl)).text());
+    html = await (await loadLh(officialUrl)).text();
+    attachment = discoverLhPdf(officialUrl, html);
   }
+  const startsOn =
+    notice.officialSource === 'lh' && readLhApplicationStart(html, notice.announceDate);
+  if (startsOn && (!notice.endsOn || startsOn <= notice.endsOn)) notice.startsOn = startsOn;
   const pdfUrl = attachment.pdfUrl;
   if (!pdfUrl || attachment.cancelled) {
     const pdfStatus = attachment.cancelled
@@ -239,13 +253,41 @@ async function syncDocument(notice, directory) {
 }
 
 function shouldCheck(notice, today, now) {
-  if (!notice.checkedAt) return true;
   if (['manual', 'cancelled'].includes(notice.pdfStatus)) return false;
+  if (!notice.checkedAt) return !notice.officialSource || !notice.endsOn || notice.endsOn >= today;
   if (notice.pdfStatus === 'failed')
     return now.getTime() - Date.parse(notice.checkedAt) >= 3_600_000;
   if (notice.endsOn && notice.endsOn < today && notice.pdfStatus !== 'correction_pending')
     return false;
   return now.getTime() - Date.parse(notice.checkedAt) >= DAY;
+}
+
+async function updateBoardSchedules(ordered, touched, today, now) {
+  for (const source of ['sh', 'gh']) {
+    const candidates = ordered
+      .filter(
+        (notice) =>
+          notice.officialSource === source &&
+          touched.has(notice.slug) &&
+          notice.pdfStatus !== 'cancelled' &&
+          (!notice.endsOn || notice.endsOn >= today || !notice.scheduleCheckedAt) &&
+          (!notice.scheduleCheckedAt || now - Date.parse(notice.scheduleCheckedAt) >= 7 * DAY),
+      )
+      .sort((a, b) => (a.scheduleCheckedAt ?? '').localeCompare(b.scheduleCheckedAt ?? ''))
+      .slice(0, 12);
+    for (let offset = 0; offset < candidates.length; offset += 3) {
+      await Promise.all(
+        candidates.slice(offset, offset + 3).map(async (notice) => {
+          try {
+            const enriched = await enrichBoardNotice(notice);
+            Object.assign(notice, enriched, { scheduleCheckedAt: now.toISOString() });
+          } catch (error) {
+            console.warn(`${notice.slug} 접수 일정 확인 실패: ${error.message}`);
+          }
+        }),
+      );
+    }
+  }
 }
 
 export async function sync(directory, parseLimit, publish, selected) {
@@ -277,9 +319,25 @@ export async function sync(directory, parseLimit, publish, selected) {
     if (error) throw new Error(`마이홈 게시 목록 조회 실패: ${error.message}`);
     published = data?.snapshot;
   }
-  const fetched = (
-    await Promise.all(notices.map((kind) => fetchMyhome(kind, startMonth, endMonth, key)))
-  ).flat();
+  const from = `${startMonth.slice(0, 4)}-${startMonth.slice(4)}-01`;
+  const [myhome, providers] = await Promise.all([
+    Promise.all(notices.map((kind) => fetchMyhome(kind, startMonth, endMonth, key))),
+    Promise.allSettled([
+      fetchShNotices(from),
+      fetchGhNotices(from),
+      fetchLhNotices(key, from, today),
+    ]),
+  ]);
+  const official = providers.flatMap((result, index) => {
+    const provider = ['SH', 'GH', 'LH'][index];
+    if (result.status === 'fulfilled') {
+      console.log(`${provider} 공고 ${result.value.length}건 조회`);
+      return result.value;
+    }
+    console.warn(`${provider} 공고 조회 실패: ${result.reason.message}`);
+    return [];
+  });
+  const fetched = myhome.flat();
   const catalog = new Map();
   const previous = [local, published]
     .filter(Boolean)
@@ -287,20 +345,17 @@ export async function sync(directory, parseLimit, publish, selected) {
   for (const snapshot of previous) {
     for (const notice of snapshot.notices) catalog.set(notice.slug, notice);
   }
-  for (const item of fetched) {
-    const old = catalog.get(item.slug);
-    const sameSource =
-      old?.officialUrl === item.officialUrl && old?.noticeStatus === item.noticeStatus;
-    catalog.set(item.slug, { ...(sameSource ? old : { pdfStatus: 'pending' }), ...item });
-  }
-  const ordered = [...catalog.values()].sort(
+  const { notices: merged, touched } = mergeNotices([...catalog.values()], fetched, official);
+  const ordered = merged.sort(
     (a, b) =>
       (b.announceDate ?? '').localeCompare(a.announceDate ?? '') || a.slug.localeCompare(b.slug),
   );
-  const candidates = fetched
-    .map(({ slug }) => catalog.get(slug))
+  const candidates = ordered
+    .filter(({ slug }) => touched.has(slug))
     .filter((notice) =>
-      selected.length ? selected.includes(notice.slug) : shouldCheck(notice, today, now),
+      selected.length
+        ? selected.includes(notice.slug)
+        : !notice.duplicateOf && shouldCheck(notice, today, now),
     )
     .sort(
       (a, b) =>
@@ -308,9 +363,9 @@ export async function sync(directory, parseLimit, publish, selected) {
         (a.checkedAt ?? '').localeCompare(b.checkedAt ?? ''),
     );
   const missing = selected.filter((slug) => !candidates.some((notice) => notice.slug === slug));
-  if (missing.length)
-    throw new Error(`마이홈 응답에서 공고를 찾을 수 없습니다: ${missing.join(', ')}`);
+  if (missing.length) throw new Error(`동기화 대상 공고를 찾을 수 없습니다: ${missing.join(', ')}`);
   const checkedAt = now.toISOString();
+  if (!selected.length) await updateBoardSchedules(ordered, touched, today, now);
 
   for (const notice of candidates.slice(0, parseLimit)) {
     try {
@@ -327,7 +382,7 @@ export async function sync(directory, parseLimit, publish, selected) {
     if (error) throw new Error(`Supabase 게시 실패: ${error.message}`);
   }
   console.log(
-    `마이홈 ${fetched.length}건 조회 · 저장 ${ordered.length}건 · 원문 확인 ${Math.min(candidates.length, parseLimit)}건`,
+    `마이홈 ${fetched.length}건 조회 · 기관 공고 ${official.length}건 조회 · 저장 ${ordered.length}건 · PDF 확인 ${Math.min(candidates.length, parseLimit)}건`,
   );
 }
 

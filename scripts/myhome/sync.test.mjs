@@ -41,12 +41,15 @@ test('parses identical PDF bytes once and parses a replacement at the same URL',
   }
 });
 
-test('publishing from a fresh runner preserves notices outside the API window', async (t) => {
+test('publishing preserves old notices and merges successful sources when GH is unavailable', async (t) => {
   const directory = await mkdtemp(path.join(tmpdir(), 'myhome-sync-test-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const previous = {
     fetchedAt: '2020-01-01T00:00:00.000Z',
-    notices: [{ slug: 'rent-1', title: 'Past notice', pdfStatus: 'parsed' }],
+    notices: [
+      { slug: 'rent-1', title: 'Past notice', pdfStatus: 'parsed' },
+      { slug: 'gh-1', title: 'Past GH notice', pdfStatus: 'manual' },
+    ],
   };
   const env = {
     DATA_GO_KR_SERVICE_KEY: 'test-key',
@@ -67,13 +70,49 @@ test('publishing from a fresh runner preserves notices outside the API window', 
   t.mock.method(globalThis, 'fetch', async (input, options) => {
     const url = new URL(input);
     if (url.hostname === 'apis.data.go.kr') {
+      if (url.pathname.includes('lhLeaseNoticeInfo1')) {
+        const dsList =
+          url.searchParams.get('UPP_AIS_TP_CD') === '06'
+            ? [
+                {
+                  PAN_ID: '0000061000',
+                  PAN_NM: '공공임대 입주자 모집공고',
+                  PAN_DT: '20261125',
+                  UPP_AIS_TP_CD: '06',
+                  AIS_TP_CD: '08',
+                  CCR_CNNT_SYS_DS_CD: '03',
+                  ALL_CNT: '1',
+                },
+              ]
+            : [];
+        return Response.json([{}, { resHeader: [{ SS_CODE: 'Y' }], dsList }]);
+      }
       const item = url.pathname.endsWith('/rsdtRcritNtcList')
-        ? [{ pblancId: 2, pblancNm: 'New notice' }]
+        ? [
+            {
+              pblancId: 2,
+              pblancNm: 'New notice',
+              url: 'https://apply.lh.or.kr/test?panId=0000061000',
+            },
+          ]
         : [];
       return Response.json({
         response: { header: { resultCode: '00' }, body: { totalCount: item.length, item } },
       });
     }
+    if (url.hostname === 'housing.seoul.go.kr') {
+      const row = url.pathname.includes('publicLease')
+        ? `<tr><td>1</td><td>행복주택</td><td>신혼부부 입주자 모집</td><td>2099-01-01</td><td>-</td><td>모집중</td><td>공급부</td><td><a href="https://www.i-sh.co.kr/view.do?seq=12345">공고</a></td></tr>`
+        : '';
+      return new Response(
+        `<table><thead><tr><th>공고게시일</th></tr></thead><tbody>${row}</tbody></table>`,
+      );
+    }
+    if (url.hostname === 'www.i-sh.co.kr')
+      return new Response(
+        `<table><tr><td class="cont"><p>접수기간 : 2099.01.02 ~ 2099.01.03</p></td></tr></table>`,
+      );
+    if (url.hostname.endsWith('.gh.or.kr')) return new Response(null, { status: 503 });
     assert.equal(url.pathname, '/rest/v1/myhome_catalog');
     if (options.method === 'GET') {
       if (failRead) return Response.json({ message: 'Access denied' }, { status: 403 });
@@ -89,7 +128,19 @@ test('publishing from a fresh runner preserves notices outside the API window', 
     published?.notices.find(({ slug }) => slug === 'rent-1'),
     previous.notices[0],
   );
-  assert.equal(published?.notices.find(({ slug }) => slug === 'rent-2')?.title, 'New notice');
+  assert.equal(
+    published?.notices.find(({ slug }) => slug === 'rent-2')?.title,
+    '공공임대 입주자 모집공고',
+  );
+  assert.equal(
+    published?.notices.some(({ slug }) => slug === 'lh-0000061000'),
+    false,
+  );
+  assert.equal(published?.notices.find(({ slug }) => slug === 'sh-12345')?.endsOn, '2099-01-03');
+  assert.deepEqual(
+    published?.notices.find(({ slug }) => slug === 'gh-1'),
+    previous.notices[1],
+  );
 
   published = undefined;
   failRead = true;

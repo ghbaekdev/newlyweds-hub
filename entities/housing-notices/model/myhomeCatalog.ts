@@ -42,6 +42,7 @@ export type HousingCostOption = {
 
 export type MyhomeCatalogItem = {
   slug: string;
+  duplicateOf?: string;
   kind: MyhomeKind;
   title: string;
   supplier: string;

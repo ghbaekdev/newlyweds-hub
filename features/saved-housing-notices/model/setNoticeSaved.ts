@@ -11,7 +11,7 @@ import { saveHousingNotice } from '@/entities/saved-housing-notices/api/saveHous
 export async function setNoticeSaved(_: string, form: FormData): Promise<string> {
   const slug = form.get('slug');
   const intent = form.get('intent');
-  if (typeof slug !== 'string' || !/^(rent|sale)-[0-9]+$/.test(slug))
+  if (typeof slug !== 'string' || !/^(rent|sale|sh|gh|lh|gh-apply-[0-9]+)-[0-9]+$/.test(slug))
     return '공고를 확인할 수 없어요.';
   try {
     const account = await getCurrentAccount();

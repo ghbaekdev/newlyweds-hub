@@ -15,7 +15,7 @@ const links = [
 ] as const;
 
 const linkClass =
-  'text-hub-muted hover:text-hub-accent aria-[current]:bg-hub-soft aria-[current]:text-hub-accent flex min-h-11 items-center rounded-t-md px-2 text-sm font-semibold sm:rounded-md sm:px-3.5';
+  'text-hub-muted hover:text-hub-accent aria-[current]:text-hub-accent relative flex min-h-11 items-center rounded-md px-2 text-sm font-semibold sm:rounded-md sm:px-3.5';
 
 export default function SiteNavigation() {
   return (
@@ -41,7 +41,7 @@ export default function SiteNavigation() {
           {links.map(({ href, label }) => (
             <NavigationLink key={href} href={href} label={label} className={linkClass} />
           ))}
-          <Suspense fallback={null}>
+          <Suspense fallback={<span aria-hidden="true" className="h-11 w-14 sm:w-20" />}>
             <AccountNavigation />
           </Suspense>
         </nav>

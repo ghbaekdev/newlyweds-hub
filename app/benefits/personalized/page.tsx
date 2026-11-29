@@ -1,5 +1,3 @@
-import { Suspense } from 'react';
-
 import PersonalizedBenefitsView from '@/views/personalized-benefits/ui/PersonalizedBenefitsView';
 
 import { isWithdrawalPending } from '@/entities/account-withdrawals/api/isWithdrawalPending';
@@ -17,27 +15,12 @@ import {
 } from '@/entities/benefits/model/personalizedBenefits';
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
 
-export const metadata = {
-  title: '우리 집에 맞는 혜택',
-  robots: { index: false },
-};
+export const metadata = { title: '우리 집에 맞는 혜택', robots: { index: false } };
 
 type Props = Pick<PageProps<'/benefits/personalized'>, 'searchParams'>;
 
 export default function Page({ searchParams }: Props) {
-  return (
-    <Suspense
-      fallback={
-        <main className="hub-page" aria-busy="true">
-          <p className="hub-container pt-8 text-sm" role="status">
-            맞춤 혜택을 불러오고 있어요…
-          </p>
-        </main>
-      }
-    >
-      <PersonalizedBenefits searchParams={searchParams} />
-    </Suspense>
-  );
+  return <PersonalizedBenefits searchParams={searchParams} />;
 }
 
 async function PersonalizedBenefits({ searchParams }: Props) {

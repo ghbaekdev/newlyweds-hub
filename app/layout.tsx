@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from 'next/font/google';
 
 import SiteNavigation from '@/widgets/site-navigation/ui/SiteNavigation';
 
+import AppMotionProvider from '@/shared/ui/AppMotionProvider';
 import ToastProvider from '@/shared/ui/ToastProvider';
 
 import { siteDescription, siteTitle } from './_lib/seo';
@@ -24,8 +25,10 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="ko" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <SiteNavigation />
-        <ToastProvider>{children}</ToastProvider>
+        <AppMotionProvider>
+          <SiteNavigation />
+          <ToastProvider>{children}</ToastProvider>
+        </AppMotionProvider>
       </body>
     </html>
   );

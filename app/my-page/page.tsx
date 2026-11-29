@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
-import { Suspense } from 'react';
 
 import MyPageView from '@/views/my-pages/ui/MyPageView';
 
@@ -19,11 +18,7 @@ import { myhomePdfLabels, MyhomePdfStatus } from '@/entities/housing-notices/mod
 import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
 
 export default function AccountPage() {
-  return (
-    <Suspense fallback={<main className="hub-page" aria-busy="true" />}>
-      <AccountContent />
-    </Suspense>
-  );
+  return <AccountContent />;
 }
 
 async function AccountContent() {

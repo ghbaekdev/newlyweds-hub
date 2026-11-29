@@ -248,7 +248,7 @@ function shouldCheck(notice, today, now) {
   return now.getTime() - Date.parse(notice.checkedAt) >= DAY;
 }
 
-async function sync(directory, parseLimit, publish, selected) {
+export async function sync(directory, parseLimit, publish, selected) {
   const configured = process.env.DATA_GO_KR_SERVICE_KEY?.trim();
   if (!configured) throw new Error('DATA_GO_KR_SERVICE_KEY가 필요합니다.');
   const key = decodeURIComponent(configured);
@@ -261,11 +261,32 @@ async function sync(directory, parseLimit, publish, selected) {
     .replace('-', '');
   const endMonth = today.slice(0, 7).replace('-', '');
   const catalogPath = path.join(directory, 'catalog.json');
-  const previous = await readJson(catalogPath, { notices: [] });
+  const local = await readJson(catalogPath, null);
+  let client;
+  let published;
+  if (publish) {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const secret = process.env.SUPABASE_SECRET_KEY;
+    if (!url || !secret) throw new Error('Supabase URL과 적재용 키가 필요합니다.');
+    client = createClient(url, secret, { auth: { persistSession: false } });
+    const { data, error } = await client
+      .from('myhome_catalog')
+      .select('snapshot')
+      .eq('id', 1)
+      .maybeSingle();
+    if (error) throw new Error(`마이홈 게시 목록 조회 실패: ${error.message}`);
+    published = data?.snapshot;
+  }
   const fetched = (
     await Promise.all(notices.map((kind) => fetchMyhome(kind, startMonth, endMonth, key)))
   ).flat();
-  const catalog = new Map(previous.notices.map((notice) => [notice.slug, notice]));
+  const catalog = new Map();
+  const previous = [local, published]
+    .filter(Boolean)
+    .sort((a, b) => a.fetchedAt.localeCompare(b.fetchedAt));
+  for (const snapshot of previous) {
+    for (const notice of snapshot.notices) catalog.set(notice.slug, notice);
+  }
   for (const item of fetched) {
     const old = catalog.get(item.slug);
     const sameSource =
@@ -301,11 +322,7 @@ async function sync(directory, parseLimit, publish, selected) {
   }
   const snapshot = { fetchedAt: checkedAt, notices: ordered };
   await writeAtomic(catalogPath, JSON.stringify(snapshot));
-  if (publish) {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const secret = process.env.SUPABASE_SECRET_KEY;
-    if (!url || !secret) throw new Error('Supabase URL과 적재용 키가 필요합니다.');
-    const client = createClient(url, secret, { auth: { persistSession: false } });
+  if (client) {
     const { error } = await client.from('myhome_catalog').upsert({ id: 1, snapshot });
     if (error) throw new Error(`Supabase 게시 실패: ${error.message}`);
   }

@@ -27,14 +27,9 @@ export function getApplicationStatus(period: Period | undefined, now: number) {
   return ApplicationStatus.UNKNOWN;
 }
 
-type ReviewedRule = {
-  slug: string;
-  pdfUrl: string;
-  pdfHash: string;
-  periods: { opensOn: string; closesOn: string; opensAt: string; closesAt: string }[];
-};
+type ApplicationWindow = { opensOn: string; closesOn: string; opensAt: string; closesAt: string };
 
-export function getRouteApplicationStatus(period: ReviewedRule['periods'][number], now: number) {
+export function getRouteApplicationStatus(period: ApplicationWindow, now: number) {
   return getApplicationStatus(
     {
       startsOn: period.opensOn,
@@ -44,29 +39,4 @@ export function getRouteApplicationStatus(period: ReviewedRule['periods'][number
     },
     now,
   );
-}
-
-export function getNoticeRuleAvailability(
-  rule: ReviewedRule,
-  notice:
-    | { slug: string; pdfUrl?: string | null; pdfHash?: string | null; pdfStatus: string }
-    | undefined,
-  now: number,
-) {
-  if (notice?.pdfStatus === 'cancelled') return 'cancelled';
-  if (
-    !notice ||
-    notice.slug !== rule.slug ||
-    notice.pdfStatus !== 'parsed' ||
-    notice.pdfUrl !== rule.pdfUrl ||
-    notice.pdfHash !== rule.pdfHash
-  )
-    return 'version';
-  if (
-    rule.periods.every(
-      (period) => getRouteApplicationStatus(period, now) === ApplicationStatus.CLOSED,
-    )
-  )
-    return 'closed';
-  return 'available';
 }

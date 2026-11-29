@@ -12,7 +12,6 @@ type Props = {
   savedSlugs?: string[];
   signedIn?: boolean;
   desiredRegions?: string[];
-  hasHouseholdConditions?: boolean;
   profileUnavailable?: boolean;
   notices: MyhomeNoticeSummary[];
   fetchedAt?: string;
@@ -25,11 +24,10 @@ export default function HousingNoticesView({
   signedIn,
   personalized,
   desiredRegions = [],
-  hasHouseholdConditions = false,
   profileUnavailable = false,
 }: Props) {
   const hasAccountState = signedIn !== undefined;
-  const setupNeeded = !hasHouseholdConditions || desiredRegions.length === 0;
+  const setupNeeded = desiredRegions.length === 0;
   const profilePath = '/my-page#household-conditions';
 
   return (
@@ -55,14 +53,10 @@ export default function HousingNoticesView({
           >
             <div>
               <h2 id="housing-setup" className="font-bold">
-                {hasHouseholdConditions
-                  ? '관심 있는 공급 지역을 추가해 보세요'
-                  : '우리 가구에 맞는 공고를 찾아보세요'}
+                관심 있는 공급 지역을 추가해 보세요
               </h2>
               <p className="text-hub-muted mt-1 text-sm">
-                {hasHouseholdConditions
-                  ? '희망 지역을 저장하면 공고 목록을 열 때 자동으로 적용돼요.'
-                  : '희망 지역과 가구 조건을 저장하면 다음 검색부터 자동으로 적용돼요.'}
+                희망 지역을 저장하면 공고 목록을 열 때 자동으로 적용돼요.
               </p>
             </div>
             <Button
@@ -71,28 +65,23 @@ export default function HousingNoticesView({
               className="inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold"
             >
               <Link href={signedIn ? profilePath : loginPath(profilePath)}>
-                {hasHouseholdConditions
-                  ? '희망 지역 등록'
-                  : signedIn
-                    ? '가구 조건 등록'
-                    : '로그인하고 조건 등록'}
+                {signedIn ? '희망 지역 등록' : '로그인하고 희망 지역 등록'}
               </Link>
             </Button>
           </section>
         )}
         {profileUnavailable && (
           <p role="status" className="text-hub-muted mb-5 text-sm">
-            저장한 가구 조건을 불러오지 못했어요. 새로고침해 주세요.
+            저장한 희망 지역을 불러오지 못했어요. 새로고침해 주세요.
           </p>
         )}
         <HousingNoticeList
-          key={JSON.stringify([hasAccountState, hasHouseholdConditions, desiredRegions])}
+          key={JSON.stringify([hasAccountState, desiredRegions])}
           notices={notices}
           personalized={personalized}
           savedSlugs={savedSlugs}
           signedIn={signedIn}
           desiredRegions={desiredRegions}
-          hasHouseholdConditions={hasHouseholdConditions}
         />
       </div>
     </main>

@@ -3,7 +3,6 @@ import { Suspense } from 'react';
 
 import HousingNoticesView from '@/views/housing-notices/ui/HousingNoticesView';
 
-import { summarizeHousingEligibility } from '@/features/housing-eligibility/lib/summarizeHousingEligibility';
 import {
   personalizeNotices,
   withApplicationStatus,
@@ -14,7 +13,6 @@ import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseh
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
 import { getMyhomeNoticeDetails } from '@/entities/housing-notices/api/getMyhomeNoticeDetails';
 import { toMyhomeNoticeSummary } from '@/entities/housing-notices/lib/toMyhomeNoticeSummary';
-import type { MyhomeCatalog } from '@/entities/housing-notices/model/myhomeCatalog';
 import { MyhomePdfStatus } from '@/entities/housing-notices/model/myhomeCatalog';
 import { samplePdfHashes } from '@/entities/housing-notices/model/samplePdfHashes';
 import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
@@ -50,7 +48,7 @@ export default async function Page() {
 
   return (
     <Suspense fallback={<HousingNoticesView notices={notices} fetchedAt={catalog?.fetchedAt} />}>
-      <HousingAccountList notices={notices} fetchedAt={catalog?.fetchedAt} catalog={catalog} />
+      <HousingAccountList notices={notices} fetchedAt={catalog?.fetchedAt} />
     </Suspense>
   );
 }
@@ -58,8 +56,7 @@ export default async function Page() {
 async function HousingAccountList({
   notices,
   fetchedAt,
-  catalog,
-}: React.ComponentProps<typeof HousingNoticesView> & { catalog: MyhomeCatalog | null }) {
+}: React.ComponentProps<typeof HousingNoticesView>) {
   const account = await getCurrentAccount();
   const [saved, household] = account
     ? await Promise.all([
@@ -68,45 +65,14 @@ async function HousingAccountList({
       ])
     : [[], null];
   const desired = household?.desired_regions ?? [];
-  const hasHouseholdConditions =
-    household != null &&
-    Object.entries(household).some(([key, value]) => key !== 'desired_regions' && value != null);
   const now = await getRequestTime();
-  const catalogItems = new Map(
-    (catalog?.verificationUnavailable ? [] : catalog?.notices)?.map((item) => [item.slug, item]),
-  );
-  const withEligibility = (notice: (typeof notices)[number], desiredRegions?: string[]) => {
-    const result = summarizeHousingEligibility(
-      notice.slug,
-      catalogItems.get(notice.slug),
-      household ?? null,
-      now,
-      desiredRegions,
-    );
-    return {
-      ...notice,
-      eligibilityLabel: result.label,
-      eligibilityStatus: result.status,
-      regions: result.regions ?? notice.regions,
-      applicationPeriods: result.periods ?? notice.applicationPeriods,
-    };
-  };
-  const personalized = desired.length
-    ? personalizeNotices(
-        notices.map((notice) => withEligibility(notice, desired)),
-        desired,
-        now,
-      )
-    : undefined;
+  const personalized = desired.length ? personalizeNotices(notices, desired, now) : undefined;
   return (
     <HousingNoticesView
-      notices={notices.map((notice) =>
-        withApplicationStatus(hasHouseholdConditions ? withEligibility(notice) : notice, now),
-      )}
+      notices={notices.map((notice) => withApplicationStatus(notice, now))}
       fetchedAt={fetchedAt}
       personalized={personalized}
       desiredRegions={desired}
-      hasHouseholdConditions={hasHouseholdConditions}
       profileUnavailable={Boolean(account) && household === undefined}
       signedIn={Boolean(account)}
       savedSlugs={saved?.map((notice) => notice.notice_slug)}

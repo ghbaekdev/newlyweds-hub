@@ -405,7 +405,7 @@ function recruitmentTitle(notice) {
     .replace(/[^\p{L}\p{N}]/gu, '');
 }
 
-function sameRecruitment(first, second) {
+export function sameRecruitment(first, second) {
   return first.kind === second.kind && recruitmentTitle(first) === recruitmentTitle(second);
 }
 

@@ -12,6 +12,7 @@ import {
   fetchShNotices,
   mergeNotices,
   readLhApplicationStart,
+  sameRecruitment,
 } from './provider-notices.mjs';
 
 const MYHOME = 'https://apis.data.go.kr/1613000/HWSPR02/';
@@ -62,6 +63,68 @@ export function discoverLhPdf(publicUrl, html) {
     cancelled: currentKind === '03',
     pdfUrl: candidates.length === 1 ? `${LH}/lhapply/lhFile.do?fileid=${candidates[0][1]}` : null,
   };
+}
+
+function lhPanId(value) {
+  const url = value && new URL(value);
+  return url?.hostname === 'apply.lh.or.kr' ? url.searchParams.get('panId') : null;
+}
+
+export async function consolidateLhCorrections(notices, touched) {
+  const byId = new Map();
+  for (const notice of notices) {
+    const id = lhPanId(notice.officialUrl);
+    if (!id) continue;
+    if (!byId.has(id)) byId.set(id, []);
+    byId.get(id).push(notice);
+  }
+  const candidates = [...byId.values()].filter((group) =>
+    group.some((notice) => touched.has(notice.slug) && notice.noticeStatus === '정정공고중'),
+  );
+  for (let offset = 0; offset < candidates.length; offset += 5) {
+    await Promise.all(
+      candidates.slice(offset, offset + 5).map(async (group) => {
+        const url = group[0].officialUrl.replace(/^http:/, 'https:');
+        try {
+          const html = await (await loadLh(url)).text();
+          const { correctionUrl } = discoverLhPdf(url, html);
+          // A temporary error or an unexpected detail page must not erase a verified relationship.
+          if (correctionUrl) for (const notice of group) notice.lhCorrectionUrl = correctionUrl;
+        } catch (error) {
+          console.warn(`${group[0].slug} LH 정정 연결 조회 실패: ${error.message}`);
+        }
+      }),
+    );
+  }
+
+  const links = new Map();
+  for (const notice of notices) {
+    const id = lhPanId(notice.officialUrl);
+    const targetId = lhPanId(notice.lhCorrectionUrl);
+    if (!targetId || id === targetId) continue;
+    const targets = (byId.get(targetId) ?? []).filter((target) => !target.duplicateOf);
+    const matching = targets.filter((target) => sameRecruitment(notice, target));
+    const target =
+      matching.length === 1
+        ? matching[0]
+        : byId.get(id)?.length === 1 && targets.length === 1
+          ? targets[0]
+          : undefined;
+    if (target && !notice.duplicateOf) links.set(notice.slug, target);
+  }
+  for (const notice of notices) {
+    let target = links.get(notice.slug);
+    const seen = new Set([notice.slug]);
+    while (target && !seen.has(target.slug)) {
+      const next = links.get(target.slug);
+      if (!next) {
+        notice.duplicateOf = target.slug;
+        break;
+      }
+      seen.add(target.slug);
+      target = next;
+    }
+  }
 }
 
 export async function processPdf(directory, bytes, parse) {
@@ -350,6 +413,7 @@ export async function sync(directory, parseLimit, publish, selected) {
     (a, b) =>
       (b.announceDate ?? '').localeCompare(a.announceDate ?? '') || a.slug.localeCompare(b.slug),
   );
+  await consolidateLhCorrections(ordered, touched);
   const candidates = ordered
     .filter(({ slug }) => touched.has(slug))
     .filter((notice) =>

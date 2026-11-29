@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { Suspense } from 'react';
 
 import LoginView from '@/views/logins/ui/LoginView';
 
@@ -12,11 +11,7 @@ import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
 export const metadata: Metadata = { title: '로그인', robots: { index: false } };
 
 export default function LoginPage({ searchParams }: PageProps<'/login'>) {
-  return (
-    <Suspense fallback={<main className="hub-page" aria-busy="true" />}>
-      <LoginContent searchParams={searchParams} />
-    </Suspense>
-  );
+  return <LoginContent searchParams={searchParams} />;
 }
 
 async function LoginContent({ searchParams }: Pick<PageProps<'/login'>, 'searchParams'>) {

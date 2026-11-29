@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
   BenefitLevel,
@@ -17,7 +17,11 @@ import type { Benefit, EligibilityScope as Scope } from '@/entities/benefits/mod
 import Badge from '@/shared/ui/Badge';
 import Button from '@/shared/ui/Button';
 import Checkbox from '@/shared/ui/Checkbox';
-import Collapsible, { CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/Collapsible';
+import Collapsible, {
+  CollapsibleContent,
+  CollapsibleReveal,
+  CollapsibleTrigger,
+} from '@/shared/ui/Collapsible';
 import FieldSet, { FieldLegend } from '@/shared/ui/FieldSet';
 import FilterPanel from '@/shared/ui/FilterPanel';
 import Input from '@/shared/ui/Input';
@@ -50,6 +54,11 @@ export default function BenefitsBrowser({ benefits, regions }: Props) {
   const [includeBroad, setIncludeBroad] = useState(true);
   const [hideStale, setHideStale] = useState(true);
   const [categories, setCategories] = useState<Set<Category>>(new Set());
+
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (id.startsWith('benefit-')) document.getElementById(id)?.scrollIntoView();
+  }, []);
 
   const sidos = Object.keys(regions).sort();
   const localCount: Record<string, number> = {};
@@ -264,14 +273,16 @@ export default function BenefitsBrowser({ benefits, regions }: Props) {
         {shown.length > 0 && (
           <div
             aria-hidden="true"
-            className="bg-hub-soft text-hub-accent hidden grid-cols-[minmax(0,1fr)_minmax(0,0.54fr)_minmax(0,0.60fr)_1rem] gap-3 px-4 py-2 text-sm font-semibold lg:grid"
+            className="bg-hub-soft text-hub-accent hidden grid-cols-[minmax(0,1fr)_minmax(0,0.54fr)_minmax(0,0.60fr)_1rem] gap-3 rounded-t-xl px-4 py-2 text-sm font-semibold lg:grid"
           >
             <span>혜택명</span>
             <span>지역</span>
             <span>최대 지원·신청</span>
           </div>
         )}
-        <ul className="divide-hub-line divide-y bg-white">
+        <ul
+          className={`border-hub-line divide-hub-line divide-y overflow-hidden rounded-xl border bg-white ${shown.length ? 'lg:rounded-t-none lg:border-t-0' : ''}`}
+        >
           {shown.map((benefit) => (
             <BenefitRow key={benefit.service_id} benefit={benefit} />
           ))}
@@ -335,73 +346,75 @@ function BenefitRow({ benefit: b }: BenefitRowProps) {
           </span>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <div className="grid gap-3 px-4 pt-1 pb-4">
-            {b.summary && <p className="text-hub-muted text-sm">{b.summary}</p>}
-            <div className="flex flex-wrap gap-1">
-              {b.marriage_max_years !== null && (
-                <Badge tone="blue">혼인 {b.marriage_max_years}년 이내</Badge>
-              )}
-              {b.prospective_allowed && <Badge tone="blue">예비부부 가능</Badge>}
-              {(b.age_min !== null || b.age_max !== null) && (
-                <Badge>
-                  {b.age_min ?? ''}~{b.age_max ?? ''}세{scope(b.eligibility.age?.scope ?? null)}
-                </Badge>
-              )}
-              {income && <Badge>{income}</Badge>}
-              {b.homeless_required && <Badge>무주택</Badge>}
-              {b.residency_required && (
-                <Badge>
-                  거주{b.residency_min_months ? ` ${b.residency_min_months}개월+` : ''}
-                  {scope(b.residency_scope)}
-                </Badge>
-              )}
-              {b.tags.map((t) => (
-                <Badge key={t}>{TAG[t] ?? t}</Badge>
-              ))}
-              {b.stale_suspect && <Badge tone="amber">정보 확인 필요</Badge>}
+          <CollapsibleReveal>
+            <div className="grid gap-3 px-4 pt-1 pb-4">
+              {b.summary && <p className="text-hub-muted text-sm">{b.summary}</p>}
+              <div className="flex flex-wrap gap-1">
+                {b.marriage_max_years !== null && (
+                  <Badge tone="blue">혼인 {b.marriage_max_years}년 이내</Badge>
+                )}
+                {b.prospective_allowed && <Badge tone="blue">예비부부 가능</Badge>}
+                {(b.age_min !== null || b.age_max !== null) && (
+                  <Badge>
+                    {b.age_min ?? ''}~{b.age_max ?? ''}세{scope(b.eligibility.age?.scope ?? null)}
+                  </Badge>
+                )}
+                {income && <Badge>{income}</Badge>}
+                {b.homeless_required && <Badge>무주택</Badge>}
+                {b.residency_required && (
+                  <Badge>
+                    거주{b.residency_min_months ? ` ${b.residency_min_months}개월+` : ''}
+                    {scope(b.residency_scope)}
+                  </Badge>
+                )}
+                {b.tags.map((t) => (
+                  <Badge key={t}>{TAG[t] ?? t}</Badge>
+                ))}
+                {b.stale_suspect && <Badge tone="amber">정보 확인 필요</Badge>}
+              </div>
+              <dl className="text-hub-muted space-y-1.5 text-sm">
+                <Row k="기관" v={b.org_name} />
+                <Row k="금액" v={b.amount_text} />
+                <Row k="거주" v={b.eligibility.residency?.text} />
+                <Row
+                  k="혼인"
+                  v={[b.eligibility.marriage?.basis, b.eligibility.marriage?.prospective_text]
+                    .filter(Boolean)
+                    .join(' / ')}
+                />
+                <Row k="소득" v={b.eligibility.income?.text} />
+                <Row k="주택" v={b.eligibility.housing_limits} />
+                <Row k="기타" v={b.eligibility.other?.join(' · ')} />
+                <Row
+                  k="신청"
+                  v={[b.application.text, b.application.method].filter(Boolean).join(' / ')}
+                />
+                <Row k="검수 메모" v={b.review.notes} />
+              </dl>
+              <div className="flex flex-wrap gap-4 text-sm">
+                {b.detail_url && (
+                  <a
+                    href={b.detail_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-hub-accent flex min-h-11 items-center font-semibold underline underline-offset-4"
+                  >
+                    보조금24 원문
+                  </a>
+                )}
+                {b.application.online_url && (
+                  <a
+                    href={b.application.online_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-hub-accent flex min-h-11 items-center font-semibold underline underline-offset-4"
+                  >
+                    온라인 신청
+                  </a>
+                )}
+              </div>
             </div>
-            <dl className="text-hub-muted space-y-1.5 text-sm">
-              <Row k="기관" v={b.org_name} />
-              <Row k="금액" v={b.amount_text} />
-              <Row k="거주" v={b.eligibility.residency?.text} />
-              <Row
-                k="혼인"
-                v={[b.eligibility.marriage?.basis, b.eligibility.marriage?.prospective_text]
-                  .filter(Boolean)
-                  .join(' / ')}
-              />
-              <Row k="소득" v={b.eligibility.income?.text} />
-              <Row k="주택" v={b.eligibility.housing_limits} />
-              <Row k="기타" v={b.eligibility.other?.join(' · ')} />
-              <Row
-                k="신청"
-                v={[b.application.text, b.application.method].filter(Boolean).join(' / ')}
-              />
-              <Row k="검수 메모" v={b.review.notes} />
-            </dl>
-            <div className="flex flex-wrap gap-4 text-sm">
-              {b.detail_url && (
-                <a
-                  href={b.detail_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-hub-accent flex min-h-11 items-center font-semibold underline underline-offset-4"
-                >
-                  보조금24 원문
-                </a>
-              )}
-              {b.application.online_url && (
-                <a
-                  href={b.application.online_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-hub-accent flex min-h-11 items-center font-semibold underline underline-offset-4"
-                >
-                  온라인 신청
-                </a>
-              )}
-            </div>
-          </div>
+          </CollapsibleReveal>
         </CollapsibleContent>
       </Collapsible>
     </li>

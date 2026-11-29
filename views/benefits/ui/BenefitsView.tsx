@@ -1,13 +1,11 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 
-import BenefitsBrowser from '@/features/benefit-filters/ui/BenefitsBrowser';
 import { personalizedBenefitsPath } from '@/features/personalized-benefits/lib/benefitPaths';
 
-import type { Benefit } from '@/entities/benefits/model/types';
+type Props = { children: ReactNode };
 
-type Props = { benefits: Benefit[]; regions: Record<string, string[]> };
-
-export default function BenefitsView({ benefits, regions }: Props) {
+export default function BenefitsView({ children }: Props) {
   return (
     <main className="hub-page">
       <div className="hub-container pt-8 pb-14 sm:pt-10">
@@ -35,7 +33,7 @@ export default function BenefitsView({ benefits, regions }: Props) {
             </Link>
           </div>
         </header>
-        <BenefitsBrowser benefits={benefits} regions={regions} />
+        {children}
       </div>
     </main>
   );

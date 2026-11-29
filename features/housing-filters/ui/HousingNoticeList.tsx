@@ -21,6 +21,7 @@ import Label from '@/shared/ui/Label';
 import Select, { SelectItem } from '@/shared/ui/Select';
 
 import { filterHousingNotices, HousingFilter } from '../lib/personalizeNotices';
+import NoticeLinkIndicator from './NoticeLinkIndicator';
 
 const kindLabels = {
   [MyhomeKind.RENT]: '공공임대',
@@ -87,16 +88,8 @@ export default function HousingNoticeList({
       label: '세부 공급 유형',
       options: supplyTypes.map((value) => [value, value]),
     },
-    {
-      key: 'supplier',
-      label: '공급기관',
-      options: suppliers.map((value) => [value, value]),
-    },
-    {
-      key: 'applicationStatus',
-      label: '접수 상태',
-      options: Object.entries(scheduleLabels),
-    },
+    { key: 'supplier', label: '공급기관', options: suppliers.map((value) => [value, value]) },
+    { key: 'applicationStatus', label: '접수 상태', options: Object.entries(scheduleLabels) },
     {
       key: 'eligibility',
       label: '가구 조건 판정',
@@ -173,7 +166,7 @@ export default function HousingNoticeList({
         {visible.length > 0 && (
           <div
             aria-hidden="true"
-            className={`bg-hub-soft text-hub-accent hidden grid-cols-[minmax(0,1fr)_minmax(0,0.55fr)_minmax(0,0.75fr)_1rem] gap-3 py-2 pl-4 text-sm font-semibold lg:grid ${savedSlugs ? 'pr-17' : 'pr-4'}`}
+            className={`bg-hub-soft text-hub-accent hidden grid-cols-[minmax(0,1fr)_minmax(0,0.55fr)_minmax(0,0.75fr)_1rem] gap-3 rounded-t-xl py-2 pl-4 text-sm font-semibold lg:grid ${savedSlugs ? 'pr-17' : 'pr-4'}`}
           >
             <span>공고명</span>
             <span>지역</span>
@@ -184,7 +177,9 @@ export default function HousingNoticeList({
         {visible.length === 0 && (
           <p className="text-hub-muted bg-white p-4 text-sm">조건에 맞는 공고가 없습니다.</p>
         )}
-        <ul className="divide-hub-line divide-y bg-white">
+        <ul
+          className={`border-hub-line divide-hub-line divide-y overflow-hidden rounded-xl border bg-white ${visible.length ? 'lg:rounded-t-none lg:border-t-0' : ''}`}
+        >
           {visible.map((notice) => {
             const periods = notice.applicationPeriods;
             const catalog = notice.catalogPeriod;
@@ -239,12 +234,7 @@ export default function HousingNoticeList({
                         ? `공고 일정 ${catalog.startsOn ?? '미정'} ~ ${catalog.endsOn ?? '미정'}`
                         : '접수 일정 미제공'}
                   </span>
-                  <span
-                    aria-hidden="true"
-                    className="text-hub-accent col-start-3 row-start-1 lg:col-start-4"
-                  >
-                    →
-                  </span>
+                  <NoticeLinkIndicator />
                 </Link>
                 {savedSlugs && (
                   <div className="pl-1">

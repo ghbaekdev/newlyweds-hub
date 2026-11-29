@@ -1,9 +1,5 @@
 import Link from 'next/link';
-
-import { BenefitCategoryLabel, BenefitLevel } from '@/entities/benefits/model/types';
-import type { Benefit } from '@/entities/benefits/model/types';
-import type { MyhomeNoticeSummary } from '@/entities/housing-notices/model/myhomeNoticeDetails';
-import { MyhomeKind } from '@/entities/housing-notices/model/types';
+import type { ReactNode } from 'react';
 
 import Card from '@/shared/ui/Card';
 
@@ -18,8 +14,8 @@ const services = [
 ] as const;
 
 type Props = {
-  notices: MyhomeNoticeSummary[] | null;
-  benefits: Benefit[] | null;
+  notices: ReactNode;
+  benefits: ReactNode;
 };
 
 export default function SupportHubView({ notices, benefits }: Props) {
@@ -82,49 +78,7 @@ export default function SupportHubView({ notices, benefits }: Props) {
                   </span>
                 </Link>
               </div>
-              {notices?.length ? (
-                <ul className="divide-hub-line divide-y">
-                  {notices.map((notice) => {
-                    const [location, ...otherLocations] = notice.location.split(', ');
-                    const start =
-                      notice.applicationPeriods?.[0]?.opensOn ?? notice.catalogPeriod?.startsOn;
-                    return (
-                      <li key={notice.slug} className="max-sm:nth-[n+2]:hidden">
-                        <Link
-                          href={`/housing/${notice.slug}`}
-                          prefetch={false}
-                          className="group flex min-h-16 items-center justify-between gap-3 py-2"
-                        >
-                          <span className="grid gap-0.5">
-                            <span className="text-hub-muted text-sm">
-                              {notice.kind === MyhomeKind.RENT ? '공공임대' : '공공분양'}
-                              {location && ` · ${location}`}
-                              {otherLocations.length > 0 && ` 외 ${otherLocations.length}곳`}
-                            </span>
-                            <strong className="leading-snug group-hover:underline">
-                              {notice.title}
-                            </strong>
-                          </span>
-                          {start && (
-                            <time
-                              dateTime={start}
-                              className="text-hub-accent shrink-0 text-sm font-semibold"
-                            >
-                              {start.slice(5).replace('-', '.')}
-                            </time>
-                          )}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <p className="text-hub-muted py-2 text-sm">
-                  {notices
-                    ? '표시할 주택 공고가 없습니다.'
-                    : '주택 공고 요약을 불러오지 못했습니다.'}
-                </p>
-              )}
+              {notices}
             </Card>
             <Card
               as="section"
@@ -145,43 +99,7 @@ export default function SupportHubView({ notices, benefits }: Props) {
                   </span>
                 </Link>
               </div>
-              {benefits?.length ? (
-                <ul className="divide-hub-line divide-y">
-                  {benefits.map((benefit) => {
-                    const area =
-                      benefit.level === BenefitLevel.NATIONAL
-                        ? '전국'
-                        : [benefit.sido, benefit.sigungu].filter(Boolean).join(' ');
-                    return (
-                      <li key={benefit.service_id} className="max-sm:nth-[n+2]:hidden">
-                        <Link
-                          href={`/benefits#benefit-${benefit.service_id}`}
-                          className="group flex min-h-16 items-center justify-between gap-3 py-2"
-                        >
-                          <span className="grid gap-0.5">
-                            <span className="text-hub-muted text-sm">
-                              {BenefitCategoryLabel[benefit.category] ?? benefit.category}
-                              {area && ` · ${area}`}
-                            </span>
-                            <strong className="leading-snug group-hover:underline">
-                              {benefit.name}
-                            </strong>
-                          </span>
-                          <span aria-hidden="true" className="text-hub-accent">
-                            →
-                          </span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <p className="text-hub-muted py-2 text-sm">
-                  {benefits
-                    ? '표시할 지원 혜택이 없습니다.'
-                    : '지원 혜택 요약을 불러오지 못했습니다.'}
-                </p>
-              )}
+              {benefits}
             </Card>
           </div>
         </div>

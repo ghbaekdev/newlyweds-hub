@@ -41,14 +41,7 @@ export default function HousingBenefitResults({
   if (selectedOption) backToNotice.set('supportHome', selectedOption);
   const loginReturn = `${noticePath}${backToNotice.size ? `?${backToNotice}` : ''}#housing-cost-support`;
   return (
-    <section
-      id="housing-cost-support"
-      aria-labelledby="housing-cost-title"
-      className="border-hub-line scroll-mt-4 space-y-3 border-t pt-6"
-    >
-      <h2 id="housing-cost-title" className="text-2xl font-bold tracking-tight">
-        이 주택과 함께 볼 주거비 지원
-      </h2>
+    <div className="space-y-3">
       <p className="text-hub-muted text-sm">
         {cancelled
           ? '취소된 공고의 참고용 혜택이에요.'
@@ -186,6 +179,6 @@ export default function HousingBenefitResults({
       >
         우리 집에 맞는 혜택 보기
       </Link>
-    </section>
+    </div>
   );
 }

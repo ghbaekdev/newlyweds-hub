@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -89,15 +90,23 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
     </section>
   );
   const benefitControl = (
-    <Suspense
-      fallback={
-        <p className="text-sm" role="status">
-          주거비 지원 후보 확인 중…
-        </p>
-      }
-    >
-      <NoticeBenefits result={result} searchParams={searchParams} />
-    </Suspense>
+    <details className="group border-hub-line border-t pt-6">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+        <h2 className="text-2xl font-bold tracking-tight">이 주택과 함께 볼 주거비 지원</h2>
+        <ChevronDown aria-hidden="true" className="size-5 shrink-0 group-open:rotate-180" />
+      </summary>
+      <div id="housing-cost-support" className="scroll-mt-4 pt-3">
+        <Suspense
+          fallback={
+            <p className="text-sm" role="status">
+              주거비 지원 후보 확인 중…
+            </p>
+          }
+        >
+          <NoticeBenefits result={result} searchParams={searchParams} />
+        </Suspense>
+      </div>
+    </details>
   );
   return result.source === 'sample' ? (
     <HousingNoticeDetailView

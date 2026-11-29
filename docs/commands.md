@@ -49,6 +49,8 @@ MYHOME_PYTHON=.cache/myhome-venv/bin/python node --env-file=.env.local scripts/m
 - 기본 실행은 신규·재확인 대상 PDF를 최대 10건 처리한다. `MYHOME_PARSE_LIMIT=0`은 목록만 갱신한다. `--notice=rent-21590`처럼 ID를 지정하면 해당 공고를 즉시 재확인한다.
 - LH 공고문 PDF를 자동으로 찾는다. 다른 공급기관, PDF 미제공, 추출할 텍스트가 없는 경우에도 목록과 공식 공고 링크를 표시한다.
 - 같은 SHA-256의 원본 PDF와 추출 결과는 한 번만 저장하고 이후 재사용한다. 정정공고 링크를 따라가고 실패한 원문 확인은 재시도 대상에 남긴다.
-- 배포 작업자는 영속 디스크를 `MYHOME_DATA_DIR`로 설정하고 동일 경로를 사용하는 작업 하나를 크론 등에서 반복 실행한다. 예를 들어 매시간 실행하면 기본 한도 내에서 대기열을 이어 처리한다.
-- 운영 DB에 `20261122000100_myhome_catalog.sql`을 적용한 뒤 동기화 명령에 `--publish`를 추가한다. Supabase에는 화면 표시용 목록과 추출 표 일부만 게시된다. PDF 원본과 전체 텍스트는 작업자 디스크에 남는다.
+- 운영 DB에 `20261122000100_myhome_catalog.sql`을 적용한다. `--publish`는 이전에 게시된 목록과 로컬 목록을 이어받아 화면 표시용 목록 및 추출 표 일부를 Supabase에 게시한다.
+- GitHub 저장소의 **Settings → Secrets and variables → Actions**에 `DATA_GO_KR_SERVICE_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`를 저장소 시크릿으로 등록한다. Supabase 설정은 Vercel 운영 배포가 조회하는 프로젝트와 일치해야 한다.
+- 기본 브랜치의 **Sync Myhome notices** 작업은 매일 오전 7시 23분(한국 시간)에 예약된다. 첫 게시나 수동 갱신은 **Actions → Sync Myhome notices → Run workflow**에서 실행한다. 운영 게시 작업은 이 워크플로에서만 실행한다.
+- GitHub 러너에서 PDF 원본과 전체 텍스트는 실행 중에만 보관한다. 별도 작업자에서 파일을 보관하려면 영속 디스크를 `MYHOME_DATA_DIR`로 지정한다.
 - 강제 종료로 `sync.lock`이 남으면 실행 중인 동기화 작업이 없는 것을 확인한 다음 해당 빈 디렉터리를 제거한다.

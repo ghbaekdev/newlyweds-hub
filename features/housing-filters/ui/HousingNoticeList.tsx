@@ -1,5 +1,6 @@
 'use client';
 
+import { CalendarDays } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
@@ -163,23 +164,12 @@ export default function HousingNoticeList({
             {visible.length}건
           </span>
         </h2>
-        {visible.length > 0 && (
-          <div
-            aria-hidden="true"
-            className={`bg-hub-soft text-hub-accent hidden grid-cols-[minmax(0,1fr)_minmax(0,0.55fr)_minmax(0,0.75fr)_1rem] gap-3 rounded-t-xl py-2 pl-4 text-sm font-semibold lg:grid ${savedSlugs ? 'pr-17' : 'pr-4'}`}
-          >
-            <span>공고명</span>
-            <span>지역</span>
-            <span>접수 기간</span>
-            {savedSlugs && <span className="sr-only">관심 공고</span>}
-          </div>
-        )}
         {visible.length === 0 && (
-          <p className="text-hub-muted bg-white p-4 text-sm">조건에 맞는 공고가 없습니다.</p>
+          <p className="text-hub-muted border-hub-line border-t p-4 text-sm">
+            조건에 맞는 공고가 없습니다.
+          </p>
         )}
-        <ul
-          className={`border-hub-line divide-hub-line divide-y overflow-hidden rounded-xl border bg-white ${visible.length ? 'lg:rounded-t-none lg:border-t-0' : ''}`}
-        >
+        <ul className="divide-hub-line border-hub-line divide-y border-y empty:hidden">
           {visible.map((notice) => {
             const periods = notice.applicationPeriods;
             const catalog = notice.catalogPeriod;
@@ -188,52 +178,71 @@ export default function HousingNoticeList({
                 key={notice.slug}
                 className={cn(
                   'hover:has-[>a:hover]:bg-hub-row-hover has-[>a:focus-visible]:bg-hub-row-hover',
-                  savedSlugs && 'grid grid-cols-[minmax(0,1fr)_auto] items-center pr-3',
+                  savedSlugs && 'grid grid-cols-[minmax(0,1fr)_auto] items-center pr-2',
                 )}
               >
                 <Link
                   href={`/housing/${notice.slug}`}
                   prefetch={false}
-                  className="group grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_1rem] items-center gap-x-3 gap-y-1 px-4 py-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.55fr)_minmax(0,0.75fr)_1rem]"
+                  className="group flex min-w-0 items-start justify-between gap-3 px-3 py-4 sm:px-4"
                 >
-                  <div className="col-span-2 min-w-0 lg:col-span-1">
-                    <p className="text-hub-accent text-sm font-semibold">
-                      {[kindLabels[notice.kind], notice.supplyType, notice.supplier]
+                  <div className="grid min-w-0 gap-1.5">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                      <span className="bg-hub-soft text-hub-accent rounded-md px-2 py-1">
+                        {notice.supplier || kindLabels[notice.kind]}
+                      </span>
+                      {notice.cancelled ? (
+                        <span className="text-hub-muted">취소된 공고</span>
+                      ) : (
+                        notice.applicationStatus && (
+                          <span
+                            className={cn(
+                              'rounded-md px-2 py-1',
+                              notice.applicationStatus === ApplicationStatus.OPEN
+                                ? 'bg-emerald-50 text-emerald-800'
+                                : 'text-hub-muted',
+                            )}
+                          >
+                            {notice.applicationStatus}
+                          </span>
+                        )
+                      )}
+                    </div>
+                    <h3 className="text-lg leading-snug font-bold tracking-tight group-hover:underline">
+                      {notice.title}
+                    </h3>
+                    <p className="text-hub-muted text-sm">
+                      {[
+                        notice.matchedLocation || notice.location,
+                        notice.supplier && kindLabels[notice.kind],
+                        notice.supplyType,
+                      ]
                         .filter(Boolean)
                         .join(' · ')}
                     </p>
-                    <h3 className="leading-snug font-bold tracking-tight group-hover:underline">
-                      {notice.title}
-                    </h3>
-                    {notice.applicationStatus && !notice.cancelled && (
-                      <p className="text-hub-muted text-sm">{notice.applicationStatus}</p>
-                    )}
+                    <div className="text-hub-ink flex items-start gap-1.5 text-sm">
+                      <CalendarDays size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+                      <span>
+                        {periods?.length
+                          ? periods.map((period) => (
+                              <span className="block" key={period.group}>
+                                {period.group} {period.opensOn} {period.opensAt} ~ {period.closesOn}{' '}
+                                {period.closesAt}
+                              </span>
+                            ))
+                          : catalog?.startsOn || catalog?.endsOn
+                            ? `${catalog.startsOn ?? '시작일 미정'} ~ ${catalog.endsOn ?? '마감일 미정'}`
+                            : '접수 일정 미제공'}
+                      </span>
+                    </div>
                     {notice.eligibilityLabel &&
                       notice.eligibilityLabel !== notice.applicationStatus && (
                         <p className="text-hub-muted text-sm">{notice.eligibilityLabel}</p>
                       )}
-                    {notice.statusLabel && (
-                      <p className="text-hub-muted mt-1 text-sm">{notice.statusLabel}</p>
-                    )}
                     {notice.reviewNote && (
-                      <p className="mt-1 text-sm font-medium text-[#80511c]">{notice.reviewNote}</p>
+                      <p className="text-sm font-medium text-[#80511c]">{notice.reviewNote}</p>
                     )}
                   </div>
-                  <span className="text-hub-muted col-start-1 row-start-2 text-sm lg:col-start-2 lg:row-start-1">
-                    {notice.matchedLocation || notice.location}
-                  </span>
-                  <span className="text-hub-muted col-start-2 row-start-2 text-sm lg:col-start-3 lg:row-start-1">
-                    {periods?.length
-                      ? periods.map((period) => (
-                          <span className="block" key={period.group}>
-                            {period.group} {period.opensOn} {period.opensAt} ~ {period.closesOn}{' '}
-                            {period.closesAt}
-                          </span>
-                        ))
-                      : catalog?.startsOn || catalog?.endsOn
-                        ? `공고 일정 ${catalog.startsOn ?? '미정'} ~ ${catalog.endsOn ?? '미정'}`
-                        : '접수 일정 미제공'}
-                  </span>
                   <NoticeLinkIndicator />
                 </Link>
                 {savedSlugs && (

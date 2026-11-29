@@ -10,10 +10,8 @@ export default function BenefitsView({ children }: Props) {
     <main className="hub-page">
       <div className="hub-container pt-8 pb-14 sm:pt-10">
         <header className="mb-5 sm:mb-7">
-          <h1 className="text-4xl font-bold tracking-[-0.055em] sm:text-5xl">신혼부부 혜택 찾기</h1>
-          <p className="text-hub-muted mt-2">
-            거주 지역과 혼인 상태에 따라 주거비·결혼·건강 지원을 찾아보세요.
-          </p>
+          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">지원 혜택</h1>
+          <p className="text-hub-muted mt-2">지역별 주거비·결혼·건강 지원</p>
           <div className="flex flex-wrap items-center gap-x-4">
             <Link
               href={personalizedBenefitsPath}

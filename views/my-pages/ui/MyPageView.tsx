@@ -12,7 +12,7 @@ import Button from '@/shared/ui/Button';
 import MyPageTabs from './MyPageTabs';
 
 type MyPageViewProps = {
-  saved?: (SavedHousingNotice & { status: string; eligibilityLabel: string; hasDetail: boolean })[];
+  saved?: (SavedHousingNotice & { status: string; hasDetail: boolean })[];
   displayName: string | null | undefined;
   household: HouseholdProfile | null | undefined;
 };
@@ -105,8 +105,6 @@ export default function MyPageView({ displayName, household, saved }: MyPageView
                           )}
                           <p className="text-hub-muted text-sm">
                             공공{notice.kind} · {notice.location} · {notice.status}
-                            {notice.eligibilityLabel !== notice.status &&
-                              ` · ${notice.eligibilityLabel}`}
                           </p>
                         </div>
                         <SaveNoticeButton slug={notice.notice_slug} saved signedIn compact />

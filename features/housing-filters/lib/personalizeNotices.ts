@@ -6,9 +6,8 @@ import {
   getRouteApplicationStatus,
 } from '../../../entities/housing-notices/lib/getApplicationStatus.ts';
 import { matchNoticeRegions } from '../../../entities/housing-notices/lib/matchNoticeRegions.ts';
-import { NoticeEligibility } from '../../../entities/housing-notices/model/myhomeNoticeDetails.ts';
 
-export const HousingFilter = { ALL: '', ACTIVE: 'active', POSSIBLE: 'possible' } as const;
+export const HousingFilter = { ALL: '', ACTIVE: 'active' } as const;
 
 type Filters = {
   query: string;
@@ -16,7 +15,6 @@ type Filters = {
   supplier: string;
   supplyType: string;
   applicationStatus: string;
-  eligibility: string;
 };
 
 const statusOrder = [
@@ -49,16 +47,9 @@ export function filterHousingNotices(notices: MyhomeNoticeSummary[], filters: Fi
         (filters.applicationStatus === HousingFilter.ACTIVE
           ? status !== ApplicationStatus.CLOSED
           : status === filters.applicationStatus));
-    const matchesEligibility =
-      !filters.eligibility ||
-      (!notice.cancelled &&
-        (filters.eligibility === HousingFilter.POSSIBLE
-          ? notice.eligibilityStatus !== NoticeEligibility.UNMET
-          : notice.eligibilityStatus === filters.eligibility));
 
     return (
       matchesSchedule &&
-      matchesEligibility &&
       (!filters.kind || notice.kind === filters.kind) &&
       (!filters.supplier || notice.supplier === filters.supplier) &&
       (!filters.supplyType || notice.supplyType === filters.supplyType) &&

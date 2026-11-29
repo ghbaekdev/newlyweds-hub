@@ -5,7 +5,6 @@ import MyPageView from '@/views/my-pages/ui/MyPageView';
 
 import { loginPath } from '@/features/account-sessions/lib/loginPath';
 import { withdrawalStatusPath } from '@/features/account-withdrawals/lib/withdrawalPaths';
-import { summarizeHousingEligibility } from '@/features/housing-eligibility/lib/summarizeHousingEligibility';
 
 import { getAccountProfile } from '@/entities/account-profiles/api/getAccountProfile';
 import { isWithdrawalPending } from '@/entities/account-withdrawals/api/isWithdrawalPending';
@@ -42,12 +41,6 @@ async function AccountContent() {
       snapshot === null
         ? getMyhomeNoticeDetails().find((item) => item.slug === notice.notice_slug)
         : undefined;
-    const eligibility = summarizeHousingEligibility(
-      notice.notice_slug,
-      snapshot?.verificationUnavailable ? undefined : current,
-      household.status === 'fulfilled' ? household.value : null,
-      now,
-    );
     const lastPeriod = sample?.applicationPeriods.at(-1);
     const status =
       current?.pdfStatus === MyhomePdfStatus.CANCELLED ||
@@ -71,7 +64,6 @@ async function AccountContent() {
       title: current?.title ?? sample?.title ?? notice.title,
       location: current?.regions.join(', ') || notice.location,
       status,
-      eligibilityLabel: eligibility.label,
       hasDetail: Boolean(current || sample),
     };
   });

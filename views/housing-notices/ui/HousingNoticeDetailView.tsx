@@ -11,16 +11,10 @@ import Button from '@/shared/ui/Button';
 type Props = {
   notice: MyhomeNoticeDetail;
   saveControl?: ReactNode;
-  eligibilityControl?: ReactNode;
   benefitControl?: ReactNode;
 };
 
-export default function HousingNoticeDetailView({
-  notice,
-  saveControl,
-  eligibilityControl,
-  benefitControl,
-}: Props) {
+export default function HousingNoticeDetailView({ notice, saveControl, benefitControl }: Props) {
   const {
     applicationPeriods,
     eligibility,
@@ -122,7 +116,6 @@ export default function HousingNoticeDetailView({
               자격 근거 · 원문 {eligibility.sourcePage}쪽
             </a>
           </section>
-          {eligibilityControl}
           {benefitControl}
           <HousingNoticeSelection notice={notice} />
         </div>

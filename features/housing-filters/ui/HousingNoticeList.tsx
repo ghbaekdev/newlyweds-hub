@@ -7,10 +7,7 @@ import { useState } from 'react';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
 import { ApplicationStatus } from '@/entities/housing-notices/lib/getApplicationStatus';
-import {
-  type MyhomeNoticeSummary,
-  NoticeEligibility,
-} from '@/entities/housing-notices/model/myhomeNoticeDetails';
+import type { MyhomeNoticeSummary } from '@/entities/housing-notices/model/myhomeNoticeDetails';
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
 
 import { cn } from '@/shared/lib/cn';
@@ -34,21 +31,12 @@ const scheduleLabels = {
   ...Object.fromEntries(Object.values(ApplicationStatus).map((status) => [status, status])),
 };
 
-const eligibilityLabels = {
-  [HousingFilter.POSSIBLE]: '검토 가능한 공고',
-  [NoticeEligibility.MET]: '입력한 조건 충족',
-  [NoticeEligibility.REVIEW]: '추가 확인 필요',
-  [NoticeEligibility.UNREVIEWED]: '자격 판정 준비 중',
-  [NoticeEligibility.UNMET]: '입력한 조건 미충족',
-} as const;
-
 type Props = {
   personalized?: MyhomeNoticeSummary[];
   savedSlugs?: string[];
   signedIn?: boolean;
   notices: MyhomeNoticeSummary[];
   desiredRegions: string[];
-  hasHouseholdConditions: boolean;
 };
 
 export default function HousingNoticeList({
@@ -57,16 +45,13 @@ export default function HousingNoticeList({
   signedIn,
   personalized,
   desiredRegions,
-  hasHouseholdConditions,
 }: Props) {
   const defaults = {
     query: '',
     kind: HousingFilter.ALL,
     supplier: HousingFilter.ALL,
     supplyType: HousingFilter.ALL,
-    applicationStatus:
-      personalized || hasHouseholdConditions ? HousingFilter.ACTIVE : HousingFilter.ALL,
-    eligibility: hasHouseholdConditions ? HousingFilter.POSSIBLE : HousingFilter.ALL,
+    applicationStatus: personalized ? HousingFilter.ACTIVE : HousingFilter.ALL,
   };
   const [filters, setFilters] = useState<Record<keyof typeof defaults, string>>(defaults);
   const [useDesiredRegions, setUseDesiredRegions] = useState(desiredRegions.length > 0);
@@ -91,11 +76,6 @@ export default function HousingNoticeList({
     },
     { key: 'supplier', label: '공급기관', options: suppliers.map((value) => [value, value]) },
     { key: 'applicationStatus', label: '접수 상태', options: Object.entries(scheduleLabels) },
-    {
-      key: 'eligibility',
-      label: '가구 조건 판정',
-      options: hasHouseholdConditions ? Object.entries(eligibilityLabels) : [],
-    },
   ] as const;
 
   return (
@@ -235,10 +215,6 @@ export default function HousingNoticeList({
                             : '접수 일정 미제공'}
                       </span>
                     </div>
-                    {notice.eligibilityLabel &&
-                      notice.eligibilityLabel !== notice.applicationStatus && (
-                        <p className="text-hub-muted text-sm">{notice.eligibilityLabel}</p>
-                      )}
                     {notice.reviewNote && (
                       <p className="text-sm font-medium text-[#80511c]">{notice.reviewNote}</p>
                     )}

@@ -9,7 +9,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!siteOrigin) return [];
 
   const catalog = await getMyhomeCatalog();
-  const notices = catalog?.notices ?? getMyhomeNoticeDetails();
+  const notices =
+    catalog?.notices.filter((notice) => !notice.duplicateOf) ?? getMyhomeNoticeDetails();
   const paths = new Set([...publicPaths, ...notices.map(({ slug }) => housingNoticePath(slug))]);
 
   return Array.from(paths, (path) => ({ url: new URL(path, siteOrigin).href }));

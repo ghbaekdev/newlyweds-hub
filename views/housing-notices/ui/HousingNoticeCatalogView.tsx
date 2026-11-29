@@ -84,7 +84,7 @@ export default function HousingNoticeCatalogView({
             <dd>{notice.noticeStatus || '미제공'}</dd>
           </dl>
           <p className="mt-3 text-sm text-[#425d51]">
-            마이홈 제공 일정입니다. 신청 대상별 일정은 공식 공고에서 확인하세요.
+            신청 대상별 일정은 공식 공고에서 확인하세요.
           </p>
         </section>
         <div className="space-y-6 pb-6">

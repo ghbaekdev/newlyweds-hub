@@ -31,17 +31,22 @@ export default async function Page() {
   const catalog = await getMyhomeCatalog().catch(() => null);
   const samples = getMyhomeNoticeDetails();
   const notices =
-    catalog?.notices.map((item) => {
-      const summary = toMyhomeNoticeSummary(item);
-      if (item.pdfStatus !== MyhomePdfStatus.PARSED || item.pdfHash !== samplePdfHashes[item.slug])
-        return summary;
-      const sample = samples.find((notice) => notice.slug === item.slug);
-      return {
-        ...summary,
-        applicationPeriods: sample?.applicationPeriods,
-        reviewNote: sample?.reviewNote,
-      };
-    }) ?? samples;
+    catalog?.notices
+      .filter((item) => !item.duplicateOf)
+      .map((item) => {
+        const summary = toMyhomeNoticeSummary(item);
+        if (
+          item.pdfStatus !== MyhomePdfStatus.PARSED ||
+          item.pdfHash !== samplePdfHashes[item.slug]
+        )
+          return summary;
+        const sample = samples.find((notice) => notice.slug === item.slug);
+        return {
+          ...summary,
+          applicationPeriods: sample?.applicationPeriods,
+          reviewNote: sample?.reviewNote,
+        };
+      }) ?? samples;
 
   return (
     <Suspense fallback={<HousingNoticesView notices={notices} fetchedAt={catalog?.fetchedAt} />}>

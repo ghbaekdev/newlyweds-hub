@@ -1,6 +1,6 @@
 export const accountPath = '/my-page';
 
-const allowedPage = /^\/(?:benefits(?:\/raw)?|housing(?:\/[a-z0-9-]+)?|my-page)?$/;
+const allowedPage = /^\/(?:benefits(?:\/(?:raw|personalized))?|housing(?:\/[a-z0-9-]+)?|my-page)?$/;
 const invalidCharacter = /[\\\p{Cc}]/u;
 const internalOrigin = 'https://internal.invalid';
 

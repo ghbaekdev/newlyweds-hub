@@ -7,6 +7,8 @@ export function toMyhomeNoticeSummary(item: MyhomeCatalogItem): MyhomeNoticeSumm
     slug: item.slug,
     title: item.title,
     kind: item.kind,
+    supplier: item.supplier,
+    supplyType: item.supplyType,
     location: item.regions.join(', ') || '지역 미제공',
     catalogPeriod: { startsOn: item.startsOn, endsOn: item.endsOn },
     regions: item.regions,

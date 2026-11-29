@@ -7,12 +7,20 @@ import { Suspense } from 'react';
 import HousingNoticeCatalogView from '@/views/housing-notices/ui/HousingNoticeCatalogView';
 import HousingNoticeDetailView from '@/views/housing-notices/ui/HousingNoticeDetailView';
 
+import HousingBenefitResults from '@/widgets/benefit-results/ui/HousingBenefitResults';
+
 import { loginPath } from '@/features/account-sessions/lib/loginPath';
 import HousingEligibilityForm from '@/features/housing-eligibility/ui/HousingEligibilityForm';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
 import { isWithdrawalPending } from '@/entities/account-withdrawals/api/isWithdrawalPending';
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
+import { getBenefits } from '@/entities/benefits/api/getBenefits';
+import { benefitDate } from '@/entities/benefits/lib/evaluateBenefit';
+import {
+  findBenefitCandidates,
+  housingBenefitContext,
+} from '@/entities/benefits/lib/personalizedBenefits';
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
 import { getMyhomeNotice } from '@/entities/housing-notices/api/getMyhomeNotice';
 import { getMyhomeNoticeDetails } from '@/entities/housing-notices/api/getMyhomeNoticeDetails';
@@ -51,7 +59,7 @@ export async function generateMetadata({
   return pageMetadata(housingNoticePath(notice.slug), notice.title, description);
 }
 
-export default async function Page({ params }: PageProps<'/housing/[slug]'>) {
+export default async function Page({ params, searchParams }: PageProps<'/housing/[slug]'>) {
   const { slug } = await params;
   const result = await getMyhomeNotice(slug);
   if (!result) notFound();
@@ -80,17 +88,74 @@ export default async function Page({ params }: PageProps<'/housing/[slug]'>) {
       </Suspense>
     </section>
   );
+  const benefitControl = (
+    <Suspense
+      fallback={
+        <p className="text-sm" role="status">
+          주거비 지원 후보 확인 중…
+        </p>
+      }
+    >
+      <NoticeBenefits result={result} searchParams={searchParams} />
+    </Suspense>
+  );
   return result.source === 'sample' ? (
     <HousingNoticeDetailView
       notice={result.notice}
       saveControl={saveControl}
       eligibilityControl={eligibilityControl}
+      benefitControl={benefitControl}
     />
   ) : (
     <HousingNoticeCatalogView
       notice={result.notice}
       saveControl={saveControl}
       eligibilityControl={eligibilityControl}
+      benefitControl={benefitControl}
+    />
+  );
+}
+
+type NoticeBenefitsProps = {
+  result: NonNullable<Awaited<ReturnType<typeof getMyhomeNotice>>>;
+  searchParams: PageProps<'/housing/[slug]'>['searchParams'];
+};
+
+async function NoticeBenefits({ result, searchParams }: NoticeBenefitsProps) {
+  const [query, now, benefits] = await Promise.all([
+    searchParams,
+    requestTime(),
+    getBenefits().catch(() => null),
+  ]);
+  const context = housingBenefitContext(
+    result,
+    typeof query.supportRegion === 'string' ? query.supportRegion : '',
+    typeof query.supportHome === 'string' ? query.supportHome : '',
+    now,
+  );
+  const account = context.referenceOnly || context.unverified ? null : await getCurrentAccount();
+  const pending = account && (await isWithdrawalPending());
+  const profile =
+    account && !pending ? await getHouseholdProfile(account.id).catch(() => undefined) : null;
+  const { slug } = result.notice;
+  return (
+    <HousingBenefitResults
+      candidates={benefits ? findBenefitCandidates(benefits, context, context.kind) : null}
+      context={{ ...context, profile }}
+      noticePath={housingNoticePath(slug)}
+      slug={slug}
+      asOf={benefitDate(now)}
+      viewer={
+        pending
+          ? 'unavailable'
+          : !account
+            ? 'guest'
+            : profile
+              ? 'ready'
+              : profile === undefined
+                ? 'profile-error'
+                : 'needs-profile'
+      }
     />
   );
 }

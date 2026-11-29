@@ -11,6 +11,7 @@ import {
 import { matchNoticeRegions } from '@/entities/housing-notices/lib/matchNoticeRegions';
 import { housingNoticeRules } from '@/entities/housing-notices/model/housingNoticeRules';
 import type { MyhomeCatalogItem } from '@/entities/housing-notices/model/myhomeCatalog';
+import { NoticeEligibility } from '@/entities/housing-notices/model/myhomeNoticeDetails';
 
 export function summarizeHousingEligibility(
   slug: string,
@@ -20,11 +21,13 @@ export function summarizeHousingEligibility(
   desiredRegions?: string[],
 ) {
   const rule = housingNoticeRules[slug];
-  if (!rule) return { label: '자격 판정 준비 중' };
+  if (!rule) return { label: '자격 판정 준비 중', status: NoticeEligibility.UNREVIEWED };
   const availability = getNoticeRuleAvailability(rule, item, now);
   if (availability === 'cancelled') return { label: '취소공고' };
   if (availability === 'closed') return { label: '접수 종료', regions: [...rule.regions] };
-  if (availability === 'version') return { label: '최신 공고문 확인 필요' };
+  if (availability === 'version') {
+    return { label: '최신 공고문 확인 필요', status: NoticeEligibility.REVIEW };
+  }
 
   const applicable = (region: string) =>
     !desiredRegions || matchNoticeRegions(desiredRegions, [region]).matched.length > 0;
@@ -54,7 +57,11 @@ export function summarizeHousingEligibility(
             ? `확인된 자격 항목 ${knownConditions}개 · 기준일 가구 조건 추가 확인 필요`
             : '기준일 가구 조건 추가 확인 필요'
           : '가구 조건 입력 필요',
-    unmet,
+    status: eligible.length
+      ? NoticeEligibility.MET
+      : unmet
+        ? NoticeEligibility.UNMET
+        : NoticeEligibility.REVIEW,
     regions: [...rule.regions],
     periods: periods.length > 0 ? periods : undefined,
   };

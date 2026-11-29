@@ -4,7 +4,10 @@ import { Suspense } from 'react';
 import HousingNoticesView from '@/views/housing-notices/ui/HousingNoticesView';
 
 import { summarizeHousingEligibility } from '@/features/housing-eligibility/lib/summarizeHousingEligibility';
-import { personalizeNotices } from '@/features/housing-filters/lib/personalizeNotices';
+import {
+  personalizeNotices,
+  withApplicationStatus,
+} from '@/features/housing-filters/lib/personalizeNotices';
 
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
@@ -56,11 +59,14 @@ async function HousingAccountList({
   const [saved, household] = account
     ? await Promise.all([
         getSavedHousingNotices(account.id).catch(() => null),
-        getHouseholdProfile(account.id).catch(() => null),
+        getHouseholdProfile(account.id).catch(() => undefined),
       ])
     : [[], null];
   const desired = household?.desired_regions ?? [];
-  const now = account ? await getRequestTime() : 0;
+  const hasHouseholdConditions =
+    household != null &&
+    Object.entries(household).some(([key, value]) => key !== 'desired_regions' && value != null);
+  const now = await getRequestTime();
   const catalogItems = new Map(
     (catalog?.verificationUnavailable ? [] : catalog?.notices)?.map((item) => [item.slug, item]),
   );
@@ -68,14 +74,14 @@ async function HousingAccountList({
     const result = summarizeHousingEligibility(
       notice.slug,
       catalogItems.get(notice.slug),
-      household,
+      household ?? null,
       now,
       desiredRegions,
     );
     return {
       ...notice,
       eligibilityLabel: result.label,
-      eligibilityUnmet: result.unmet,
+      eligibilityStatus: result.status,
       regions: result.regions ?? notice.regions,
       applicationPeriods: result.periods ?? notice.applicationPeriods,
     };
@@ -89,9 +95,14 @@ async function HousingAccountList({
     : undefined;
   return (
     <HousingNoticesView
-      notices={account ? notices.map((notice) => withEligibility(notice)) : notices}
+      notices={notices.map((notice) =>
+        withApplicationStatus(hasHouseholdConditions ? withEligibility(notice) : notice, now),
+      )}
       fetchedAt={fetchedAt}
       personalized={personalized}
+      desiredRegions={desired}
+      hasHouseholdConditions={hasHouseholdConditions}
+      profileUnavailable={Boolean(account) && household === undefined}
       signedIn={Boolean(account)}
       savedSlugs={saved?.map((notice) => notice.notice_slug)}
     />

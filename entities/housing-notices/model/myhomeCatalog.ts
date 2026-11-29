@@ -24,6 +24,22 @@ export const myhomePdfLabels = {
   [MyhomePdfStatus.CANCELLED]: '취소공고',
 } satisfies Record<MyhomePdfStatus, string>;
 
+export const HousingCostContract = {
+  RENTAL: 'rental',
+  PUBLIC_RENTAL: 'public_rental',
+  REGISTERED_RENTAL: 'registered_rental',
+  SALE: 'sale',
+} as const;
+export type HousingCostContract = (typeof HousingCostContract)[keyof typeof HousingCostContract];
+
+export type HousingCostOption = {
+  id: string;
+  region: string;
+  label: string;
+  kind: HousingCostContract;
+  depositKrw?: number;
+};
+
 export type MyhomeCatalogItem = {
   slug: string;
   kind: MyhomeKind;
@@ -40,6 +56,7 @@ export type MyhomeCatalogItem = {
   resolvedOfficialUrl?: string;
   pdfUrl?: string | null;
   pdfHash?: string | null;
+  housingCostOptions?: HousingCostOption[];
   extracted?: { label: string; headers: string[]; rows: string[][]; sourcePage: number }[] | null;
 };
 

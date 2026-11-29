@@ -8,6 +8,7 @@ test('preserves public and account destinations, including catalog filters', () 
     '/',
     '/my-page',
     '/benefits/raw?q=a%2Fb',
+    '/benefits/personalized?group=housing',
     '/housing?type=rent',
     '/housing/rent-123',
   ]) {

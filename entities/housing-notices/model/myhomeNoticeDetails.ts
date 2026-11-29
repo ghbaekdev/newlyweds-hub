@@ -1,4 +1,14 @@
+import type { ApplicationStatus } from '../lib/getApplicationStatus';
 import type { MyhomeKind } from './types';
+
+export const NoticeEligibility = {
+  MET: 'met',
+  UNMET: 'unmet',
+  REVIEW: 'review',
+  UNREVIEWED: 'unreviewed',
+} as const;
+
+export type NoticeEligibility = (typeof NoticeEligibility)[keyof typeof NoticeEligibility];
 
 type ApplicationPeriod = {
   group: string;
@@ -71,7 +81,9 @@ export type MyhomeNoticeSummary = Pick<
   regions?: string[];
   cancelled?: boolean;
   matchedLocation?: string;
-  applicationStatus?: string;
+  applicationStatus?: (typeof ApplicationStatus)[keyof typeof ApplicationStatus];
+  supplier?: string;
+  supplyType?: string;
   eligibilityLabel?: string;
-  eligibilityUnmet?: boolean;
+  eligibilityStatus?: NoticeEligibility;
 };

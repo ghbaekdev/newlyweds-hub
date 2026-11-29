@@ -119,6 +119,7 @@ export type Confidence = (typeof Confidence)[keyof typeof Confidence];
 /** Supabase `benefits` 테이블 한 행 (컬럼명 그대로 snake_case) */
 export type Benefit = {
   service_id: string;
+  source_hash: string;
   name: string;
   org_name: string | null;
   level: BenefitLevel;

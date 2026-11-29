@@ -6,97 +6,160 @@ import { useState } from 'react';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
 import { ApplicationStatus } from '@/entities/housing-notices/lib/getApplicationStatus';
-import type { MyhomeNoticeSummary } from '@/entities/housing-notices/model/myhomeNoticeDetails';
+import {
+  type MyhomeNoticeSummary,
+  NoticeEligibility,
+} from '@/entities/housing-notices/model/myhomeNoticeDetails';
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
 
 import { cn } from '@/shared/lib/cn';
 import Button from '@/shared/ui/Button';
+import Checkbox from '@/shared/ui/Checkbox';
 import FilterPanel from '@/shared/ui/FilterPanel';
 import Input from '@/shared/ui/Input';
 import Label from '@/shared/ui/Label';
 import Select, { SelectItem } from '@/shared/ui/Select';
 
-const ALL = '전체';
+import { filterHousingNotices, HousingFilter } from '../lib/personalizeNotices';
 
-const labels = {
-  [ALL]: '전체',
+const kindLabels = {
   [MyhomeKind.RENT]: '공공임대',
   [MyhomeKind.SALE]: '공공분양',
 } as const;
-type Filter = keyof typeof labels;
+
+const scheduleLabels = {
+  [HousingFilter.ACTIVE]: '접수 중·예정 및 일정 미확인',
+  ...Object.fromEntries(Object.values(ApplicationStatus).map((status) => [status, status])),
+};
+
+const eligibilityLabels = {
+  [HousingFilter.POSSIBLE]: '검토 가능한 공고',
+  [NoticeEligibility.MET]: '입력한 조건 충족',
+  [NoticeEligibility.REVIEW]: '추가 확인 필요',
+  [NoticeEligibility.UNREVIEWED]: '자격 판정 준비 중',
+  [NoticeEligibility.UNMET]: '입력한 조건 미충족',
+} as const;
+
 type Props = {
   personalized?: MyhomeNoticeSummary[];
   savedSlugs?: string[];
   signedIn?: boolean;
   notices: MyhomeNoticeSummary[];
+  desiredRegions: string[];
+  hasHouseholdConditions: boolean;
 };
 
-export default function HousingNoticeList({ notices, savedSlugs, signedIn, personalized }: Props) {
-  const [filter, setFilter] = useState<Filter>(ALL);
-  const [query, setQuery] = useState('');
-  const [mode, setMode] = useState<'personalized' | 'closed' | 'unmet' | 'all'>('personalized');
-  const source =
-    personalized && mode !== 'all'
-      ? personalized.filter((notice) => {
-          if (mode === 'closed') return notice.applicationStatus === ApplicationStatus.CLOSED;
-          if (mode === 'unmet') return Boolean(notice.eligibilityUnmet);
-          return notice.applicationStatus !== ApplicationStatus.CLOSED && !notice.eligibilityUnmet;
-        })
-      : notices;
-  const term = query.trim().toLocaleLowerCase();
-  const visible = source.filter(
-    (notice) =>
-      (filter === ALL || notice.kind === filter) &&
-      `${notice.title} ${notice.location}`.toLocaleLowerCase().includes(term),
+export default function HousingNoticeList({
+  notices,
+  savedSlugs,
+  signedIn,
+  personalized,
+  desiredRegions,
+  hasHouseholdConditions,
+}: Props) {
+  const defaults = {
+    query: '',
+    kind: HousingFilter.ALL,
+    supplier: HousingFilter.ALL,
+    supplyType: HousingFilter.ALL,
+    applicationStatus:
+      personalized || hasHouseholdConditions ? HousingFilter.ACTIVE : HousingFilter.ALL,
+    eligibility: hasHouseholdConditions ? HousingFilter.POSSIBLE : HousingFilter.ALL,
+  };
+  const [filters, setFilters] = useState<Record<keyof typeof defaults, string>>(defaults);
+  const [useDesiredRegions, setUseDesiredRegions] = useState(desiredRegions.length > 0);
+  const visible = filterHousingNotices(
+    useDesiredRegions && personalized ? personalized : notices,
+    filters,
   );
+  const hasFilters = useDesiredRegions || Object.values(filters).some((value) => value.trim());
+
+  const supplyTypes = [
+    ...new Set(notices.flatMap((notice) => (notice.supplyType ? [notice.supplyType] : []))),
+  ].sort((a, b) => a.localeCompare(b, 'ko'));
+  const suppliers = [
+    ...new Set(notices.flatMap((notice) => (notice.supplier ? [notice.supplier] : []))),
+  ].sort((a, b) => a.localeCompare(b, 'ko'));
+  const fields = [
+    { key: 'kind', label: '공급 구분', options: Object.entries(kindLabels) },
+    {
+      key: 'supplyType',
+      label: '세부 공급 유형',
+      options: supplyTypes.map((value) => [value, value]),
+    },
+    {
+      key: 'supplier',
+      label: '공급기관',
+      options: suppliers.map((value) => [value, value]),
+    },
+    {
+      key: 'applicationStatus',
+      label: '접수 상태',
+      options: Object.entries(scheduleLabels),
+    },
+    {
+      key: 'eligibility',
+      label: '가구 조건 판정',
+      options: hasHouseholdConditions ? Object.entries(eligibilityLabels) : [],
+    },
+  ] as const;
 
   return (
     <div className="hub-catalog">
-      <FilterPanel hasConditions={Boolean(term || filter !== ALL)}>
+      <FilterPanel hasConditions={hasFilters}>
         <div className="grid gap-3 text-sm">
-          {personalized && (
-            <Label className="grid gap-1">
-              탐색 범위
-              <select
-                className="border-hub-line rounded border p-2"
-                value={mode}
-                onChange={(event) => setMode(event.target.value as typeof mode)}
-              >
-                <option value="personalized">희망 지역</option>
-                <option value="closed">희망 지역 접수 종료</option>
-                <option value="unmet">희망 지역 자격 미충족</option>
-                <option value="all">전체 공고</option>
-              </select>
-            </Label>
+          {desiredRegions.length > 0 && (
+            <div className="bg-hub-soft grid gap-1.5 rounded-md px-3 py-2.5">
+              <Label className="flex cursor-pointer items-center gap-2 font-semibold">
+                <Checkbox
+                  checked={useDesiredRegions}
+                  onCheckedChange={(checked) => setUseDesiredRegions(checked === true)}
+                  aria-describedby="saved-housing-regions"
+                />
+                저장한 희망 지역 적용
+              </Label>
+              <p id="saved-housing-regions" className="text-hub-muted pl-6 text-xs leading-relaxed">
+                {desiredRegions.map((region) => region.replace('|', ' ')).join(', ')}
+              </p>
+            </div>
           )}
           <Label className="text-hub-muted grid gap-1 font-semibold">
             공고명 또는 지역
-            <Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
+            <Input
+              type="search"
+              value={filters.query}
+              onChange={(event) => setFilters({ ...filters, query: event.target.value })}
+            />
           </Label>
-          <Label className="text-hub-muted grid gap-1 font-semibold">
-            공급 유형
-            <Select
-              aria-label="공급 유형"
-              value={filter}
-              onValueChange={(value) => setFilter(value as Filter)}
-            >
-              {(Object.keys(labels) as Filter[]).map((kind) => (
-                <SelectItem key={kind} value={kind}>
-                  {labels[kind]}
-                </SelectItem>
-              ))}
-            </Select>
-          </Label>
+          {fields.map(
+            ({ key, label, options }) =>
+              options.length > 0 && (
+                <Label key={key} className="text-hub-muted grid gap-1 font-semibold">
+                  {label}
+                  <Select
+                    aria-label={label}
+                    value={filters[key]}
+                    onValueChange={(value) => setFilters({ ...filters, [key]: value })}
+                  >
+                    <SelectItem value={HousingFilter.ALL}>전체</SelectItem>
+                    {options.map(([value, text]) => (
+                      <SelectItem key={value} value={value}>
+                        {text}
+                      </SelectItem>
+                    ))}
+                  </Select>
+                </Label>
+              ),
+          )}
           <Button
             type="button"
             onClick={() => {
-              setQuery('');
-              setFilter(ALL);
-              setMode('personalized');
+              setFilters(defaults);
+              setUseDesiredRegions(desiredRegions.length > 0);
             }}
             variant="reset"
           >
-            조건 초기화
+            기본 조건으로
           </Button>
         </div>
       </FilterPanel>
@@ -139,11 +202,15 @@ export default function HousingNoticeList({ notices, savedSlugs, signedIn, perso
                   className="group grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_1rem] items-center gap-x-3 gap-y-1 px-4 py-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.55fr)_minmax(0,0.75fr)_1rem]"
                 >
                   <div className="col-span-2 min-w-0 lg:col-span-1">
-                    <p className="text-hub-accent text-sm font-semibold">{labels[notice.kind]}</p>
+                    <p className="text-hub-accent text-sm font-semibold">
+                      {[kindLabels[notice.kind], notice.supplyType, notice.supplier]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
                     <h3 className="leading-snug font-bold tracking-tight group-hover:underline">
                       {notice.title}
                     </h3>
-                    {notice.applicationStatus && (
+                    {notice.applicationStatus && !notice.cancelled && (
                       <p className="text-hub-muted text-sm">{notice.applicationStatus}</p>
                     )}
                     {notice.eligibilityLabel &&

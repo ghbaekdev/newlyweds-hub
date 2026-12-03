@@ -17,7 +17,7 @@ import {
 
 const MYHOME = 'https://apis.data.go.kr/1613000/HWSPR02/';
 const LH = 'https://apply.lh.or.kr';
-const MAX_PDF_BYTES = 32 * 1024 * 1024;
+const MAX_ATTACHMENT_BYTES = 32 * 1024 * 1024;
 const DAY = 86_400_000;
 const notices = [
   { endpoint: 'rsdtRcritNtcList', kind: '임대', prefix: 'rent' },
@@ -52,16 +52,28 @@ export function discoverLhPdf(publicUrl, html) {
   }
   const files = [
     ...html.matchAll(
-      /<a\b[^>]*href=["']javascript:fileDownLoad\(['"](\d+)['"]\);?["'][^>]*>([^<]+\.pdf)\s*<\/a>/gi,
+      /<a\b[^>]*href=["']javascript:fileDownLoad\(['"](\d+)['"]\);?["'][^>]*>([^<]+\.(pdf|xlsx))\s*<\/a>/gi,
     ),
   ];
-  const official = files.filter(([, , name]) => /(?:모집\s*공고|공고문)/.test(name));
+  const official = files.filter(
+    ([, , name, extension]) =>
+      extension.toLowerCase() === 'pdf' && /(?:모집\s*공고|공고문)/.test(name),
+  );
   const corrected = official.filter(([, , name]) => /(?:정정|수정)/.test(name));
   const candidates = corrected.length ? corrected : official;
+  const annexes = files
+    .filter((file) => !official.includes(file))
+    .filter(([, , name]) => /주택\s*(?:내역|목록|리스트)|임대\s*조건/u.test(name))
+    .map(([, id, title, extension]) => ({
+      title: title.trim(),
+      pdfUrl: `${LH}/lhapply/lhFile.do?fileid=${id}`,
+      ...(extension.toLowerCase() === 'xlsx' ? { format: 'xlsx' } : {}),
+    }));
   return {
     correctionUrl: needsCorrection ? correction.href : null,
     cancelled: currentKind === '03',
     pdfUrl: candidates.length === 1 ? `${LH}/lhapply/lhFile.do?fileid=${candidates[0][1]}` : null,
+    ...(annexes.length ? { annexes } : {}),
   };
 }
 
@@ -129,13 +141,17 @@ export async function consolidateLhCorrections(notices, touched) {
 
 export async function processPdf(directory, bytes, parse) {
   if (bytes.subarray(0, 5).toString() !== '%PDF-') throw new Error('Attachment is not a PDF');
+  return cacheDocument(directory, bytes, parse, 'pdf');
+}
+
+async function cacheDocument(directory, bytes, parse, extension) {
   const hash = createHash('sha256').update(bytes).digest('hex');
   const documentDir = path.join(directory, 'pdfs', hash);
-  const original = path.join(documentDir, 'original.pdf');
+  const original = path.join(documentDir, `original.${extension}`);
   const extracted = path.join(documentDir, 'extracted.json');
   await mkdir(documentDir, { recursive: true });
   const saved = await readJson(extracted, null);
-  if (saved) return { hash, result: saved };
+  if (saved && (extension !== 'xlsx' || saved.schemaVersion === 3)) return { hash, result: saved };
 
   await writeAtomic(original, bytes);
   const result = await parse(original);
@@ -235,23 +251,24 @@ async function loadLh(url) {
   throw new Error('LH 리디렉션 횟수 초과');
 }
 
-async function readPdf(response) {
-  const max = MAX_PDF_BYTES;
-  if (Number(response.headers.get('content-length')) > max) throw new Error('PDF 용량 한도 초과');
+async function readAttachment(response) {
+  const max = MAX_ATTACHMENT_BYTES;
+  if (Number(response.headers.get('content-length')) > max)
+    throw new Error('공식 첨부 파일 용량 한도 초과');
   const chunks = [];
   let total = 0;
   for await (const chunk of response.body) {
     total += chunk.length;
-    if (total > max) throw new Error('PDF 용량 한도 초과');
+    if (total > max) throw new Error('공식 첨부 파일 용량 한도 초과');
     chunks.push(chunk);
   }
   return Buffer.concat(chunks, total);
 }
 
-function runParser(filename) {
+function readDocument(filename, script, ...options) {
   return new Promise((resolve, reject) => {
-    const parser = fileURLToPath(new URL('./parse-pdf.py', import.meta.url));
-    const child = spawn(process.env.MYHOME_PYTHON || 'python3', [parser, filename], {
+    const parser = fileURLToPath(new URL(script, import.meta.url));
+    const child = spawn(process.env.MYHOME_PYTHON || 'python3', [parser, filename, ...options], {
       signal: AbortSignal.timeout(180_000),
       stdio: ['ignore', 'pipe', 'ignore'],
     });
@@ -260,7 +277,7 @@ function runParser(filename) {
     child.once('error', reject);
     child.once('close', (code) => {
       if (code !== 0) {
-        reject(new Error('PDF 파싱 실패. Python과 pdfplumber 설치를 확인하세요.'));
+        reject(new Error('문서 파싱 실패. Python 의존성과 원본 파일을 확인하세요.'));
         return;
       }
       try {
@@ -270,6 +287,14 @@ function runParser(filename) {
       }
     });
   });
+}
+
+async function runParser(filename) {
+  try {
+    return await readDocument(filename, './parse-pdf.py');
+  } catch {
+    return readDocument(filename, './parse-pdf.py', '--page-index');
+  }
 }
 
 async function syncDocument(notice, directory) {
@@ -303,13 +328,36 @@ async function syncDocument(notice, directory) {
   }
   const { hash, result } = await processPdf(
     directory,
-    await readPdf(await loadLh(pdfUrl)),
+    await readAttachment(await loadLh(pdfUrl)),
     runParser,
   );
+  const pdfAnnexes = [];
+  let pdfAnnexPending = false;
+  for (const annex of attachment.annexes ?? []) {
+    try {
+      const bytes = await readAttachment(await loadLh(annex.pdfUrl));
+      const { hash: pdfHash } =
+        annex.format === 'xlsx'
+          ? await cacheDocument(
+              directory,
+              bytes,
+              (name) => readDocument(name, './parse-annex.py'),
+              'xlsx',
+            )
+          : await processPdf(directory, bytes, runParser);
+      if (pdfHash !== hash && !pdfAnnexes.some((item) => item.pdfHash === pdfHash))
+        pdfAnnexes.push({ ...annex, pdfHash });
+    } catch (error) {
+      pdfAnnexPending = true;
+      console.warn(`${notice.slug} 별첨 수집 실패: ${error.message}`);
+    }
+  }
   return {
     pdfStatus: result.textPages ? 'parsed' : 'no_text',
     pdfUrl,
     pdfHash: hash,
+    pdfAnnexes,
+    pdfAnnexPending,
     extracted: result.sections,
     resolvedOfficialUrl: officialUrl,
   };

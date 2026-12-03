@@ -1,0 +1,5 @@
+{
+  "routes": ["internet"],
+  "routeNotes": { "internet": "경기북부 매입임대Ⅰ 신혼·신생아 전체 인터넷 청약" },
+  "fields": { "rent": [2], "schedule": [6] }
+}

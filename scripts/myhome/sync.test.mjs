@@ -181,3 +181,22 @@ test('LH explicitly linked revisions collapse to the latest notice before PDF pr
   await consolidateLhCorrections(all, new Set());
   assert.equal(original.duplicateOf, latest.slug);
 });
+
+test('LH lists housing annexes from the same official notice without confusing them with the body', () => {
+  const url = 'https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=1';
+  const html = `<a href="javascript:fileDownLoad('123');">입주자모집공고문.pdf</a>
+    <a href="javascript:fileDownLoad('456');">붙임 공급주택목록.pdf</a>
+    <a href="javascript:fileDownLoad('457');">공급대상주택목록.xlsx</a>
+    <a href="javascript:fileDownLoad('789');">팸플릿.pdf</a>`;
+  assert.deepEqual(discoverLhPdf(url, html).annexes, [
+    {
+      title: '붙임 공급주택목록.pdf',
+      pdfUrl: 'https://apply.lh.or.kr/lhapply/lhFile.do?fileid=456',
+    },
+    {
+      title: '공급대상주택목록.xlsx',
+      pdfUrl: 'https://apply.lh.or.kr/lhapply/lhFile.do?fileid=457',
+      format: 'xlsx',
+    },
+  ]);
+});

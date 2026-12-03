@@ -4,6 +4,8 @@ import type {
   MarriageStatus,
 } from '@/entities/household-profiles/model/types';
 
+import { parseHousingConditions } from '../../../entities/household-profiles/lib/parseHousingConditions.ts';
+
 export const HomeOwnershipChoice = {
   OWNED: 'owned',
   NOT_OWNED: 'not_owned',
@@ -83,6 +85,19 @@ export function parseHouseholdProfile(form: FormData, regions: RegionMap): Parse
 
   const householdSize = optionalWholeNumber(form.get('household_size'), 1, maxHouseholdSize);
   if (householdSize === undefined) return invalid('가구원 수를 1명 이상의 정수로 입력해 주세요.');
+  const conditions = form.getAll('housing_conditions');
+  let housingConditions: HouseholdProfile['housing_conditions'];
+  if (conditions.length) {
+    const value = conditions[0];
+    if (conditions.length !== 1 || typeof value !== 'string' || value.length > 6000)
+      return invalid('주택 매칭 조건을 다시 확인해 주세요.');
+    try {
+      housingConditions = parseHousingConditions(JSON.parse(value));
+    } catch {
+      return invalid('주택 매칭 조건을 다시 확인해 주세요.');
+    }
+    if (housingConditions === undefined) return invalid('주택 매칭 조건을 다시 확인해 주세요.');
+  }
 
   return {
     error: null,
@@ -101,6 +116,7 @@ export function parseHouseholdProfile(form: FormData, regions: RegionMap): Parse
       marriage_status: marriageStatus,
       marriage_registered_on: marriageRegisteredOn,
       household_size: householdSize,
+      ...(conditions.length ? { housing_conditions: housingConditions } : {}),
     },
   };
 }

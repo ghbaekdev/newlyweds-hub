@@ -1,0 +1,8 @@
+{
+  "routes": ["general", "accessible"],
+  "routeNotes": {
+    "general": "울산다운2 A-9블록 신혼부부·예비신혼부부·한부모가족 일반형",
+    "accessible": "울산다운2 A-9블록 신혼부부·예비신혼부부·한부모가족 주거약자용 55AS"
+  },
+  "fields": { "rent": [2], "schedule": [5] }
+}

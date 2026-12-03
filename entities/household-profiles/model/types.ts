@@ -1,6 +1,26 @@
 export type HomeOwnership = 'owned' | 'not_owned' | 'unknown';
 export type MarriageStatus = 'prospective' | 'married' | 'other';
 
+export type HousingConditions = {
+  depositCapKrw?: number | null;
+  monthlyRentCapKrw?: number | null;
+  householdHomeOwnership?: HomeOwnership | null;
+  assessedHouseholdIncomeKrw?: number | null;
+  dualIncome?: boolean | null;
+  totalAssetsKrw?: number | null;
+  hasVehicle?: boolean | null;
+  vehicleValueKrw?: number | null;
+  singleParent?: boolean | null;
+  supportedSingleParent?: boolean | null;
+  pregnant?: boolean | null;
+  children?: { bornOn: string | null; adoptedOn: string | null }[] | null;
+  accessibleHousingEligible?: boolean | null;
+  benefitRecipient?: boolean | null;
+  nearPovertyEligible?: boolean | null;
+  hasHousingSubscription?: boolean | null;
+  subscriptionPayments?: number | null;
+};
+
 export type HouseholdProfile = {
   desired_regions: string[];
   applicant_monthly_income_krw: number | null;
@@ -16,4 +36,5 @@ export type HouseholdProfile = {
   marriage_status: MarriageStatus | null;
   marriage_registered_on: string | null;
   household_size: number | null;
+  housing_conditions?: HousingConditions | null;
 };

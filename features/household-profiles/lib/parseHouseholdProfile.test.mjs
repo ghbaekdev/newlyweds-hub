@@ -126,3 +126,28 @@ test('round-trips an existing won amount without rounding it to a whole 만원',
     assert.equal(parseHouseholdProfile(form, regions).data?.applicant_monthly_income_krw, won);
   }
 });
+
+test('stores extended housing conditions with zero and unknown kept distinct', () => {
+  const form = new FormData();
+  form.set(
+    'housing_conditions',
+    JSON.stringify({
+      depositCapKrw: 0,
+      monthlyRentCapKrw: 300000,
+      householdHomeOwnership: 'not_owned',
+      totalAssetsKrw: 0,
+      vehicleValueKrw: null,
+      children: [{ bornOn: '2024-02-29', adoptedOn: null }],
+    }),
+  );
+  const parsed = parseHouseholdProfile(form, {});
+  assert.equal(parsed.error, null);
+  assert.deepEqual(parsed.data.housing_conditions, JSON.parse(form.get('housing_conditions')));
+  form.set(
+    'housing_conditions',
+    JSON.stringify({ children: [{ bornOn: '2023-02-29', adoptedOn: null }] }),
+  );
+  assert.ok(parseHouseholdProfile(form, {}).error);
+  form.delete('housing_conditions');
+  assert.equal(Object.hasOwn(parseHouseholdProfile(form, {}).data, 'housing_conditions'), false);
+});

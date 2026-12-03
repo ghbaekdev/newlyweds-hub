@@ -58,3 +58,92 @@ MYHOME_PYTHON=.cache/myhome-venv/bin/python node --env-file=.env.local scripts/m
 - 기본 브랜치의 **Sync Myhome notices** 작업은 매일 오전 7시 23분(한국 시간)에 예약된다. 첫 게시나 수동 갱신은 **Actions → Sync Myhome notices → Run workflow**에서 실행한다. 운영 게시 작업은 이 워크플로에서만 실행한다.
 - GitHub 러너에서 PDF 원본과 전체 텍스트는 실행 중에만 보관한다. 별도 작업자에서 파일을 보관하려면 영속 디스크를 `MYHOME_DATA_DIR`로 지정한다.
 - 강제 종료로 `sync.lock`이 남으면 실행 중인 동기화 작업이 없는 것을 확인한 다음 해당 빈 디렉터리를 제거한다.
+
+## 공고문 추출 후보 검토
+
+Orca 자동화는 기존 프로젝트 워크스페이스에서 로컬 공고를 동기화한 뒤 Luna 배치를 실행한다. Python은 3.10 이상을 사용한다. 아래 예시는 Python 3.13이 설치된 호스트 기준이다.
+
+```bash
+python3.13 -m venv .cache/myhome-py313
+.cache/myhome-py313/bin/pip install -r scripts/myhome/requirements.txt
+export MYHOME_PYTHON="$PWD/.cache/myhome-py313/bin/python"
+node --env-file=.env.local scripts/myhome/sync.mjs
+node scripts/myhome/extract-matching.mjs batch --structured --with-legacy --limit=10 --ocr
+```
+
+- 배치는 마감이 가까운 활성 공고를 먼저 고른다. 실행 대기 중인 종료 공고도 포함할 때는 `batch --structured --with-legacy --limit=10 --ocr --include-closed`를 사용한다. 한 건만 처리하려면 `--notice=rent-21589`처럼 공고 ID를 지정한다. 모델을 호출하지 않고 전체 문서 작업만 준비하려면 `discover --full --limit=3 --ocr`를 사용한다.
+- 기존 파서와 검토본에서 빠진 필드에 대해 본문 전체와 확보한 공식 별첨을 읽는다. 구조화 추출에서는 분량이 기준 안인 PDF를 한 번에 읽고, 큰 PDF는 경계 한 쪽을 겹쳐 최대 8쪽씩 처리한다. macOS에서 텍스트가 부족한 쪽은 OCR과 페이지 이미지로 확인한다. LH의 PDF·XLSX 공급주택목록 및 임대조건 별첨을 함께 수집한다. XLSX는 시트를 24행씩 나눠 실행하며, 중단 후 같은 입력의 완료된 묶음은 재사용한다. 공식 파일을 확보하지 못한 공고와 필요한 별첨이 누락된 필드는 보류한다.
+- `luna-candidate.json`의 `sourceLocations`는 근거 번호를 원본 PDF 쪽이나 XLSX 시트·행 범위에 연결한다. 본문이나 별첨이 바뀌면 새 버전 작업을 만든다. 검증을 통과한 행은 후보에 남기고 나머지는 검토 대상으로 표시한다. 검토 전인 후보를 저장된 응답으로 다시 검증할 때는 `node scripts/myhome/extract-matching.mjs recheck "$job" luna`를 실행한다.
+- 자동화의 첫 실행은 Orca의 **Run now**에서 확인한다. 월세·보증금·자격·일정의 최종 반영은 원문 검토 후 아래 승인 절차를 사용한다. 강제 종료 후 배치 잠금이 남았으면 실행 중인 배치가 없는지 확인하고 빈 `matching-batch.lock`을 제거한다.
+
+가구별 자격, 소득표, 자산표, 단계별 일정을 별도 추출할 때는 구조화 옵션을 사용한다.
+
+```bash
+node scripts/myhome/extract-matching.mjs batch --structured --notice=rent-21614 --limit=1 --ocr
+```
+
+결과 필드는 `qualification`, `incomeLimits`, `assetLimits`, `stages`다. 텍스트와 이미지가 한 호출에 들어가는 공고는 본문 전체를 한 번에 전달해 요약 일정과 상세 일정이 같은 결과에 들어가도록 한다. 큰 문서는 쪽 단위 묶음으로 처리한다. 일정의 날짜와 시각은 개별 근거로 검증한다. 인식 가능한 공식 XLSX의 주택과 금액은 `annexInventory`에 시트·행·열과 함께 기록한다. 구형 XLSX 캐시는 동기화할 때 다시 파싱한다. 이 후보의 서비스 연동에는 원문 대조와 승인 절차가 따른다.
+
+`--with-legacy`는 기존 자격·최초 접수 기간·임대조건의 미해결 항목을 같은 공고 작업에 추가한다. Orca 예약은 이 옵션으로 두 추출 규격을 실행하고 한 번에 공고 최대 10건을 처리한다.
+
+## 저장한 주택 매칭 조건
+
+- 새로운 저장 화면을 배포하기 전에 `20261201000000_household_housing_conditions.sql`을 적용한다.
+- 기존 가구 조건 저장 액션의 `housing_conditions`는 선택 입력이다. 입력한 경우 [HousingConditions](../entities/household-profiles/model/types.ts)의 JSON 객체를 폼에 넣는다. 필드를 생략하면 기존 값을 유지하고, JSON `null`은 주택 매칭 조건을 지운다.
+- `assessedHouseholdIncomeKrw`는 공고가 요구하는 세대 범위로 사용자가 확인한 월평균소득이다. 예산·소득·자산은 원 단위이며 0원을 지원한다. 저장한 예산은 서버에서 적용하고, 목록과 상세 간 링크에는 사용자가 이번 탐색에 직접 입력한 예산만 전달한다.
+
+## 기존 추출 범위와 승인 절차
+
+기존 근거 페이지 선별만 사용할 때는 다음 명령을 실행한다.
+
+```bash
+node scripts/myhome/extract-matching.mjs discover --limit=3 --ocr
+```
+
+- 결과 JSON의 `jobs[].jobDir`만 각각 `node scripts/myhome/extract-matching.mjs run "$job" luna`에 전달한다. `discover`는 카탈로그와 기존 PDF 파서 캐시를 읽어 쪽수를 고르고 작업을 만든다. 모델 호출은 `run`에서 실행된다.
+- 이미 구조화·승인됐거나 후보를 만든 항목은 최신 PDF 해시 단위로 제외한다. 일반적으로 마감이 가까운 활성 공고부터 선택하며, 종료 공고까지 조사할 때는 `--include-closed`를 사용한다.
+- `held`에는 원문 PDF 미확보, 별첨 확인, 근거 페이지 미확인, 후보 검토 필요 등의 사유가 담긴다. macOS의 `--ocr` 옵션은 텍스트가 부족한 문서의 앞쪽 이미지 페이지를 로컬에서 읽어 근거 페이지를 좁힌다. 한 번에 최대 문서 2건·문서당 12쪽을 인식하며, 인식한 텍스트를 PDF 해시별로 재사용한다. 모델에는 그중 근거 후보 쪽만 보낸다.
+
+운영자가 직접 범위를 지정할 때는 아래 절차를 사용한다.
+
+공고문을 로컬로 동기화한 뒤 작업 범위 JSON에 신청 경로 ID와 추출이 필요한 필드별 PDF 페이지를 지정한다. 기존 파서는 검색 가능한 페이지 텍스트와 일부 순위·배점 표를 저장한다. 텍스트에 값이 있더라도 자격·임대조건·접수 일정으로 구조화되지 않았으면 해당 페이지만 보완 범위로 지정한다. 텍스트가 없는 쪽은 `MYHOME_PYTHON`으로 지정한 파서 환경에서 페이지 이미지를 렌더링한다.
+
+아래 명령은 프로젝트의 Orca 터미널에서 실행한다. `prepare`가 출력한 작업 경로를 사용한다.
+
+```bash
+job=$(node scripts/myhome/extract-matching.mjs prepare rent-21614 scripts/myhome/matching-scopes/rent-21614.json)
+node scripts/myhome/extract-matching.mjs run "$job" luna
+```
+
+Codex CLI의 ChatGPT 로그인이 필요하다. `MYHOME_CODEX`로 Codex 실행 파일을 지정할 수 있다. 작업 디렉터리에서 `job.json`과 `luna-candidate.json`을 열면 전달한 페이지 범위, 필드별 검증 결과, 실행 정보가 나온다. 원문과 대조한 각 필드에 대해 검토자를 기입하고 `review.json`을 작성한다.
+
+```json
+{
+  "reviewer": "운영자 이름",
+  "fields": {
+    "eligibility": {
+      "status": "retry",
+      "reason": "소득 예외 적용 경로 확인 필요",
+      "pages": [6, 7]
+    },
+    "rent": { "status": "accepted", "reason": "공식 PDF 2~3쪽의 주택형 및 금액 쌍 대조 완료" },
+    "schedule": { "status": "rejected", "reason": "현장 접수 시간 확인 필요" }
+  }
+}
+```
+
+```bash
+node scripts/myhome/extract-matching.mjs review "$job" luna review.json
+node scripts/myhome/extract-matching.mjs run "$job" sol
+node scripts/myhome/extract-matching.mjs review "$job" sol sol-review.json
+node scripts/myhome/extract-matching.mjs approve "$job"
+node scripts/myhome/extract-matching.mjs approved "$job"
+```
+
+Sol은 재검토로 표시된 필드만 처리한다. 그 결과의 검토 파일에는 Sol에 보낸 필드만 포함한다. Sol 재시도가 필요 없는 공고는 Luna 검토 뒤 바로 승인할 수 있다. 승인 파일은 현재 PDF 버전을 확인한 검토본을 제공하며 서비스 반영은 기존 공고별 검토 데이터 경로를 따른다. 정정·취소된 작업의 승인 파일은 현재 버전으로 열리지 않는다.
+
+강제 종료로 작업의 `luna.lock` 또는 `sol.lock`이 남으면 해당 단계가 실행 중인지 Orca 터미널에서 먼저 확인한다. 실행이 끝난 뒤 남은 빈 잠금 디렉터리를 제거하면 같은 작업을 다시 시작할 수 있다.
+
+검토자가 원문을 직접 대조해 후보를 교정할 경우 `accepted` 결정에 승인할 행 전체를 `rows`로 입력한다. 원래 후보는 검토 이력으로 보존되고, 교정된 행도 같은 페이지 범위와 근거 검사를 통과해야 한다. 한 페이지의 표에서 근거가 떨어져 있으면 원문 순서대로 짧은 구절을 `…`로 구분할 수 있다.
+
+의왕월암의 승인 임대조건은 `entities/housing-notices/data/rent-21614-reviewed.json`에서 사용한다. 서비스에 반영할 때는 `approved`로 최신 버전을 확인한 뒤 검토가 끝난 필드만 공고별 데이터에 반영한다.

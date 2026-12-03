@@ -4,8 +4,6 @@ import json
 import re
 import sys
 
-import pdfplumber
-
 
 def cleaned(value):
     return " ".join((value or "").replace("\x00", "").split())
@@ -36,6 +34,8 @@ def identify_table(rows):
 
 
 def extract(filename):
+    import pdfplumber
+
     pages = []
     sections = []
     with pdfplumber.open(filename) as document:
@@ -57,5 +57,17 @@ def extract(filename):
     }
 
 
+def page_index(filename):
+    from pypdfium2 import PdfDocument
+
+    with PdfDocument(filename) as document:
+        pages = [
+            {"number": number, "text": ""}
+            for number in range(1, len(document) + 1)
+        ]
+    return {"pageCount": len(pages), "textPages": 0, "pages": pages, "sections": []}
+
+
 if __name__ == "__main__":
-    print(json.dumps(extract(sys.argv[1]), ensure_ascii=False))
+    reader = page_index if "--page-index" in sys.argv[2:] else extract
+    print(json.dumps(reader(sys.argv[1]), ensure_ascii=False))

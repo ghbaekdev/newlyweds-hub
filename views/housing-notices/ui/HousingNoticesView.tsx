@@ -34,7 +34,7 @@ export default function HousingNoticesView({
   personalized,
   desiredRegions = [],
   profileUnavailable = false,
-  profilePath = '/my-page/conditions',
+  profilePath = '/my-page/conditions?from=housing',
   budget,
   effectiveBudget,
   query,

@@ -5,11 +5,12 @@ import MyPageView from '@/views/my-pages/ui/MyPageView';
 
 import { loginPath } from '@/features/account-sessions/lib/loginPath';
 import { withdrawalStatusPath } from '@/features/account-withdrawals/lib/withdrawalPaths';
-import { housingSearchParams } from '@/features/housing-filters/lib/housingSearchParams';
+import type { ConditionDraft } from '@/features/household-profiles/lib/conditionDraft';
 
 import { getAccountProfile } from '@/entities/account-profiles/api/getAccountProfile';
 import { isWithdrawalPending } from '@/entities/account-withdrawals/api/isWithdrawalPending';
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
+import { getHouseholdConditionDraft } from '@/entities/household-profiles/api/getHouseholdConditionDraft';
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
 import { getMyhomeNoticeDetails } from '@/entities/housing-notices/api/getMyhomeNoticeDetails';
@@ -17,25 +18,17 @@ import { getApplicationStatus } from '@/entities/housing-notices/lib/getApplicat
 import { myhomePdfLabels, MyhomePdfStatus } from '@/entities/housing-notices/model/myhomeCatalog';
 import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
 
-export default function AccountPage({ searchParams }: PageProps<'/my-page'>) {
-  return <AccountContent searchParams={searchParams} />;
-}
-
-async function AccountContent({ searchParams }: Pick<PageProps<'/my-page'>, 'searchParams'>) {
-  const [account, params] = await Promise.all([getCurrentAccount(), searchParams]);
-  const housingParams = housingSearchParams({
-    get: (key) => (typeof params[key] === 'string' ? params[key] : null),
-  });
-  housingParams.delete('conditions');
-  const search = housingParams.size ? `?${housingParams}` : '';
-  if (!account) redirect(loginPath(search ? `/my-page${search}#household-conditions` : undefined));
+export default async function AccountPage() {
+  const account = await getCurrentAccount();
+  if (!account) redirect(loginPath());
   if (await isWithdrawalPending()) redirect(withdrawalStatusPath);
 
-  const [profile, household, saved, catalog] = await Promise.allSettled([
+  const [profile, household, saved, catalog, draft] = await Promise.allSettled([
     getAccountProfile(account.id),
     getHouseholdProfile(account.id),
     getSavedHousingNotices(account.id),
     getMyhomeCatalog(),
+    getHouseholdConditionDraft<ConditionDraft>(account.id),
   ]);
 
   const snapshot = catalog.status === 'fulfilled' ? catalog.value : undefined;
@@ -76,7 +69,9 @@ async function AccountContent({ searchParams }: Pick<PageProps<'/my-page'>, 'sea
 
   return (
     <MyPageView
-      conditionsHref={`/my-page/conditions${search}`}
+      draftVersion={
+        draft.status === 'fulfilled' ? draft.value.draft && draft.value.version : undefined
+      }
       displayName={
         profile.status === 'fulfilled' ? (profile.value?.display_name ?? null) : undefined
       }

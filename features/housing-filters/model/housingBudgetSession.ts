@@ -9,20 +9,17 @@ const options = {
   secure: process.env.NODE_ENV === 'production',
 } as const;
 
-export async function readHousingBudgetSession(
-  accountId: string | undefined,
-  query: Record<string, string | string[] | undefined>,
-) {
-  if (query.deposit !== undefined || query.monthlyRent !== undefined || !accountId) return query;
+export async function readHousingBudgetSession(accountId: string | undefined) {
+  if (!accountId) return {};
   const raw = (await cookies()).get(cookieName)?.value;
-  if (!raw) return query;
+  if (!raw) return {};
   try {
     const data = JSON.parse(raw) as { accountId?: string; deposit?: string; monthlyRent?: string };
     return data.accountId === accountId
-      ? { ...query, deposit: data.deposit, monthlyRent: data.monthlyRent }
-      : query;
+      ? { deposit: data.deposit, monthlyRent: data.monthlyRent }
+      : {};
   } catch {
-    return query;
+    return {};
   }
 }
 

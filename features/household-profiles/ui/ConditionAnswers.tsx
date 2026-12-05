@@ -1,0 +1,38 @@
+import { type ConditionPatch, conditionSteps, reviewStep } from '../lib/conditionDraft';
+import { conditionSummary, unenteredCondition } from '../lib/conditionSummary';
+
+type Props = {
+  profile: ConditionPatch | null;
+  steps?: readonly number[];
+  changes?: ConditionPatch;
+  answeredOnly?: boolean;
+};
+
+export default function ConditionAnswers({
+  profile,
+  steps = conditionSteps(profile),
+  changes,
+  answeredOnly,
+}: Props) {
+  const answers = steps
+    .filter((step) => step !== reviewStep)
+    .flatMap((step) => conditionSummary(profile, step))
+    .filter(({ key, value }) => {
+      const changed =
+        Object.hasOwn(changes ?? {}, key) ||
+        Object.hasOwn(changes?.housing_conditions ?? {}, key) ||
+        changes?.clearHousing?.some((cleared) => cleared === key);
+      return answeredOnly ? value !== unenteredCondition || changed : !changes || changed;
+    });
+  if (!answers.length) return null;
+  return (
+    <dl className="divide-hub-line bg-hub-soft divide-y rounded-lg px-4 text-sm">
+      {answers.map(({ key, label, value }) => (
+        <div key={key} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2.5">
+          <dt className="font-medium">{label}</dt>
+          <dd className="text-hub-muted wrap-anywhere">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

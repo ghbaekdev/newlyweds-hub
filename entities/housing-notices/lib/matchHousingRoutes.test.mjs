@@ -94,3 +94,23 @@ test('saved budget applies by default and preserves zero, one-time overrides and
   );
   assert.equal(parseHousingBudget({ deposit: '-1' }, { deposit: 0 }).invalid, true);
 });
+
+test('reports a proven budget excess even if household eligibility still needs confirmation', () => {
+  const conditions = [{ label: '가구 소득', status: MatchStatus.UNKNOWN, page: 6 }];
+  const result = match([{ ...base, conditions, options: [option('over-cap', 21, 0)] }], {
+    deposit: 20,
+  });
+  assert.equal(result.status, MatchStatus.INELIGIBLE);
+  assert.ok(result.reasons.some((reason) => reason.includes('예산 초과')));
+});
+
+test('distinguishes an unchecked rent option from missing household answers', () => {
+  const conditions = [{ label: '가구 소득', status: MatchStatus.UNKNOWN, page: 6 }];
+  const result = match(
+    [{ ...base, conditions, options: [option('unknown-deposit', undefined, 0)] }],
+    { deposit: 20 },
+  );
+  assert.equal(result.status, MatchStatus.UNKNOWN);
+  assert.ok(result.reasons.some((reason) => reason.startsWith('임대조건 추가 확인 필요')));
+  assert.ok(result.reasons.some((reason) => reason.startsWith('자격 추가 확인 필요')));
+});

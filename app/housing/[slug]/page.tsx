@@ -12,7 +12,10 @@ import HousingBenefitResults from '@/widgets/benefit-results/ui/HousingBenefitRe
 import HousingPublicGuide from '@/widgets/housing-notice-details/ui/HousingPublicGuide';
 import PublishedHousingDetails from '@/widgets/housing-notice-details/ui/PublishedHousingDetails';
 
-import { housingSearchParams } from '@/features/housing-filters/lib/housingSearchParams';
+import {
+  housingSearchParams,
+  resolveHousingRegions,
+} from '@/features/housing-filters/lib/housingSearchParams';
 import { confirmHousingMatch } from '@/features/housing-filters/model/confirmHousingMatch';
 import { readHousingBudgetSession } from '@/features/housing-filters/model/housingBudgetSession';
 import { getHousingMatchAnswers } from '@/features/housing-filters/model/housingMatchAnswers';
@@ -113,14 +116,12 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
   const matchControl = (
     <>
       {publishedDetail && <PublishedHousingDetails detail={publishedDetail} />}
-      {result.notice.kind === MyhomeKind.RENT && (
-        <>
-          {publicGuide && <HousingPublicGuide guide={publicGuide} />}
-          <Suspense>
-            <NoticeMatch result={result} searchParams={searchParams} />
-          </Suspense>
-        </>
+      {result.notice.kind === MyhomeKind.RENT && publicGuide && (
+        <HousingPublicGuide guide={publicGuide} />
       )}
+      <Suspense>
+        <NoticeMatch result={result} searchParams={searchParams} />
+      </Suspense>
     </>
   );
   const backLink = (
@@ -187,7 +188,8 @@ async function NoticeMatch({ result, searchParams }: NoticeBenefitsProps) {
   const profile = await getHouseholdProfile(account.id).catch(() => null);
   if (!profile) return null;
   const answers = (await getHousingMatchAnswers(account.id, profile))(result.notice.slug);
-  const reviewed = getReviewedHousingRoutes(result.current, profile, answers);
+  const desired = resolveHousingRegions(query.region, profile.desired_regions);
+  const reviewed = getReviewedHousingRoutes(result.current, profile, answers, desired);
   if (!reviewed) {
     const period = result.current && {
       startsOn: result.current.startsOn,
@@ -202,22 +204,19 @@ async function NoticeMatch({ result, searchParams }: NoticeBenefitsProps) {
       <section id="housing-match" className="border-hub-line scroll-mt-4 border-t pt-6">
         <h2 className="text-2xl font-bold">신청 자격과 예산</h2>
         <p className="text-hub-muted mt-2 text-sm">
-          {MatchStatus.UNKNOWN} · 최신 공고문의 신청 자격과 임대조건을 확인해야 해요.
+          {MatchStatus.UNKNOWN} ·{' '}
+          {result.current?.pdfStatus === MyhomePdfStatus.CORRECTION_PENDING
+            ? '정정공고의 신청 자격과 비용을 확인하고 있어요.'
+            : '공고 자료 확인 필요 · 최신 원문에서 신청 자격과 비용을 확인해야 해요.'}
         </p>
       </section>
     );
   }
-  const budgetInput = await readHousingBudgetSession(account.id, query);
+  const budgetInput = await readHousingBudgetSession(account.id);
   const { invalid } = parseHousingBudget(budgetInput);
   const savedBudget = savedHousingBudget(profile.housing_conditions);
   const effectiveBudget = parseHousingBudget(budgetInput, savedBudget).budget;
-  const assessed = matchHousingRoutes(
-    reviewed.routes,
-    typeof query.region === 'string' ? [query.region] : profile.desired_regions,
-    effectiveBudget,
-    now,
-    true,
-  );
+  const assessed = matchHousingRoutes(reviewed.routes, desired, effectiveBudget, now, true);
   const match =
     invalid && assessed.status !== MatchStatus.CLOSED
       ? { status: MatchStatus.UNKNOWN, reasons: [] }

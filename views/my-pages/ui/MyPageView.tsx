@@ -1,6 +1,8 @@
 import { Bookmark } from 'lucide-react';
 import Link from 'next/link';
 
+import AppliedConditionGroups from '@/widgets/household-conditions/ui/AppliedConditionGroups';
+
 import SaveAccountProfileForm from '@/features/account-profiles/ui/SaveAccountProfileForm';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
@@ -13,7 +15,7 @@ import PageHeading from '@/shared/ui/PageHeading';
 import MyPageTabs from './MyPageTabs';
 
 type MyPageViewProps = {
-  conditionsHref?: string;
+  draftVersion?: string | null;
   saved?: (SavedHousingNotice & { status: string; hasDetail: boolean })[];
   displayName: string | null | undefined;
   household: HouseholdProfile | null | undefined;
@@ -23,7 +25,7 @@ export default function MyPageView({
   displayName,
   household,
   saved,
-  conditionsHref,
+  draftVersion,
 }: MyPageViewProps) {
   return (
     <main className="hub-page">
@@ -54,32 +56,7 @@ export default function MyPageView({
               </section>
               <section id="household-conditions" className="hub-panel scroll-mt-6 p-4 sm:p-6">
                 <h2 className="text-lg font-semibold">내 조건</h2>
-                <div className="mt-4">
-                  {household === undefined ? (
-                    <p role="status" className="text-hub-muted text-sm">
-                      가구 조건을 불러오지 못했어요. 새로고침해 주세요.
-                    </p>
-                  ) : (
-                    <>
-                      <p className="text-hub-muted mb-3 text-sm">
-                        {household
-                          ? household.desired_regions
-                              .map((region) => region.replace('|', ' '))
-                              .join(', ') || '저장한 희망 지역이 없어요.'
-                          : '희망 지역과 가구 조건을 입력해 맞춤 공고를 찾아보세요.'}
-                      </p>
-                      <Button
-                        asChild
-                        variant="primary"
-                        className="inline-flex min-h-11 items-center rounded-lg px-4 font-semibold"
-                      >
-                        <Link href={conditionsHref ?? '/my-page/conditions'}>
-                          {household ? '내 조건 수정' : '내 조건 입력'}
-                        </Link>
-                      </Button>
-                    </>
-                  )}
-                </div>
+                <AppliedConditionGroups household={household} draftVersion={draftVersion} />
               </section>
               <section className="hub-panel p-4 sm:p-6">
                 <h2 className="text-lg font-semibold">계정 관리</h2>

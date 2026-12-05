@@ -7,7 +7,7 @@ import {
 } from '../../../entities/housing-notices/lib/getApplicationStatus.ts';
 import { matchNoticeRegions } from '../../../entities/housing-notices/lib/matchNoticeRegions.ts';
 
-export const HousingFilter = { ALL: '', ACTIVE: 'active' } as const;
+export const HousingFilter = { ALL: '', ANY: 'all', ACTIVE: 'active' } as const;
 
 type Filters = {
   query: string;
@@ -50,6 +50,7 @@ export function filterHousingNotices(notices: MyhomeNoticeSummary[], filters: Fi
       matchNoticeRegions([region], locations).matched.length > 0;
     const matchesSchedule =
       !filters.applicationStatus ||
+      filters.applicationStatus === HousingFilter.ANY ||
       (!notice.cancelled &&
         (filters.applicationStatus === HousingFilter.ACTIVE
           ? status !== ApplicationStatus.CLOSED

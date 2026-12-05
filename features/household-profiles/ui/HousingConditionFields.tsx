@@ -35,6 +35,7 @@ const answers = {
 export default function HousingConditionFields({ initial, step }: Props) {
   const [conditions, setConditions] = useState<HousingConditions>(initial ?? {});
   const children = conditions.children ?? [];
+  const completedChildren = children.filter(({ bornOn, adoptedOn }) => bornOn || adoptedOn);
 
   function amount(key: keyof typeof amounts) {
     return (
@@ -51,7 +52,7 @@ export default function HousingConditionFields({ initial, step }: Props) {
             const value = event.currentTarget.value;
             setConditions((previous) => ({
               ...previous,
-              [key]: value === '' ? null : Number(value),
+              [key]: value === '' ? undefined : Number(value),
             }));
           }}
         />
@@ -66,19 +67,18 @@ export default function HousingConditionFields({ initial, step }: Props) {
         {answers[key]}
         <Select
           aria-label={answers[key]}
-          value={value == null ? '' : value ? 'yes' : 'no'}
+          value={value === undefined ? '' : value === null ? 'unknown' : value ? 'yes' : 'no'}
           onValueChange={(choice) =>
             setConditions((previous) => ({
               ...previous,
-              [key]: choice ? choice === 'yes' : null,
-              ...(choice === 'no' && key === 'hasVehicle' ? { vehicleValueKrw: null } : {}),
-              ...(choice === 'no' && key === 'hasHousingSubscription'
-                ? { subscriptionPayments: null }
-                : {}),
+              [key]: choice === 'unknown' ? null : choice === 'yes',
             }))
           }
         >
-          <SelectItem value="">잘 모르겠어요</SelectItem>
+          <SelectItem value="" disabled>
+            선택해 주세요
+          </SelectItem>
+          <SelectItem value="unknown">잘 모르겠어요</SelectItem>
           <SelectItem value="yes">예</SelectItem>
           <SelectItem value="no">아니요</SelectItem>
         </Select>
@@ -93,9 +93,12 @@ export default function HousingConditionFields({ initial, step }: Props) {
         name="housing_conditions"
         value={JSON.stringify({
           ...conditions,
-          ...(conditions.children && {
-            children: children.filter(({ bornOn, adoptedOn }) => bornOn || adoptedOn),
-          }),
+          children:
+            children.length > 0
+              ? completedChildren.length
+                ? completedChildren
+                : undefined
+              : conditions.children,
         })}
       />
 
@@ -156,6 +159,17 @@ export default function HousingConditionFields({ initial, step }: Props) {
             </Button>
           </fieldset>
         ))}
+        {children.length === 0 && conditions.children?.length !== 0 && (
+          <Button
+            type="button"
+            variant="secondary"
+            className="min-h-11"
+            onClick={() => setConditions((previous) => ({ ...previous, children: [] }))}
+          >
+            자녀 해당 없음
+          </Button>
+        )}
+        {conditions.children?.length === 0 && <p className="text-sm">자녀 해당 없음</p>}
         <Button
           type="button"
           variant="secondary"
@@ -180,12 +194,15 @@ export default function HousingConditionFields({ initial, step }: Props) {
           공고 기준 세대원 전원의 무주택 여부
           <Select
             aria-label="세대원 전원의 무주택 여부"
-            value={conditions.householdHomeOwnership ?? 'unknown'}
+            value={conditions.householdHomeOwnership ?? ''}
             onValueChange={(value) => {
               if (value === 'owned' || value === 'not_owned' || value === 'unknown')
                 setConditions((previous) => ({ ...previous, householdHomeOwnership: value }));
             }}
           >
+            <SelectItem value="" disabled>
+              선택해 주세요
+            </SelectItem>
             <SelectItem value="unknown">잘 모르겠어요</SelectItem>
             <SelectItem value="not_owned">모두 무주택이에요</SelectItem>
             <SelectItem value="owned">주택 소유 세대원이 있어요</SelectItem>
@@ -199,7 +216,7 @@ export default function HousingConditionFields({ initial, step }: Props) {
       </fieldset>
       <fieldset
         data-step={11}
-        hidden={step !== 51}
+        hidden={step !== 11}
         className="grid gap-3 sm:grid-cols-2 [&[hidden]]:hidden"
       >
         <legend className="mb-2 font-semibold">추가 조건</legend>

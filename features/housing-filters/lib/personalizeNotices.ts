@@ -15,6 +15,7 @@ type Filters = {
   supplier: string;
   supplyType: string;
   applicationStatus: string;
+  region?: string;
 };
 
 const statusOrder = [
@@ -38,9 +39,15 @@ export function withApplicationStatus(notice: MyhomeNoticeSummary, now: number) 
 
 export function filterHousingNotices(notices: MyhomeNoticeSummary[], filters: Filters) {
   const term = filters.query.trim().toLocaleLowerCase('ko');
+  const region = filters.region?.trim().replace(/[\s|]+/g, '|');
 
   return notices.filter((notice) => {
     const status = notice.applicationStatus ?? ApplicationStatus.UNKNOWN;
+    const locations = notice.regions?.length ? notice.regions : [notice.location];
+    const matchesRegion =
+      !region ||
+      locations.some((location) => location.trim().replace(/[\s|]+/g, '|') === region) ||
+      matchNoticeRegions([region], locations).matched.length > 0;
     const matchesSchedule =
       !filters.applicationStatus ||
       (!notice.cancelled &&
@@ -50,6 +57,7 @@ export function filterHousingNotices(notices: MyhomeNoticeSummary[], filters: Fi
 
     return (
       matchesSchedule &&
+      matchesRegion &&
       (!filters.kind || notice.kind === filters.kind) &&
       (!filters.supplier || notice.supplier === filters.supplier) &&
       (!filters.supplyType || notice.supplyType === filters.supplyType) &&
@@ -80,7 +88,7 @@ export function personalizeNotices(
         desired,
         notice.regions?.length ? notice.regions : [notice.location],
       );
-      if (!matched.length && !approximate.length) return [];
+      if (desired.length && !matched.length && !approximate.length) return [];
       const scheduled = withApplicationStatus(notice, now);
       return [
         {

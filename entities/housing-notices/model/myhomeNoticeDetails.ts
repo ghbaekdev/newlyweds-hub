@@ -1,4 +1,5 @@
 import type { ApplicationStatus } from '../lib/getApplicationStatus';
+import type { HousingMatch } from '../lib/matchHousingRoutes';
 import type { MyhomeKind } from './types';
 
 type ApplicationPeriod = {
@@ -72,6 +73,7 @@ export type MyhomeNoticeSummary = Pick<
   regions?: string[];
   cancelled?: boolean;
   matchedLocation?: string;
+  match?: Pick<HousingMatch, 'status' | 'reasons' | 'option'> & { routeLabel?: string };
   applicationStatus?: (typeof ApplicationStatus)[keyof typeof ApplicationStatus];
   supplier?: string;
   supplyType?: string;

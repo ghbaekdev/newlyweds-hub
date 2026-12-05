@@ -14,7 +14,9 @@ import { applyHousingBudget } from '../model/applyHousingBudget';
 type Props = { budget?: HousingBudget; invalid?: boolean };
 
 export default function HousingBudgetForm({ budget, invalid }: Props) {
-  const params = housingSearchParams(useSearchParams());
+  const search = useSearchParams();
+  if (search.get('conditions') === 'off') return null;
+  const params = housingSearchParams(search);
   return (
     <form
       key={`${budget?.deposit ?? ''}:${budget?.monthlyRent ?? ''}`}

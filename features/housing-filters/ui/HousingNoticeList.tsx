@@ -20,6 +20,8 @@ import SearchForm from '@/shared/ui/SearchForm';
 import Select, { SelectItem } from '@/shared/ui/Select';
 
 import {
+  allHousingRegions,
+  housingConditionPath,
   housingFilterKeys,
   housingSearchParams,
   housingViewKeys,
@@ -33,6 +35,7 @@ const kindLabels = {
 } as const;
 
 const scheduleLabels = {
+  [HousingFilter.ANY]: '전체 접수 상태',
   [HousingFilter.ACTIVE]: '접수 중·예정 및 일정 미확인',
   ...Object.fromEntries(Object.values(ApplicationStatus).map((status) => [status, status])),
 };
@@ -101,7 +104,10 @@ export default function HousingNoticeList({
     {
       key: 'region',
       label: '공급 지역',
-      options: regions.map((value) => [value, value.replace('|', ' ')]),
+      options: [
+        ...(useMyConditions ? [[allHousingRegions, '전체 지역']] : []),
+        ...regions.map((value) => [value, value.replace('|', ' ')]),
+      ],
     },
     { key: 'kind', label: '공급 구분', options: Object.entries(kindLabels) },
     {
@@ -119,6 +125,7 @@ export default function HousingNoticeList({
   };
   for (const key of housingFilterKeys) {
     const value = params.get(key);
+    if (key === 'region' && value === allHousingRegions && !useMyConditions) continue;
     if (
       value !== null &&
       (value === HousingFilter.ALL ||
@@ -129,6 +136,7 @@ export default function HousingNoticeList({
   }
   const visible = filterHousingNotices(useMyConditions && personalized ? personalized : notices, {
     ...filters,
+    region: filters.region === allHousingRegions ? undefined : filters.region,
     query,
   }).filter(
     ({ match }) =>
@@ -169,7 +177,7 @@ export default function HousingNoticeList({
                 </p>
               )}
               <Link
-                href={`/my-page/conditions${returnQuery.size ? `?${returnQuery}` : ''}`}
+                href={housingConditionPath(returnQuery)}
                 className="text-hub-accent pl-6 text-xs underline"
               >
                 조건 수정
@@ -186,7 +194,13 @@ export default function HousingNoticeList({
                     value={filters[key]}
                     onValueChange={(value) => changeFilter(key, value)}
                   >
-                    <SelectItem value={HousingFilter.ALL}>전체</SelectItem>
+                    <SelectItem value={HousingFilter.ALL}>
+                      {key === 'region' && useMyConditions
+                        ? '저장한 희망 지역'
+                        : key === 'applicationStatus'
+                          ? '기본 접수 상태'
+                          : '전체'}
+                    </SelectItem>
                     {options.map(([value, text]) => (
                       <SelectItem key={value} value={value}>
                         {text}
@@ -243,9 +257,12 @@ export default function HousingNoticeList({
         {useMyConditions && (
           <p className="bg-hub-soft text-hub-ink mx-3 mb-3 rounded-lg px-3 py-2 text-sm sm:mx-4">
             내 조건 적용 중 ·{' '}
-            {filters.region
-              ? filters.region.replace('|', ' ')
-              : desiredRegions.map((region) => region.replace('|', ' ')).join(', ') || '전체 지역'}
+            {filters.region === allHousingRegions
+              ? '전체 지역'
+              : filters.region
+                ? filters.region.replace('|', ' ')
+                : desiredRegions.map((region) => region.replace('|', ' ')).join(', ') ||
+                  '전체 지역'}
             {budget?.deposit !== undefined &&
               ` · 보증금 ${budget.deposit.toLocaleString('ko-KR')}원 이하`}
             {budget?.monthlyRent !== undefined &&
@@ -259,7 +276,38 @@ export default function HousingNoticeList({
           >
             <Search size={22} aria-hidden="true" className="text-hub-accent" />
             <p className="text-hub-ink font-semibold">조건에 맞는 공고가 없습니다.</p>
-            <p>검색어를 줄이거나 접수 상태를 바꿔보세요.</p>
+            <div className="flex flex-wrap justify-center gap-2">
+              {filters.applicationStatus && filters.applicationStatus !== HousingFilter.ANY && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="min-h-11"
+                  onClick={() => changeFilter('applicationStatus', HousingFilter.ANY)}
+                >
+                  접수 상태 제한 해제
+                </Button>
+              )}
+              {useMyConditions && assessment !== MatchStatus.UNKNOWN && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="min-h-11"
+                  onClick={() => changeFilter('assessment', MatchStatus.UNKNOWN)}
+                >
+                  추가 확인 필요 공고 보기
+                </Button>
+              )}
+              {useMyConditions && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="min-h-11"
+                  onClick={() => changeFilter('conditions', 'off')}
+                >
+                  내 조건 해제
+                </Button>
+              )}
+            </div>
           </div>
         )}
         {visible.length > 0 && (
@@ -362,7 +410,9 @@ export default function HousingNoticeList({
                           </p>
                         )}
                         {notice.match.reasons.length > 0 && (
-                          <p>{notice.match.reasons.slice(0, 2).join(' · ')}</p>
+                          <p className="line-clamp-2">
+                            {notice.match.reasons.slice(0, 2).join(' · ')}
+                          </p>
                         )}
                       </div>
                     )}

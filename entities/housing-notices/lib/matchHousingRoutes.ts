@@ -104,6 +104,20 @@ export function matchHousingRoutes(
     return { status: MatchStatus.CLOSED, reasons: [], applicationStatus: ApplicationStatus.CLOSED };
 
   const hasBudget = budget.deposit !== undefined || budget.monthlyRent !== undefined;
+  const budgetExceeded = '예산 초과 · 보증금·월세 상한 안에 드는 임대조건이 없어요.';
+  if (
+    hasBudget &&
+    complete &&
+    active.length &&
+    active.every(
+      ({ route, approximate }) =>
+        !approximate &&
+        route.costsComplete &&
+        route.options.length > 0 &&
+        route.options.every((option) => matchBudget(option, budget) === MatchStatus.INELIGIBLE),
+    )
+  )
+    return { status: MatchStatus.INELIGIBLE, reasons: [budgetExceeded] };
   const reasons = new Set<string>(complete ? [] : ['일부 신청 경로를 확인해야 해요.']);
   const failures = new Set<string>();
   const alternatives: NonNullable<HousingMatch['alternatives']> = [];
@@ -122,16 +136,20 @@ export function matchHousingRoutes(
     const costUnknown =
       hasBudget &&
       !affordable &&
-      (!route.costsComplete || costs.some(({ status }) => status === MatchStatus.UNKNOWN));
+      (!route.costsComplete ||
+        !costs.length ||
+        costs.some(({ status }) => status === MatchStatus.UNKNOWN));
     if (hasBudget && !affordable && !costUnknown) {
-      failures.add('입력한 보증금·월세 상한을 충족하는 임대조건이 없어요.');
+      failures.add(budgetExceeded);
       continue;
     }
     const pending = route.conditions.filter(({ status }) => status === MatchStatus.UNKNOWN);
-    if (costUnknown) reasons.add('주택형별 임대조건 또는 적용 범위를 확인해야 해요.');
+    if (costUnknown)
+      reasons.add('임대조건 추가 확인 필요 · 주택형별 비용 또는 적용 범위를 확인해야 해요.');
     if (applicationStatus === ApplicationStatus.UNKNOWN)
       reasons.add('신청 경로의 접수 일정을 확인해야 해요.');
-    for (const { label } of pending) reasons.add(`${label} 확인 필요`);
+    if (pending.length)
+      reasons.add(`자격 추가 확인 필요 · ${pending.map(({ label }) => label).join(', ')}`);
     if (!preview && affordable && !approximate) preview = { route, option: affordable };
     if (
       !approximate &&
@@ -147,7 +165,9 @@ export function matchHousingRoutes(
       )
         match = {
           status: MatchStatus.ELIGIBLE,
-          reasons: [],
+          reasons: [
+            hasBudget ? '검토된 신청 자격과 임대 예산을 충족해요.' : '검토된 신청 자격을 충족해요.',
+          ],
           applicationStatus,
           route,
           option: affordable,

@@ -3,7 +3,11 @@ import { Suspense } from 'react';
 
 import HousingNoticesView from '@/views/housing-notices/ui/HousingNoticesView';
 
-import { housingSearchParams } from '@/features/housing-filters/lib/housingSearchParams';
+import {
+  housingConditionPath,
+  housingSearchParams,
+  resolveHousingRegions,
+} from '@/features/housing-filters/lib/housingSearchParams';
 import {
   personalizeNotices,
   withApplicationStatus,
@@ -94,13 +98,8 @@ async function HousingAccountList({
     : [[], null];
   const savedRegions = household?.desired_regions ?? [];
   const [now, query] = await Promise.all([getRequestTime(), searchParams]);
-  const selectedRegion =
-    typeof query.region === 'string' &&
-    notices.some(({ regions }) => regions?.includes(query.region as string))
-      ? query.region
-      : undefined;
-  const desired = selectedRegion ? [selectedRegion] : savedRegions;
-  const budgetInput = await readHousingBudgetSession(account?.id, query);
+  const desired = resolveHousingRegions(query.region, savedRegions);
+  const budgetInput = await readHousingBudgetSession(account?.id);
   const { budget, invalid } = parseHousingBudget(budgetInput);
   const effectiveBudget = parseHousingBudget(
     budgetInput,
@@ -110,34 +109,40 @@ async function HousingAccountList({
     account && household ? await getHousingMatchAnswers(account.id, household) : undefined;
   const liveNotices = new Map(catalog?.notices.map((notice) => [notice.slug, notice]));
   const hasSavedConditions = [
+    household?.applicant_residence_province,
+    household?.partner_residence_province,
+    household?.marriage_registered_on,
     household?.marriage_status,
     household?.household_size,
     household?.applicant_monthly_income_krw,
     household?.partner_monthly_income_krw,
     household?.applicant_home_ownership,
     household?.partner_home_ownership,
-    ...Object.values(household?.housing_conditions ?? {}),
+    ...Object.entries(household?.housing_conditions ?? {}).map(([key, value]) =>
+      value === null && !key.endsWith('Krw') ? true : value,
+    ),
   ].some((value) => (Array.isArray(value) ? value.length > 0 : value != null));
   const personalized =
-    savedRegions.length || hasSavedConditions
+    savedRegions.length || hasSavedConditions || Object.keys(budget).length
       ? personalizeNotices(notices, desired, now)
           .map((notice) => {
-            if (notice.kind !== MyhomeKind.RENT || invalid) return notice;
             const source = catalog?.verificationUnavailable
               ? undefined
               : liveNotices.get(notice.slug);
-            const reviewed = getReviewedHousingRoutes(
-              source,
-              household,
-              readAnswers?.(notice.slug),
-              desired,
-            );
+            const reviewed =
+              notice.kind === MyhomeKind.RENT &&
+              !invalid &&
+              getReviewedHousingRoutes(source, household, readAnswers?.(notice.slug), desired);
             if (!reviewed) {
               return {
                 ...notice,
                 match: {
                   status: MatchStatus.UNKNOWN,
-                  reasons: ['최신 공고문의 신청 자격과 임대조건을 확인해야 해요.'],
+                  reasons: [
+                    source?.pdfStatus === MyhomePdfStatus.CORRECTION_PENDING
+                      ? '정정공고의 신청 자격과 비용을 확인하고 있어요.'
+                      : '공고 자료 확인 필요 · 최신 원문에서 신청 자격과 비용을 확인해야 해요.',
+                  ],
                 },
               };
             }
@@ -179,7 +184,7 @@ async function HousingAccountList({
       personalized={personalized}
       budget={budget}
       query={parseSearchQuery(query.q)}
-      profilePath={`/my-page/conditions${profileParams.size ? `?${profileParams}` : ''}`}
+      profilePath={housingConditionPath(profileParams)}
       invalidBudget={invalid || query.budgetError === '1'}
       desiredRegions={savedRegions}
       effectiveBudget={effectiveBudget}

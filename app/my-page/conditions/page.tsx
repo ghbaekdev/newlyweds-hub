@@ -5,11 +5,17 @@ import { Suspense } from 'react';
 
 import { loginPath } from '@/features/account-sessions/lib/loginPath';
 import { withdrawalStatusPath } from '@/features/account-withdrawals/lib/withdrawalPaths';
+import {
+  type ConditionDraft,
+  conditionSteps,
+  reviewStep,
+} from '@/features/household-profiles/lib/conditionDraft';
 import HouseholdProfileForm from '@/features/household-profiles/ui/HouseholdProfileForm';
 import { housingSearchParams } from '@/features/housing-filters/lib/housingSearchParams';
 
 import { isWithdrawalPending } from '@/entities/account-withdrawals/api/isWithdrawalPending';
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
+import { getHouseholdConditionDraft } from '@/entities/household-profiles/api/getHouseholdConditionDraft';
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
 
 export const metadata: Metadata = { title: '내 조건 입력', robots: { index: false } };
@@ -42,13 +48,50 @@ async function ConditionsContent({ searchParams }: Props) {
   const filters = housingSearchParams({
     get: (key) => (typeof params[key] === 'string' ? params[key] : null),
   });
-  filters.delete('conditions');
-  const search = filters.size ? `?${filters}` : '';
-  if (!account) redirect(loginPath(`/my-page/conditions${search}`));
+  const fromHousing = params.from === 'housing';
+  const item =
+    typeof params.item === 'string' && /^\d{1,2}$/.test(params.item)
+      ? Number(params.item)
+      : undefined;
+  const editParams = new URLSearchParams(filters);
+  if (fromHousing) editParams.set('from', 'housing');
+  if (item !== undefined) editParams.set('item', String(item));
+  const editPath = `/my-page/conditions${editParams.size ? `?${editParams}` : ''}`;
+  if (!account) redirect(loginPath(editPath));
   if (await isWithdrawalPending()) redirect(withdrawalStatusPath);
+  const draft = await getHouseholdConditionDraft<ConditionDraft>(account.id).catch(() => undefined);
   const profile = await getHouseholdProfile(account.id).catch(() => undefined);
-  if (profile === undefined) {
+  if (profile === undefined || draft === undefined) {
     return <p role="alert">저장한 조건을 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p>;
   }
-  return <HouseholdProfileForm profile={profile} afterSave={`/housing${search}#my-conditions`} />;
+  const returnSearch = filters.size ? `?${filters}` : '';
+  filters.delete('conditions');
+  const afterSave = fromHousing
+    ? `/housing${filters.size ? `?${filters}` : ''}#my-conditions`
+    : '/my-page#household-conditions';
+  const editItem =
+    item !== undefined && item < reviewStep && conditionSteps(profile).includes(item)
+      ? item
+      : undefined;
+  return (
+    <>
+      {fromHousing && (
+        <Link
+          className="text-hub-accent inline-flex min-h-11 items-center text-sm underline"
+          href={`/housing${returnSearch}`}
+        >
+          공고 목록으로
+        </Link>
+      )}
+      <HouseholdProfileForm
+        key={`${draft.version}:${editItem}`}
+        applied={profile}
+        initialDraft={draft.draft}
+        initialVersion={draft.version}
+        item={editItem}
+        afterSave={afterSave}
+        editPath={editPath}
+      />
+    </>
+  );
 }

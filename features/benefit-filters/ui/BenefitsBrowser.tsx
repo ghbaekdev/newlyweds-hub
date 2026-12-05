@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import {
@@ -27,11 +27,13 @@ import FieldSet, { FieldLegend } from '@/shared/ui/FieldSet';
 import FilterPanel from '@/shared/ui/FilterPanel';
 import Input from '@/shared/ui/Input';
 import Label from '@/shared/ui/Label';
+import SearchForm from '@/shared/ui/SearchForm';
 import Select, { SelectItem } from '@/shared/ui/Select';
 
 const Status = { ANY: 'any', PROSPECTIVE: 'prospective', MARRIED: 'married' } as const;
 type Status = (typeof Status)[keyof typeof Status];
 type Props = {
+  query?: string;
   benefits: Benefit[];
   regions: Record<string, string[]>;
 };
@@ -44,8 +46,7 @@ const won = (n: number) =>
     ? `${(n / 100_000_000).toLocaleString(undefined, { maximumFractionDigits: 1 })}억원`
     : `${Math.round(n / 10_000).toLocaleString()}만원`;
 
-export default function BenefitsBrowser({ benefits, regions }: Props) {
-  const [query, setQuery] = useState('');
+export default function BenefitsBrowser({ benefits, regions, query = '' }: Props) {
   const [sido, setSido] = useState('');
   const [sigungu, setSigungu] = useState('');
   const [status, setStatus] = useState<Status>(Status.ANY);
@@ -76,7 +77,8 @@ export default function BenefitsBrowser({ benefits, regions }: Props) {
   const a = age === '' ? null : Number(age);
   const term = query.trim().toLocaleLowerCase();
   const base = benefits.filter((b) => {
-    if (!b.name.toLocaleLowerCase().includes(term)) return false;
+    if (![b.name, b.sido, b.sigungu].filter(Boolean).join(' ').toLocaleLowerCase().includes(term))
+      return false;
     if (b.relevance === BenefitRelevance.INCIDENTAL) return false;
     if (!includeBroad && b.relevance !== BenefitRelevance.CORE) return false;
     if (hideStale && b.stale_suspect) return false;
@@ -119,7 +121,6 @@ export default function BenefitsBrowser({ benefits, regions }: Props) {
   );
 
   function reset() {
-    setQuery('');
     setSido('');
     setSigungu('');
     setStatus(Status.ANY);
@@ -133,12 +134,15 @@ export default function BenefitsBrowser({ benefits, regions }: Props) {
 
   return (
     <div className="hub-catalog">
+      <SearchForm
+        destinations={[
+          { href: '/benefits', title: '혜택명 또는 지역 검색', label: '혜택명 또는 지역 검색' },
+        ]}
+        query={query}
+        className="hub-catalog-search"
+      />
       <FilterPanel hasConditions={hasConditions}>
         <div className="grid gap-3 text-sm">
-          <Label className="text-hub-muted grid gap-1 font-semibold">
-            혜택명 검색
-            <Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
-          </Label>
           <FieldSet className="grid gap-1">
             <FieldLegend className="text-hub-muted mb-1 font-semibold">거주 지역</FieldLegend>
             <Select
@@ -255,27 +259,46 @@ export default function BenefitsBrowser({ benefits, regions }: Props) {
           </Button>
         </div>
       </FilterPanel>
-      <section aria-labelledby="benefits-results">
-        <h2 id="benefits-results" className="mb-2 text-lg font-bold">
+      <section className="hub-catalog-results" aria-labelledby="benefits-results">
+        <h2 id="benefits-results" className="hub-list-heading">
           혜택 목록{' '}
-          <span className="text-hub-muted text-sm font-medium" aria-live="polite">
+          <span
+            className="bg-hub-soft text-hub-accent rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums"
+            aria-live="polite"
+          >
             {shown.length}건
           </span>
         </h2>
         {selectedLocal === 0 && (
-          <p className="mb-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <p className="mx-4 mb-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 sm:mx-5">
             {sigungu}가 보조금24에 등록한 신혼부부 대상 자체 사업이 없습니다. 전국·{sido} 단위
             혜택만 보여 드려요. 시·구청 홈페이지에 따로 공고된 사업이 있을 수 있습니다.
           </p>
         )}
-        <ul className="divide-hub-line border-hub-line divide-y border-y">
+        {shown.length > 0 && (
+          <div
+            aria-hidden="true"
+            className="bg-hub-soft text-hub-muted hidden grid-cols-[minmax(0,1fr)_12rem_1.125rem] gap-5 px-5 py-2.5 text-sm font-semibold lg:grid"
+          >
+            <span>혜택명 · 지역</span>
+            <span>지원 금액 · 신청 기간</span>
+          </div>
+        )}
+        <ul className="hub-results empty:hidden">
           {shown.map((benefit) => (
             <BenefitRow key={benefit.service_id} benefit={benefit} />
           ))}
-          {shown.length === 0 && (
-            <li className="text-hub-muted p-4 text-sm">조건에 맞는 혜택이 없습니다.</li>
-          )}
         </ul>
+        {shown.length === 0 && (
+          <div
+            className="border-hub-line text-hub-muted grid justify-items-center gap-2 border-t px-4 py-12 text-center text-sm"
+            role="status"
+          >
+            <Search size={22} aria-hidden="true" className="text-hub-accent" />
+            <p className="text-hub-ink font-semibold">조건에 맞는 혜택이 없습니다.</p>
+            <p>검색어를 줄이거나 지역과 지원 분야를 바꿔보세요.</p>
+          </div>
+        )}
       </section>
     </div>
   );
@@ -301,36 +324,37 @@ function BenefitRow({ benefit: b }: BenefitRowProps) {
   return (
     <li id={`benefit-${b.service_id}`} className="target:bg-hub-soft scroll-mt-4">
       <Collapsible className="group">
-        <CollapsibleTrigger className="hover:bg-hub-row-hover focus-visible:bg-hub-row-hover group/trigger flex w-full cursor-pointer items-start justify-between gap-3 px-3 py-4 text-left sm:px-4">
+        <CollapsibleTrigger className="hover:bg-hub-row-hover focus-visible:bg-hub-row-hover focus-visible:outline-ring group/trigger grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 px-4 py-3.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 motion-safe:transition-colors sm:px-5 lg:grid-cols-[minmax(0,1fr)_minmax(9rem,12rem)_auto] lg:gap-x-5">
           <span className="grid min-w-0 gap-1.5">
-            <span className="text-hub-muted text-sm">
-              {CATEGORY[b.category] ?? b.category} · {region || '지역 확인 필요'}
+            <span className="text-hub-muted flex flex-wrap items-center gap-2 text-sm">
+              <Badge tone="accent">{CATEGORY[b.category] ?? b.category}</Badge>
+              {region || '지역 확인 필요'}
             </span>
-            <strong className="text-lg leading-snug tracking-tight group-hover/trigger:underline">
+            <strong className="text-base leading-snug group-hover/trigger:underline">
               {b.name}
             </strong>
-            <span className="text-hub-muted flex flex-wrap gap-x-3 gap-y-1 text-sm">
-              {b.amount_max_krw ? (
-                <strong className="text-hub-ink">최대 {won(b.amount_max_krw)}</strong>
-              ) : null}
-              <span>신청 {deadline}</span>
-            </span>
+          </span>
+          <span className="text-hub-muted col-start-1 row-start-2 flex flex-wrap gap-x-3 gap-y-1 text-sm tabular-nums lg:col-start-2 lg:row-start-1 lg:grid">
+            {b.amount_max_krw ? (
+              <strong className="text-hub-accent">최대 {won(b.amount_max_krw)}</strong>
+            ) : null}
+            <span>신청 {deadline}</span>
           </span>
           <ChevronDown
             size={18}
             aria-hidden="true"
-            className="text-hub-accent mt-1 shrink-0 group-data-[state=open]/trigger:rotate-180 motion-safe:transition-transform"
+            className="text-hub-accent col-start-2 row-start-1 mt-1 shrink-0 group-data-[state=open]/trigger:rotate-180 motion-safe:transition-transform lg:col-start-3"
           />
         </CollapsibleTrigger>
         <CollapsibleContent>
           <CollapsibleReveal>
-            <div className="grid gap-3 px-4 pt-1 pb-4">
+            <div className="bg-hub-row-hover mx-4 mb-3 grid gap-3 rounded-lg p-4 sm:mx-5 sm:p-5">
               {b.summary && <p className="text-hub-muted text-sm">{b.summary}</p>}
               <div className="flex flex-wrap gap-1">
                 {b.marriage_max_years !== null && (
-                  <Badge tone="blue">혼인 {b.marriage_max_years}년 이내</Badge>
+                  <Badge tone="accent">혼인 {b.marriage_max_years}년 이내</Badge>
                 )}
-                {b.prospective_allowed && <Badge tone="blue">예비부부 가능</Badge>}
+                {b.prospective_allowed && <Badge tone="accent">예비부부 가능</Badge>}
                 {(b.age_min !== null || b.age_max !== null) && (
                   <Badge>
                     {b.age_min ?? ''}~{b.age_max ?? ''}세{scope(b.eligibility.age?.scope ?? null)}

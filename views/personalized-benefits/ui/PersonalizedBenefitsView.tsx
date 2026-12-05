@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 
 import BenefitResults from '@/widgets/benefit-results/ui/BenefitResults';
@@ -17,6 +18,7 @@ import {
 } from '@/entities/benefits/model/personalizedBenefits';
 
 import Button from '@/shared/ui/Button';
+import PageHeading from '@/shared/ui/PageHeading';
 
 type HomeContext = Exclude<BenefitContext, { mode: typeof BenefitMode.NOTICE }>;
 type Props = {
@@ -50,24 +52,19 @@ export default function PersonalizedBenefitsView({
 
   return (
     <main className="hub-page">
-      <div className="hub-container pt-8 pb-14 sm:pt-10">
+      <div className="hub-container hub-page-content">
         <div className="max-w-3xl">
           <Link
             href="/benefits"
-            className="text-hub-accent text-sm font-semibold underline underline-offset-4"
+            className="text-hub-accent -mt-2 mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold hover:underline"
           >
-            전체 지원 혜택
+            <ArrowLeft size={16} aria-hidden="true" /> 전체 지원 혜택
           </Link>
-          <h1 className="mt-2 text-4xl font-bold tracking-tight sm:text-5xl">
-            우리 집에 맞는 혜택
-          </h1>
-          <p className="text-hub-muted mt-3">
-            전국과 우리 지역의 주거비·생활 혜택을 가구 조건에 맞춰 확인해 보세요.
-          </p>
-          <section
-            aria-labelledby="benefit-region"
-            className="border-hub-line mt-7 space-y-3 rounded-xl border bg-white p-4 sm:p-5"
-          >
+          <PageHeading
+            title="우리 집에 맞는 혜택"
+            description="전국과 우리 지역의 주거비·생활 혜택을 가구 조건에 맞춰 확인해 보세요."
+          />
+          <section aria-labelledby="benefit-region" className="hub-panel space-y-3 p-4 sm:p-5">
             <h2 id="benefit-region" className="font-bold">
               확인할 지역
             </h2>
@@ -113,11 +110,7 @@ export default function PersonalizedBenefitsView({
                 {group && <input type="hidden" name="group" value={group} />}
                 <label className="grid min-w-44 gap-1.5 text-sm font-semibold">
                   결과에 적용할 지역
-                  <select
-                    name="moveTo"
-                    defaultValue={region}
-                    className="border-hub-line min-h-10 rounded-md border bg-white px-2 text-sm"
-                  >
+                  <select name="moveTo" defaultValue={region} className="hub-field text-sm">
                     <option value="">현재 거주지</option>
                     {profile.desired_regions.map((area) => (
                       <option key={area} value={area}>
@@ -129,7 +122,7 @@ export default function PersonalizedBenefitsView({
                 <Button
                   type="submit"
                   variant="primary"
-                  className="min-h-10 rounded-md px-3 text-sm font-semibold"
+                  className="min-h-11 rounded-lg px-3 text-sm font-semibold"
                 >
                   지역 적용
                 </Button>
@@ -152,7 +145,7 @@ export default function PersonalizedBenefitsView({
                   href={personalizedBenefitsUrl(value, region)}
                   prefetch={false}
                   aria-current={group === value ? 'page' : undefined}
-                  className="border-hub-line text-hub-muted hover:text-hub-accent aria-[current]:bg-hub-soft aria-[current]:text-hub-accent inline-flex min-h-10 items-center rounded-md border bg-white px-3 text-sm font-semibold"
+                  className="border-hub-line text-hub-muted hover:text-hub-accent aria-[current]:bg-hub-soft aria-[current]:text-hub-accent inline-flex min-h-11 items-center rounded-lg border bg-white px-3 text-sm font-semibold"
                 >
                   {label}
                 </Link>

@@ -2,7 +2,13 @@
 
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from 'lucide-react';
 import { Select as SelectPrimitive } from 'radix-ui';
-import type { ComponentProps, ReactNode } from 'react';
+import {
+  Children,
+  type ComponentProps,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 
 import { cn } from '@/shared/lib/cn';
 
@@ -28,6 +34,13 @@ export default function Select({
   appearance = 'hub',
   'aria-label': accessibleName,
 }: SelectProps) {
+  const selected = Children.toArray(children).find(
+    (child): child is ReactElement<SelectItemProps> =>
+      isValidElement<SelectItemProps>(child) &&
+      child.type === SelectItem &&
+      child.props.value === value,
+  );
+
   return (
     <SelectPrimitive.Root
       value={`:${value}`}
@@ -45,7 +58,9 @@ export default function Select({
         )}
       >
         <span className="min-w-0 truncate">
-          <SelectPrimitive.Value data-slot="select-value" />
+          <SelectPrimitive.Value data-slot="select-value">
+            {selected?.props.children}
+          </SelectPrimitive.Value>
         </span>
         <SelectPrimitive.Icon asChild>
           <ChevronDownIcon aria-hidden="true" className="size-4 shrink-0 opacity-60" />
@@ -80,7 +95,7 @@ export function SelectItem({ children, className, value, ...props }: SelectItemP
       data-slot="select-item"
       value={`:${value}`}
       className={cn(
-        'data-[highlighted]:bg-hub-soft data-[state=checked]:text-hub-accent relative cursor-default rounded-sm py-1.5 pr-8 pl-2 text-sm outline-hidden select-none',
+        'data-[highlighted]:bg-hub-soft data-[state=checked]:text-hub-accent relative flex min-h-9 cursor-default items-center rounded-md py-1.5 pr-8 pl-2 text-sm outline-hidden select-none',
         className,
       )}
       {...props}

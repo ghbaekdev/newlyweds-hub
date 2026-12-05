@@ -1,14 +1,16 @@
 'use client';
 
 import * as m from 'motion/react-m';
-import { ChevronDown } from 'lucide-react';
+import { ArrowLeft, ChevronDown, RefreshCw } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
+import Link from 'next/link';
 import { useId, useState } from 'react';
 
 import Button from '@/shared/ui/Button';
-import Input from '@/shared/ui/Input';
+import CatalogSearch from '@/shared/ui/CatalogSearch';
 import LoadError from '@/shared/ui/LoadError';
 import LoadingSkeleton from '@/shared/ui/LoadingSkeleton';
+import PageHeading from '@/shared/ui/PageHeading';
 import Select, { SelectItem } from '@/shared/ui/Select';
 
 import { useGov24Request } from '../model/useGov24Request';
@@ -70,23 +72,31 @@ export default function BenefitsExplorer() {
 
   return (
     <main className="hub-page">
-      <div className="hub-container pt-8 pb-14 sm:pt-10">
-        <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">보조금24 원본 탐색</h1>
-            <p className="text-hub-muted mt-2">
-              공공서비스 원본에서 서비스명, 지원 대상, 지원 내용을 키워드로 찾아보세요.
-            </p>
-          </div>
+      <div className="hub-container hub-page-content">
+        <Link
+          href="/benefits"
+          className="text-hub-accent -mt-2 mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold hover:underline"
+        >
+          <ArrowLeft size={16} aria-hidden="true" /> 지원 혜택
+        </Link>
+        <PageHeading
+          title="보조금24 원본 탐색"
+          description="공공서비스 원본에서 서비스명, 지원 대상, 지원 내용을 키워드로 찾아보세요."
+        >
           <Button
             onClick={retry}
             disabled={loading}
-            variant="reset"
-            className="border-hub-line rounded-lg border bg-white px-4 disabled:cursor-wait disabled:opacity-75"
+            variant="secondary"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-semibold disabled:cursor-wait disabled:opacity-75"
           >
+            <RefreshCw
+              size={16}
+              aria-hidden="true"
+              className={loading ? 'motion-safe:animate-spin' : undefined}
+            />
             {loading ? (data ? '목록 갱신 중…' : '목록 불러오는 중…') : 'API에서 새로 받기'}
           </Button>
-        </header>
+        </PageHeading>
 
         {error && (
           <div className="mb-6">
@@ -120,25 +130,17 @@ export default function BenefitsExplorer() {
                   ? `검색 결과 ${filtered.length}건`
                   : ''}
             </p>
-            <section className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Stat label="전체 서비스" value={data.totalCount.toLocaleString()} />
-              <Stat label="받은 건수" value={data.loadedCount.toLocaleString()} />
-              <Stat label="키워드 매칭" value={data.matchedCount.toLocaleString()} />
-              <Stat label="현재 필터" value={filtered.length.toLocaleString()} />
-            </section>
-
-            <details className="border-hub-line mb-6 rounded-xl border bg-white px-4">
-              <summary className="text-hub-accent flex-none cursor-pointer py-3 text-sm font-semibold">
-                매칭 통계 자세히
-              </summary>
-              <div className="grid gap-3 pb-4 sm:grid-cols-3">
-                <Breakdown title="매칭 필드" rows={data.stats.byField} />
-                <Breakdown title="소관기관유형" rows={data.stats.byOrgType} />
-                <Breakdown title="서비스분야" rows={data.stats.byServiceField} />
-              </div>
-            </details>
-
-            <section className="mb-4 flex flex-wrap items-center gap-2">
+            <section
+              aria-label="원본 서비스 검색"
+              className="hub-panel mb-4 flex flex-wrap items-center gap-2 p-3 sm:p-4"
+            >
+              <CatalogSearch
+                label="서비스명·기관·대상 검색"
+                value={query}
+                onValueChange={setQuery}
+                placeholder="서비스명·기관·대상 검색 (예: 서울, 전세)"
+                className="basis-full"
+              />
               {data.stats.byKeyword.map(([k, n]) => {
                 const on = activeKeywords.has(k);
                 return (
@@ -166,47 +168,61 @@ export default function BenefitsExplorer() {
                     </SelectItem>
                   ))}
               </Select>
-              <Input
-                type="search"
-                aria-label="서비스명·기관·대상 검색"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="서비스명·기관·대상 검색 (예: 서울, 전세)"
-                className="min-w-0 basis-full sm:flex-1 sm:basis-64"
-              />
             </section>
 
-            <p className="text-hub-muted mb-3 text-xs">
-              캐시 시각 {new Date(data.fetchedAt).toLocaleString('ko-KR')} · 조회수 순 정렬
-            </p>
+            <section className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <Stat label="전체 서비스" value={data.totalCount.toLocaleString()} />
+              <Stat label="받은 건수" value={data.loadedCount.toLocaleString()} />
+              <Stat label="키워드 매칭" value={data.matchedCount.toLocaleString()} />
+              <Stat label="현재 필터" value={filtered.length.toLocaleString()} />
+            </section>
 
-            <ul className="divide-hub-line border-hub-line divide-y rounded-xl border bg-white">
-              {filtered.slice(0, 300).map((i) => (
-                <ServiceRow
-                  key={i.id}
-                  item={i}
-                  open={open === i.id}
-                  reduceMotion={Boolean(reduceMotion)}
-                  onToggle={() => setOpen(open === i.id ? null : i.id)}
-                />
-              ))}
-              {filtered.length === 0 && (
-                <li className="flex flex-wrap items-center justify-between gap-3 p-4">
-                  <p className="text-hub-muted text-sm">조건에 맞는 서비스가 없습니다.</p>
-                  <Button
-                    type="button"
-                    variant="reset"
-                    onClick={() => {
-                      setKeywordOverrides({});
-                      setOrgType('');
-                      setQuery('');
-                    }}
-                  >
-                    조건 초기화
-                  </Button>
-                </li>
-              )}
-            </ul>
+            <details className="hub-panel mb-6 px-4">
+              <summary className="text-hub-accent min-h-11 cursor-pointer py-3 text-sm font-semibold">
+                매칭 통계 자세히
+              </summary>
+              <div className="grid gap-3 pb-4 sm:grid-cols-3">
+                <Breakdown title="매칭 필드" rows={data.stats.byField} />
+                <Breakdown title="소관기관유형" rows={data.stats.byOrgType} />
+                <Breakdown title="서비스분야" rows={data.stats.byServiceField} />
+              </div>
+            </details>
+
+            <section className="hub-panel" aria-labelledby="raw-results">
+              <div className="hub-list-heading justify-between">
+                <h2 id="raw-results">서비스 목록</h2>
+                <p className="text-hub-muted text-xs font-medium tracking-normal">
+                  캐시 시각 {new Date(data.fetchedAt).toLocaleString('ko-KR')} · 조회수 순
+                </p>
+              </div>
+              <ul className="hub-results">
+                {filtered.slice(0, 300).map((i) => (
+                  <ServiceRow
+                    key={i.id}
+                    item={i}
+                    open={open === i.id}
+                    reduceMotion={Boolean(reduceMotion)}
+                    onToggle={() => setOpen(open === i.id ? null : i.id)}
+                  />
+                ))}
+                {filtered.length === 0 && (
+                  <li className="flex flex-wrap items-center justify-between gap-3 p-4">
+                    <p className="text-hub-muted text-sm">조건에 맞는 서비스가 없습니다.</p>
+                    <Button
+                      type="button"
+                      variant="reset"
+                      onClick={() => {
+                        setKeywordOverrides({});
+                        setOrgType('');
+                        setQuery('');
+                      }}
+                    >
+                      조건 초기화
+                    </Button>
+                  </li>
+                )}
+              </ul>
+            </section>
             {filtered.length > 300 && (
               <p className="text-hub-muted mt-2 text-xs">상위 300건만 표시합니다.</p>
             )}
@@ -230,9 +246,9 @@ function ServiceRow({
 }) {
   const panelId = useId();
   return (
-    <li className="p-4">
+    <li className="p-2 sm:p-3">
       <Button
-        className="group w-full cursor-pointer rounded-md text-left"
+        className="group hover:bg-hub-row-hover min-h-11 w-full cursor-pointer rounded-lg p-2 text-left"
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={panelId}
@@ -280,9 +296,9 @@ function ServiceRow({
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border-hub-line rounded-xl border bg-white p-3">
+    <div className="hub-panel p-3 sm:p-4">
       <div className="text-hub-muted text-xs">{label}</div>
-      <div className="text-xl font-semibold tabular-nums">{value}</div>
+      <div className="text-hub-accent mt-1 text-xl font-bold tabular-nums">{value}</div>
     </div>
   );
 }
@@ -353,7 +369,7 @@ function ServiceDetail({ id, url }: { id: string; url: string }) {
     <m.div
       initial={reduceMotion ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="bg-hub-bg mt-3 space-y-3 rounded-md p-3 text-sm"
+      className="bg-hub-row-hover mt-3 space-y-3 rounded-md p-3 text-sm"
     >
       <div>
         <div className="text-hub-muted mb-1 text-xs font-medium">지원조건 (supportConditions)</div>

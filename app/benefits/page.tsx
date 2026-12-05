@@ -7,6 +7,7 @@ import BenefitsBrowser from '@/features/benefit-filters/ui/BenefitsBrowser';
 
 import { getBenefits } from '@/entities/benefits/api/getBenefits';
 
+import { parseSearchQuery } from '@/shared/lib/parseSearchQuery';
 import LoadingSkeleton from '@/shared/ui/LoadingSkeleton';
 
 import { pageMetadata } from '../_lib/seo';
@@ -17,19 +18,21 @@ export const metadata = pageMetadata(
   '신혼부부가 받을 수 있는 정부와 지자체 지원 혜택을 지역별로 찾아보세요.',
 );
 
-export default function Page() {
+export default function Page({ searchParams }: PageProps<'/benefits'>) {
   return (
     <BenefitsView>
       <Suspense
         fallback={<LoadingSkeleton variant="catalog" label="지원 혜택 목록을 불러오는 중이에요." />}
       >
-        <BenefitsContent />
+        <BenefitsContent searchParams={searchParams} />
       </Suspense>
     </BenefitsView>
   );
 }
 
-async function BenefitsContent() {
-  const benefits = await getBenefits();
-  return <BenefitsBrowser benefits={benefits} regions={regions} />;
+async function BenefitsContent({ searchParams }: Pick<PageProps<'/benefits'>, 'searchParams'>) {
+  const [benefits, params] = await Promise.all([getBenefits(), searchParams]);
+  return (
+    <BenefitsBrowser benefits={benefits} regions={regions} query={parseSearchQuery(params.q)} />
+  );
 }

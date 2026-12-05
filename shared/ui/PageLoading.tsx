@@ -9,8 +9,10 @@ type Props = {
 export default function PageLoading({ title, label, catalog }: Props) {
   return (
     <main className="hub-page">
-      <div className="hub-container pt-8 pb-14 sm:pt-10">
-        <h1 className="mb-5 text-4xl font-bold tracking-tight sm:mb-7 sm:text-5xl">{title}</h1>
+      <div className="hub-container hub-page-content">
+        <h1 className="hub-page-heading border-hub-line mb-6 border-b pb-5 sm:mb-8 sm:pb-7">
+          {title}
+        </h1>
         <LoadingSkeleton label={label} variant={catalog ? 'catalog' : 'page'} />
       </div>
     </main>

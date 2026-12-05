@@ -15,7 +15,7 @@ export default function MyPageTabs({ account, savedNotices, savedCount }: Props)
 
   return (
     <Tabs.Root value={tab} onValueChange={setTab} className="mt-5">
-      <Tabs.List aria-label="마이페이지 메뉴" className="border-hub-line flex gap-2 border-b">
+      <Tabs.List aria-label="마이페이지 메뉴" className="hub-panel flex flex-wrap gap-2 px-2">
         <Tabs.Trigger className={tabClass} value="account">
           {tab === 'account' && (
             <m.span

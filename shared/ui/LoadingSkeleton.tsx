@@ -23,12 +23,16 @@ export default function LoadingSkeleton({ label, variant = 'rows', className }: 
         )}
       >
         {variant === 'catalog' && (
-          <div className="border-hub-line flex gap-3 rounded-xl border bg-white p-4 md:grid">
-            <div className="bg-hub-line h-4 w-16 self-center rounded" />
-            <div className="bg-hub-bg h-10 flex-1 rounded-md" />
-            <div className="bg-hub-bg h-10 flex-1 rounded-md" />
-            <div className="bg-hub-bg hidden h-10 rounded-md md:block" />
-          </div>
+          <>
+            <div className="hub-panel hub-catalog-search flex h-12 items-center px-4">
+              <div className="bg-hub-line h-4 w-32 rounded" />
+            </div>
+            <div className="hub-panel hub-catalog-filters grid gap-3 p-4">
+              <div className="bg-hub-line h-4 w-16 rounded" />
+              <div className="bg-hub-soft hidden h-10 rounded-md md:block" />
+              <div className="bg-hub-soft hidden h-10 rounded-md md:block" />
+            </div>
+          </>
         )}
         {variant === 'stats' ? (
           Array.from({ length: 4 }, (_, index) => (
@@ -38,12 +42,18 @@ export default function LoadingSkeleton({ label, variant = 'rows', className }: 
             </div>
           ))
         ) : (
-          <div className="min-w-0">
-            {variant === 'catalog' && <div className="bg-hub-line mb-3 h-5 w-28 rounded" />}
+          <div className={cn('min-w-0', variant === 'catalog' && 'hub-catalog-results')}>
+            {variant === 'catalog' && (
+              <div className="hub-list-heading">
+                <div className="bg-hub-line h-5 w-28 rounded" />
+              </div>
+            )}
             <div
               className={cn(
                 'divide-hub-line divide-y',
-                variant !== 'preview' &&
+                variant === 'catalog' && 'border-hub-line border-t',
+                variant !== 'catalog' &&
+                  variant !== 'preview' &&
                   'border-hub-line overflow-hidden rounded-xl border bg-white',
               )}
             >
@@ -52,11 +62,7 @@ export default function LoadingSkeleton({ label, variant = 'rows', className }: 
                 (_, index) => (
                   <div
                     key={index}
-                    className={cn(
-                      'grid min-h-16 content-center gap-2 py-3',
-                      variant !== 'preview' && 'px-4',
-                      variant === 'preview' && index > 0 && 'max-sm:hidden',
-                    )}
+                    className={cn('grid min-h-16 content-center gap-2 py-3', 'px-4 sm:px-5')}
                   >
                     <div className="bg-hub-line h-4 w-2/3 max-w-sm rounded" />
                     <div className="bg-hub-soft h-3 w-1/3 max-w-40 rounded" />

@@ -25,11 +25,8 @@ export default function WithdrawalView({ available, verified, issue }: Withdrawa
 
   return (
     <main className="hub-page">
-      <div className="hub-container py-12 sm:py-20">
-        <Card
-          as="section"
-          className="border-hub-line max-w-xl rounded-xl border bg-white p-6 sm:p-8"
-        >
+      <div className="hub-container hub-page-content">
+        <Card as="section" className="hub-panel mx-auto max-w-xl p-5 sm:p-8">
           <h1 className="text-2xl font-bold tracking-tight">회원 탈퇴</h1>
           <p className="text-hub-muted mt-3 text-sm leading-6">
             탈퇴하면 서비스 계정, 표시 이름, 가구 프로필이 삭제되고 모든 기기에서 서비스 이용이

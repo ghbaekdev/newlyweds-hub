@@ -5,6 +5,7 @@ import { mkdir, readFile, rename, rmdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { discoverBoardPdf, documentProvider, fetchDocument } from './provider-documents.mjs';
 import {
   enrichBoardNotice,
   fetchGhNotices,
@@ -98,7 +99,7 @@ export async function consolidateLhCorrections(notices, touched) {
       candidates.slice(offset, offset + 5).map(async (group) => {
         const url = group[0].officialUrl.replace(/^http:/, 'https:');
         try {
-          const html = await (await loadLh(url)).text();
+          const html = await (await fetchDocument(url, 'lh')).text();
           const { correctionUrl } = discoverLhPdf(url, html);
           // A temporary error or an unexpected detail page must not erase a verified relationship.
           if (correctionUrl) for (const notice of group) notice.lhCorrectionUrl = correctionUrl;
@@ -233,24 +234,6 @@ function isoDate(value) {
     : null;
 }
 
-async function loadLh(url) {
-  for (let hop = 0; hop < 4; hop++) {
-    const address = new URL(url);
-    if (address.origin !== LH || address.username || address.password)
-      throw new Error('LH 주소가 허용된 출처가 아닙니다.');
-    const res = await fetch(address, { signal: AbortSignal.timeout(25_000), redirect: 'manual' });
-    if (![301, 302, 303, 307, 308].includes(res.status)) {
-      if (!res.ok) throw new Error(`LH HTTP ${res.status}`);
-      return res;
-    }
-    const location = res.headers.get('location');
-    if (!location) throw new Error('LH 리디렉션 주소 없음');
-    url = new URL(location, address).href;
-    await res.body?.cancel();
-  }
-  throw new Error('LH 리디렉션 횟수 초과');
-}
-
 async function readAttachment(response) {
   const max = MAX_ATTACHMENT_BYTES;
   if (Number(response.headers.get('content-length')) > max)
@@ -297,45 +280,78 @@ async function runParser(filename) {
   }
 }
 
-async function syncDocument(notice, directory) {
-  if (!notice.officialUrl || new URL(notice.officialUrl).hostname !== 'apply.lh.or.kr') {
-    return { pdfStatus: 'manual', pdfUrl: null, pdfHash: null, extracted: null };
-  }
-
-  let officialUrl = notice.officialUrl.replace(/^http:/, 'https:');
-  let html = await (await loadLh(officialUrl)).text();
+async function loadLhDocument(notice, originalUrl) {
+  let officialUrl = originalUrl;
+  let html = await (await fetchDocument(officialUrl, 'lh')).text();
   let attachment = discoverLhPdf(officialUrl, html);
   const seen = new Set([officialUrl]);
   while (attachment.correctionUrl && !attachment.cancelled) {
     if (seen.has(attachment.correctionUrl) || seen.size >= 5)
-      return { pdfStatus: 'correction_pending', pdfUrl: null, pdfHash: null, extracted: null };
+      return { officialUrl, attachment: { pdfUrl: null }, correctionPending: true };
     officialUrl = attachment.correctionUrl;
     seen.add(officialUrl);
-    html = await (await loadLh(officialUrl)).text();
+    html = await (await fetchDocument(officialUrl, 'lh')).text();
     attachment = discoverLhPdf(officialUrl, html);
   }
   const startsOn =
     notice.officialSource === 'lh' && readLhApplicationStart(html, notice.announceDate);
   if (startsOn && (!notice.endsOn || startsOn <= notice.endsOn)) notice.startsOn = startsOn;
+  return { officialUrl, attachment, correctionPending: seen.size > 1 };
+}
+
+async function loadBoardDocument(notice, provider, originalUrl) {
+  const detail = notice.detailUrl?.replace(/^http:/, 'https:');
+  const pages = new Set([...(documentProvider(detail) === provider ? [detail] : []), originalUrl]);
+  let failed;
+  for (const officialUrl of pages) {
+    try {
+      const html = await (await fetchDocument(officialUrl, provider)).text();
+      const attachment = discoverBoardPdf(officialUrl, html, provider);
+      if (attachment.pdfUrl) return { officialUrl, attachment };
+    } catch (error) {
+      failed = error;
+    }
+  }
+  if (failed) throw failed;
+  return { officialUrl: originalUrl, attachment: { pdfUrl: null } };
+}
+
+export async function syncDocument(notice, directory) {
+  const provider = documentProvider(notice.officialUrl);
+  if (!provider) return { pdfStatus: 'manual', pdfUrl: null, pdfHash: null, extracted: null };
+
+  const originalUrl = notice.officialUrl.replace(/^http:/, 'https:');
+  const { officialUrl, attachment, correctionPending } =
+    provider === 'lh'
+      ? await loadLhDocument(notice, originalUrl)
+      : await loadBoardDocument(notice, provider, originalUrl);
   const pdfUrl = attachment.pdfUrl;
   if (!pdfUrl || attachment.cancelled) {
     const pdfStatus = attachment.cancelled
       ? 'cancelled'
-      : seen.size > 1
+      : correctionPending
         ? 'correction_pending'
         : 'unavailable';
-    return { pdfStatus, pdfUrl, pdfHash: null, extracted: null, resolvedOfficialUrl: officialUrl };
+    return {
+      pdfStatus,
+      pdfUrl,
+      pdfHash: null,
+      pdfAnnexes: [],
+      pdfAnnexPending: false,
+      extracted: null,
+      resolvedOfficialUrl: officialUrl,
+    };
   }
   const { hash, result } = await processPdf(
     directory,
-    await readAttachment(await loadLh(pdfUrl)),
+    await readAttachment(await fetchDocument(pdfUrl, provider, officialUrl)),
     runParser,
   );
   const pdfAnnexes = [];
   let pdfAnnexPending = false;
   for (const annex of attachment.annexes ?? []) {
     try {
-      const bytes = await readAttachment(await loadLh(annex.pdfUrl));
+      const bytes = await readAttachment(await fetchDocument(annex.pdfUrl, provider, officialUrl));
       const { hash: pdfHash } =
         annex.format === 'xlsx'
           ? await cacheDocument(

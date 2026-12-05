@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 
 import { discoverMatching, inferMatchingScope } from './discover-matching.mjs';
@@ -20,6 +23,42 @@ const parsed = {
     { number: 6, text: '■ 기타 유의사항\n임대보증금과 월임대료가 갱신 시 변경될 수 있음' },
   ],
 };
+
+test('uses the same batch for SH tailored newlywed housing, GH happy housing, and LH newlywed rentals', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'myhome-discovery-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const pdfHash = 'a'.repeat(64);
+  const source = join(directory, 'pdfs', pdfHash);
+  await mkdir(source, { recursive: true });
+  await writeFile(join(source, 'extracted.json'), JSON.stringify(parsed));
+  const examples = [
+    ['sh-1', '신혼부부 수요자맞춤형 주택 모집', 'https://www.i-sh.co.kr/public.pdf'],
+    ['gh-1', '안양냉천 경기행복주택 입주자 모집공고', 'https://apply-cdn.gh.or.kr/public.pdf'],
+    ['lh-1', '신혼·신생아 매입임대주택 모집', 'https://apply.lh.or.kr/public.pdf'],
+    ['lh-2', '대학생 청년 매입임대주택 모집', 'https://apply.lh.or.kr/other.pdf'],
+  ];
+  const notices = examples.map(([slug, title, pdfUrl]) => ({
+    slug,
+    title,
+    pdfUrl,
+    pdfHash,
+    kind: '임대',
+    pdfStatus: 'parsed',
+  }));
+  await writeFile(join(directory, 'catalog.json'), JSON.stringify({ notices }));
+  const result = await discoverMatching(directory, {
+    limit: 10,
+    today: '2026-12-03',
+    structured: true,
+    full: true,
+    version: 1,
+    prepare: async (_directory, slug) => slug,
+  });
+  assert.deepEqual(
+    result.jobs.map(({ slug }) => slug),
+    ['gh-1', 'lh-1', 'sh-1'],
+  );
+});
 
 test('finds price rows, qualification and actual application pages while excluding notices about later stages', () => {
   const result = inferMatchingScope(parsed);

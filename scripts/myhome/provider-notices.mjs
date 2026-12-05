@@ -1,5 +1,7 @@
 import { load } from 'cheerio';
 
+import { documentProvider } from './provider-documents.mjs';
+
 const SH_BOARD = 'https://housing.seoul.go.kr/site/main/sh/';
 const GH_BOARD = 'https://www.gh.or.kr/gh/announcement-of-salerental001.do';
 const GH_APPLY = 'https://apply.gh.or.kr/sb/sr/';
@@ -475,16 +477,17 @@ export function mergeNotices(previous, myhome, official) {
     const sameVersion = sameUrl && !changedCorrection;
     const pdfStatus = /(?:취소공고|공고\s*취소)/.test(base.title + base.noticeStatus)
       ? 'cancelled'
-      : base.officialSource && base.officialSource !== 'lh'
-        ? 'manual'
-        : 'pending';
+      : documentProvider(base.officialUrl)
+        ? 'pending'
+        : 'manual';
+    const previousStatus = sameVersion ? old?.pdfStatus : undefined;
     catalog.set(slug, {
       ...(sameVersion ? old : {}),
       ...base,
       pdfStatus:
-        pdfStatus === 'cancelled'
+        pdfStatus === 'cancelled' || previousStatus === 'manual'
           ? pdfStatus
-          : ((sameVersion ? old?.pdfStatus : null) ?? pdfStatus),
+          : (previousStatus ?? pdfStatus),
     });
     for (const previousId of noticeIds(old)) identities.get(previousId)?.delete(slug);
     index(base);

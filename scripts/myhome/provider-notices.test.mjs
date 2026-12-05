@@ -190,7 +190,13 @@ test('SH and GH official entries replace matching Myhome entries in the list', (
     ['sh', '313225', 'https://www.i-sh.co.kr/view.do?seq=313225'],
     ['gh', '65394', 'https://www.gh.or.kr/gh/announcement-of-salerental001.do?articleNo=65394'],
   ]) {
-    const previous = { slug: 'rent-1', title: '행복주택 모집공고', officialUrl, kind: '임대' };
+    const previous = {
+      slug: 'rent-1',
+      title: '행복주택 모집공고',
+      officialUrl,
+      kind: '임대',
+      pdfStatus: 'manual',
+    };
     const duplicate = { ...previous, slug: 'rent-2' };
     const agency = {
       ...previous,
@@ -201,6 +207,7 @@ test('SH and GH official entries replace matching Myhome entries in the list', (
     const { notices } = mergeNotices([previous, duplicate], [], [agency]);
     assert.equal(notices.filter((n) => !n.duplicateOf).length, 1);
     assert.equal(notices.find((n) => !n.duplicateOf).supplier, source.toUpperCase());
+    assert.equal(notices.find((n) => !n.duplicateOf).pdfStatus, 'pending');
     assert.equal(notices.find((n) => n.slug === duplicate.slug).duplicateOf, previous.slug);
   }
 });

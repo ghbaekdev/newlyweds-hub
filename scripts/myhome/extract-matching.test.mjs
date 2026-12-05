@@ -420,6 +420,14 @@ test('structured income and stages retain household dimensions and independently
     () =>
       validateResult(input, {
         ...result,
+        stages: [{ ...result.stages[0], startsAt: '2026-12-09T10:00:00+09:00' }],
+      }),
+    /날짜 근거/,
+  );
+  assert.throws(
+    () =>
+      validateResult(input, {
+        ...result,
         incomeLimits: [{ ...result.incomeLimits[0], limitKrw: 9999999 }],
       }),
     /금액/,
@@ -441,4 +449,44 @@ test('structured schedules and qualifications share one context on a standard-si
   const parts = splitFullInput(input);
   assert.equal(parts.length, 1);
   assert.equal(parts[0].pages.length, 29);
+});
+
+test('validates detailed supply and rent rows, including the payment balance', () => {
+  const input = {
+    fields: { supply: [2], rentTerms: [2] },
+    pages: [
+      {
+        number: 2,
+        text: '39형 신혼부부 20호 39.7926㎡\n39형 신혼부부 기본 100,800,000 10,080,000 90,720,000 436,800',
+      },
+    ],
+    routes: ['general'],
+  };
+  const common = { unit: '39형', audience: '신혼부부', routeIds: ['general'], page: 2 };
+  const rentTerms = {
+    ...common,
+    condition: '기본',
+    depositKrw: 100800000,
+    contractKrw: 10080000,
+    balanceKrw: 90720000,
+    monthlyRentKrw: 436800,
+    evidence: '39형 신혼부부 기본 100,800,000 10,080,000 90,720,000 436,800',
+  };
+  const result = {
+    supply: [
+      {
+        ...common,
+        quantity: 20,
+        area: '39.7926㎡',
+        evidence: '39형 신혼부부 20호 39.7926㎡',
+      },
+    ],
+    rentTerms: [rentTerms],
+    unresolved: [],
+  };
+  assert.doesNotThrow(() => validateResult(input, result));
+  assert.throws(
+    () => validateResult(input, { ...result, rentTerms: [{ ...rentTerms, balanceKrw: 10080000 }] }),
+    /계약금과 잔금/,
+  );
 });

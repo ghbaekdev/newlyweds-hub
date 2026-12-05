@@ -5,12 +5,13 @@ import { Slot } from 'radix-ui';
 import { cn } from '@/shared/lib/cn';
 
 const buttonVariants = cva(
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-safe:transition-colors',
   {
     variants: {
       variant: {
         default: '',
         primary: 'bg-primary text-white enabled:hover:bg-primary-hover',
+        secondary: 'border-hub-control text-hub-accent hover:bg-hub-row-hover border bg-white',
         reset:
           'text-primary enabled:hover:bg-hub-row-hover min-h-11 cursor-pointer text-left font-semibold hover:underline',
       },

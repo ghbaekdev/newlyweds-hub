@@ -3,11 +3,11 @@ import type { ComponentProps } from 'react';
 
 import { cn } from '@/shared/lib/cn';
 
-const badgeVariants = cva('rounded px-1.5 py-0.5 text-xs', {
+const badgeVariants = cva('rounded-md px-2 py-1 text-xs font-semibold', {
   variants: {
     tone: {
-      neutral: 'bg-hub-bg text-hub-muted',
-      blue: 'bg-hub-soft text-hub-accent',
+      neutral: 'bg-hub-row-hover text-hub-muted',
+      accent: 'bg-hub-soft text-hub-accent',
       amber: 'bg-amber-50 text-amber-800',
     },
   },

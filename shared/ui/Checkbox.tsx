@@ -13,7 +13,7 @@ export default function Checkbox({ className, ...props }: CheckboxProps) {
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        'peer border-input data-[state=checked]:border-primary data-[state=checked]:bg-primary focus-visible:outline-ring inline-flex size-[13px] shrink-0 items-center justify-center rounded-[2px] border bg-white text-white outline-none focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50',
+        'peer border-input data-[state=checked]:border-primary data-[state=checked]:bg-primary focus-visible:outline-ring inline-flex size-4 shrink-0 items-center justify-center rounded-sm border bg-white text-white outline-none focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50',
         className,
       )}
       {...props}

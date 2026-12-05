@@ -30,7 +30,7 @@ export default function NavigationLink({ href, label, className, prefetch }: Nav
           <m.span
             layoutId="site-navigation-active"
             aria-hidden="true"
-            className="bg-hub-soft pointer-events-none absolute inset-0 rounded-md"
+            className="bg-hub-accent pointer-events-none absolute inset-x-2 bottom-0 h-0.5 rounded-full"
           />
         )}
         <span className="relative">{label}</span>

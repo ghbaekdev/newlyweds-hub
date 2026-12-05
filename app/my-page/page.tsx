@@ -5,6 +5,7 @@ import MyPageView from '@/views/my-pages/ui/MyPageView';
 
 import { loginPath } from '@/features/account-sessions/lib/loginPath';
 import { withdrawalStatusPath } from '@/features/account-withdrawals/lib/withdrawalPaths';
+import { housingSearchParams } from '@/features/housing-filters/lib/housingSearchParams';
 
 import { getAccountProfile } from '@/entities/account-profiles/api/getAccountProfile';
 import { isWithdrawalPending } from '@/entities/account-withdrawals/api/isWithdrawalPending';
@@ -16,13 +17,18 @@ import { getApplicationStatus } from '@/entities/housing-notices/lib/getApplicat
 import { myhomePdfLabels, MyhomePdfStatus } from '@/entities/housing-notices/model/myhomeCatalog';
 import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
 
-export default function AccountPage() {
-  return <AccountContent />;
+export default function AccountPage({ searchParams }: PageProps<'/my-page'>) {
+  return <AccountContent searchParams={searchParams} />;
 }
 
-async function AccountContent() {
-  const account = await getCurrentAccount();
-  if (!account) redirect(loginPath());
+async function AccountContent({ searchParams }: Pick<PageProps<'/my-page'>, 'searchParams'>) {
+  const [account, params] = await Promise.all([getCurrentAccount(), searchParams]);
+  const housingParams = housingSearchParams({
+    get: (key) => (typeof params[key] === 'string' ? params[key] : null),
+  });
+  housingParams.delete('conditions');
+  const search = housingParams.size ? `?${housingParams}` : '';
+  if (!account) redirect(loginPath(search ? `/my-page${search}#household-conditions` : undefined));
   if (await isWithdrawalPending()) redirect(withdrawalStatusPath);
 
   const [profile, household, saved, catalog] = await Promise.allSettled([
@@ -70,6 +76,7 @@ async function AccountContent() {
 
   return (
     <MyPageView
+      conditionsHref={`/my-page/conditions${search}`}
       displayName={
         profile.status === 'fulfilled' ? (profile.value?.display_name ?? null) : undefined
       }

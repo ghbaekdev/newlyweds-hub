@@ -7,6 +7,7 @@ test('preserves public and account destinations, including catalog filters', () 
   for (const path of [
     '/',
     '/my-page',
+    '/my-page/conditions?q=rent',
     '/benefits/raw?q=a%2Fb',
     '/benefits/personalized?group=housing',
     '/housing?type=rent',

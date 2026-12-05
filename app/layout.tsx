@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 
 import SiteNavigation from '@/widgets/site-navigation/ui/SiteNavigation';
+import SiteNavigationVisibility from '@/widgets/site-navigation/ui/SiteNavigationVisibility';
 
 import AppMotionProvider from '@/shared/ui/AppMotionProvider';
 import ToastProvider from '@/shared/ui/ToastProvider';
@@ -38,8 +39,20 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       </head>
       <body className="flex min-h-full flex-col">
         <AppMotionProvider>
-          <SiteNavigation />
-          <ToastProvider>{children}</ToastProvider>
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3"
+          >
+            본문으로 건너뛰기
+          </a>
+          <SiteNavigationVisibility>
+            <SiteNavigation />
+          </SiteNavigationVisibility>
+          <ToastProvider>
+            <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col">
+              {children}
+            </div>
+          </ToastProvider>
         </AppMotionProvider>
       </body>
     </html>

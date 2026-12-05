@@ -43,10 +43,10 @@ async function RecentNotices() {
   const notices = catalog
     ? catalog.notices
         .filter(({ title, duplicateOf }) => !duplicateOf && isNewlywedNotice(title))
-        .slice(0, 2)
+        .slice(0, 4)
         .map(toMyhomeNoticeSummary)
     : catalog === null
-      ? getMyhomeNoticeDetails().slice(0, 2)
+      ? getMyhomeNoticeDetails().slice(0, 4)
       : null;
   return <HousingPreview notices={notices} />;
 }
@@ -55,6 +55,6 @@ async function RecentBenefits() {
   const benefits = await getBenefits().catch(() => null);
   const previews = benefits
     ?.filter((item) => item.relevance === BenefitRelevance.CORE && !item.stale_suspect)
-    .slice(0, 2);
+    .slice(0, 4);
   return <BenefitsPreview benefits={previews ?? null} />;
 }

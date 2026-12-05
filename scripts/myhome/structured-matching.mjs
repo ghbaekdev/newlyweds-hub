@@ -22,6 +22,7 @@ const householdType = choice(
 );
 
 export const structuredMatchingFields = {
+  ...publicDetailFields(),
   qualification: {
     householdType,
     category: choice(
@@ -80,3 +81,28 @@ export const structuredMatchingFields = {
     ...context,
   },
 };
+
+function publicDetailFields() {
+  const unit = { unit: text, audience: text };
+  return {
+    overview: { label: text, value: text, ...context },
+    supply: { ...unit, quantity: integer, area: optionalText, ...context },
+    rentTerms: {
+      ...unit,
+      condition: text,
+      depositKrw: integer,
+      monthlyRentKrw: integer,
+      contractKrw: optionalInteger,
+      balanceKrw: optionalInteger,
+      ...context,
+    },
+    documents: { audience: text, label: text, condition: optionalText, ...context },
+    instructions: {
+      category: choice('application', 'restriction', 'tenancy'),
+      audience: text,
+      label: text,
+      instruction: text,
+      ...context,
+    },
+  };
+}

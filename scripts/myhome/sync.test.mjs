@@ -1,10 +1,77 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { consolidateLhCorrections, discoverLhPdf, processPdf, sync } from './sync.mjs';
+import {
+  consolidateLhCorrections,
+  discoverLhPdf,
+  processPdf,
+  sync,
+  syncDocument,
+} from './sync.mjs';
+
+test('SH and GH use the shared PDF and spreadsheet cache with their official attachment links', async (t) => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'myhome-sync-test-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const pdf = Buffer.from('%PDF-test');
+  const xlsx = Buffer.from('spreadsheet-test');
+  const sections = [{ label: '입주 순위', sourcePage: 4 }];
+  const store = async (bytes, result) => {
+    const hash = createHash('sha256').update(bytes).digest('hex');
+    const dir = path.join(directory, 'pdfs', hash);
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, 'extracted.json'), JSON.stringify(result));
+    return hash;
+  };
+  const pdfHash = await store(pdf, { textPages: 1, sections });
+  const sheetHash = await store(xlsx, { schemaVersion: 3 });
+  const sh = 'https://www.i-sh.co.kr/view.do?seq=313225';
+  const shPdf =
+    'https://www.i-sh.co.kr/main/com/file/innoFD.do?brdId=GS0401&seq=313225&fileTp=A&fileSeq=1';
+  const gh = 'https://www.gh.or.kr/gh/announcement-of-salerental001.do?mode=view&articleNo=65397';
+  const ghApply =
+    'https://apply.gh.or.kr/sb/sr/sr7150/selectPbancDetailView.do?pbancKndCd=01&pbancNo=844';
+  const ghPdf =
+    'https://apply-cdn.gh.or.kr/sr/sr7150/selectFileDown.do?pbancNo=844&atchFileSn=1&atchFileDtlSn=4&mode=1';
+  const ghXlsx = ghPdf.replace('DtlSn=4', 'DtlSn=5');
+  t.mock.method(globalThis, 'fetch', async (input) => {
+    switch (String(input)) {
+      case sh:
+        return new Response(`<script>initParam.downList = [
+          {"brdId":"GS0401","seq":"313225","fileSeq":"1","fileTp":"A","oriFileNm":"신혼부부 입주자 모집 공고문.pdf"},
+          {"brdId":"GS0401","seq":"313226","fileSeq":"2","fileTp":"A","oriFileNm":"정정 모집 공고문.pdf"}
+        ];</script>`);
+      case ghApply:
+        return new Response(`<a href="${ghPdf}">모집공고문.pdf (1224499 Byte)</a>
+          <a href="${ghPdf.replace('apply-cdn.gh.or.kr', 'untrusted.example')}">정정공고문.pdf</a>
+          <a href="${ghXlsx}">공급대상주택목록.xlsx (4330 Byte)</a>`);
+      case shPdf:
+      case ghPdf:
+        return new Response(pdf);
+      case ghXlsx:
+        return new Response(xlsx);
+      default:
+        assert.fail(`Unexpected address: ${input}`);
+    }
+  });
+
+  const shResult = await syncDocument({ officialUrl: sh }, directory);
+  assert.equal(shResult.pdfStatus, 'parsed');
+  assert.equal(shResult.pdfHash, pdfHash);
+  assert.deepEqual(shResult.extracted, sections);
+
+  const ghResult = await syncDocument({ officialUrl: gh, detailUrl: ghApply }, directory);
+  assert.equal(ghResult.pdfStatus, 'parsed');
+  assert.equal(ghResult.pdfHash, pdfHash);
+  assert.equal(ghResult.resolvedOfficialUrl, ghApply);
+  assert.deepEqual(
+    ghResult.pdfAnnexes.map(({ pdfHash }) => pdfHash),
+    [sheetHash],
+  );
+});
 
 test('PDF discovery follows the actual correction ID and ignores the static notice banner', () => {
   const html = `

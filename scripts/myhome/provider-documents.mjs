@@ -1,0 +1,140 @@
+import { load } from 'cheerio';
+
+const documentOrigins = {
+  lh: ['https://apply.lh.or.kr'],
+  sh: ['https://www.i-sh.co.kr', 'https://i-sh.co.kr'],
+  gh: ['https://www.gh.or.kr', 'https://gh.or.kr', 'https://apply.gh.or.kr'],
+};
+
+export function documentProvider(value) {
+  if (!URL.canParse(value)) return undefined;
+  const url = new URL(value);
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return undefined;
+  url.protocol = 'https:';
+  return Object.keys(documentOrigins).find((provider) =>
+    documentOrigins[provider].includes(url.origin),
+  );
+}
+
+function allowedAddress(url, provider, attachment) {
+  return (
+    !url.username &&
+    !url.password &&
+    (documentOrigins[provider].includes(url.origin) ||
+      (attachment && provider === 'gh' && url.origin === 'https://apply-cdn.gh.or.kr'))
+  );
+}
+
+export async function fetchDocument(value, provider, referer) {
+  let address = new URL(value);
+  for (let hop = 0; hop < 4; hop++) {
+    if (!allowedAddress(address, provider, Boolean(referer)))
+      throw new Error('공식 문서 주소가 허용된 출처가 아닙니다.');
+    const response = await fetch(address, {
+      headers: {
+        'user-agent': 'Mozilla/5.0',
+        ...(referer && { referer }),
+      },
+      signal: AbortSignal.timeout(25_000),
+      redirect: 'manual',
+    });
+    if (![301, 302, 303, 307, 308].includes(response.status)) {
+      if (!response.ok) throw new Error(`공식 문서 HTTP ${response.status}`);
+      return response;
+    }
+    const location = response.headers.get('location');
+    await response.body?.cancel();
+    if (!location) throw new Error('공식 문서 리디렉션 주소 없음');
+    address = new URL(location, address);
+  }
+  throw new Error('공식 문서 리디렉션 횟수 초과');
+}
+
+function shFiles($, page) {
+  const sequence = page.searchParams.get('seq');
+  const data = $('script')
+    .toArray()
+    .map(
+      (script) =>
+        $(script)
+          .text()
+          .match(/\binitParam\.downList\s*=\s*(\[[\s\S]*?\])\s*;/)?.[1],
+    )
+    .find(Boolean);
+  if (!data || !/^\d+$/.test(sequence ?? '')) return [];
+  return JSON.parse(data).flatMap(({ brdId, seq, fileTp, fileSeq, oriFileNm }) => {
+    if (
+      String(seq) !== sequence ||
+      !/^[\da-z]+$/i.test(brdId ?? '') ||
+      !/^[A-Z]$/.test(fileTp ?? '') ||
+      !/^\d+$/.test(fileSeq ?? '') ||
+      typeof oriFileNm !== 'string'
+    )
+      return [];
+    const url = new URL('/main/com/file/innoFD.do', page);
+    url.search = new URLSearchParams({ brdId, seq, fileTp, fileSeq });
+    return [{ title: oriFileNm, url }];
+  });
+}
+
+function linkedFiles($, page, provider) {
+  return $('a[href]')
+    .toArray()
+    .flatMap((link) => {
+      const anchor = $(link);
+      const href = anchor.attr('href');
+      if (!URL.canParse(href, page)) return [];
+      const url = new URL(href, page);
+      if (!allowedAddress(url, provider, true)) return [];
+      const ghBoard =
+        url.pathname === page.pathname &&
+        url.searchParams.get('mode') === 'download' &&
+        /^\d+$/.test(url.searchParams.get('attachNo') ?? '') &&
+        url.searchParams.get('articleNo') === page.searchParams.get('articleNo') &&
+        Boolean(page.searchParams.get('articleNo'));
+      const ghApplication =
+        /\/selectFileDown\.do$/i.test(url.pathname) &&
+        url.searchParams.get('pbancNo') === page.searchParams.get('pbancNo') &&
+        Boolean(page.searchParams.get('pbancNo'));
+      if (
+        !/\.(?:pdf|xlsx)$/i.test(url.pathname) &&
+        !(provider === 'gh' && (ghBoard || ghApplication))
+      )
+        return [];
+      const title = (anchor.attr('download') || anchor.text())
+        .replace(/\s+/g, ' ')
+        .replace(/\s*\(\s*[\d,]+(?:\.\d+)?\s*(?:byte|[kmg]b)\s*\)\s*$/i, '')
+        .trim();
+      return [{ title, url }];
+    });
+}
+
+export function discoverBoardPdf(value, html, provider) {
+  const page = new URL(value);
+  const $ = load(html);
+  const rawFiles = [
+    ...(provider === 'sh' ? shFiles($, page) : []),
+    ...linkedFiles($, page, provider),
+  ];
+  const files = [...new Map(rawFiles.map((file) => [file.url.href, file])).values()].flatMap(
+    ({ title, url }) => {
+      const format = (title.match(/\.(pdf|xlsx)$/i) ??
+        url.pathname.match(/\.(pdf|xlsx)$/i))?.[1]?.toLowerCase();
+      return format ? [{ title, pdfUrl: url.href, format }] : [];
+    },
+  );
+  const housingList = /주택[\s_]*(?:내역|목록|리스트|현황)|임대[\s_]*조건/u;
+  const annexes = files
+    .filter(({ title }) => housingList.test(title))
+    .map(({ title, pdfUrl, format }) => ({ title, pdfUrl, ...(format === 'xlsx' && { format }) }));
+  const main = files.filter(
+    ({ title, format }) =>
+      format === 'pdf' &&
+      /모집[\s_]*공고|공고문/.test(title) &&
+      !housingList.test(title) &&
+      !/요약|서식|작성[\s_]*예시|신청[\s_]*안내/.test(title),
+  );
+  const corrected = main.filter(({ title }) => /정정|수정/.test(title));
+  const candidates = corrected.length ? corrected : main;
+  return { pdfUrl: candidates.length === 1 ? candidates[0].pdfUrl : null, annexes };
+}

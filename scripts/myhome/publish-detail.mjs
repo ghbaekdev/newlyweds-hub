@@ -1,0 +1,151 @@
+const amount = (value) => (value == null ? '—' : `${value.toLocaleString('ko-KR')}원`);
+const time = (value) => value?.replace('T', ' ').replace(/:00\+09:00$/, '') ?? '';
+const period = (start, end) => [time(start), time(end)].filter(Boolean).join(' ~ ');
+const join = (...values) => values.filter(Boolean).join(' · ');
+
+const households = {
+  all: '공통',
+  newlyweds: '신혼부부',
+  engaged: '예비신혼부부',
+  single_parent: '한부모가족',
+  supported_single_parent: '지원대상 한부모가족',
+  married_with_child: '유자녀 혼인가구',
+  newborn: '신생아 가구',
+  vulnerable: '주거약자',
+  other: '개별 기준',
+};
+
+const sections = {
+  overview: ['단지 개요', ['항목', '내용'], (row) => [row.label, row.value]],
+  supply: [
+    '모집 주택',
+    ['주택형', '공급 대상·구분', '전용면적', '모집 호수'],
+    (row) => [row.unit, row.audience, row.area ?? '—', `${row.quantity}호`],
+  ],
+  rentTerms: [
+    '임대조건',
+    ['주택형', '공급 대상', '조건', '보증금', '월세', '계약금', '잔금'],
+    (row) => [
+      row.unit,
+      row.audience,
+      row.condition,
+      amount(row.depositKrw),
+      amount(row.monthlyRentKrw),
+      amount(row.contractKrw),
+      amount(row.balanceKrw),
+    ],
+  ],
+  rent: [
+    '보증금과 월세',
+    ['주택형', '조건', '보증금', '월세'],
+    (row) => [row.unit, row.condition, amount(row.depositKrw), amount(row.monthlyRentKrw)],
+  ],
+  qualification: [
+    '신청 자격',
+    ['대상', '조건'],
+    (row) => [households[row.householdType], row.condition],
+  ],
+  eligibility: ['신청 요건', ['조건'], (row) => [row.condition]],
+  incomeLimits: [
+    '소득 기준',
+    ['대상', '가구원 수', '적용 조건', '월평균소득 한도'],
+    (row) => [
+      households[row.householdType],
+      `${row.householdSize}인`,
+      join(
+        row.employment === 'dual_income'
+          ? '맞벌이'
+          : row.employment === 'single_or_default'
+            ? '일반'
+            : '',
+        row.eligibleChildren == null ? '' : `자녀 ${row.eligibleChildren}명`,
+        row.qualifier,
+      ) || '—',
+      join(
+        row.limitKrw == null ? '' : amount(row.limitKrw),
+        row.limitPercent == null ? '' : `${row.limitPercent}%`,
+      ),
+    ],
+  ],
+  assetLimits: [
+    '자산 기준',
+    ['대상', '적용 조건', '총자산 한도', '자동차가액 한도'],
+    (row) => [
+      households[row.householdType],
+      join(row.eligibleChildren == null ? '' : `자녀 ${row.eligibleChildren}명`, row.qualifier) ||
+        '—',
+      amount(row.totalAssetKrw),
+      amount(row.vehicleKrw),
+    ],
+  ],
+  stages: [
+    '모집 일정',
+    ['단계', '일시', '접수처·방법'],
+    (row) => [
+      row.label,
+      join(period(row.startsAt, row.endsAt), row.relativeRule),
+      row.channel ?? '—',
+    ],
+  ],
+  schedule: [
+    '청약 접수 일정',
+    ['접수 방법', '일시'],
+    (row) => [row.label, period(row.opensAt, row.closesAt)],
+  ],
+  documents: [
+    '신청 서류',
+    ['대상', '서류', '제출 조건'],
+    (row) => [row.audience, row.label, row.condition ?? '—'],
+  ],
+  instructions: [
+    '신청 방법과 유의사항',
+    ['대상', '항목', '내용'],
+    (row) => [row.audience, row.label, row.instruction],
+  ],
+};
+
+export function toPublishedDetail(approved) {
+  const { pdfHash, pdfUrl, fields, reviews } = approved;
+  const annexes = (approved.sources ?? []).slice(1).map(({ pdfUrl, pdfHash, format }) => ({
+    pdfUrl,
+    pdfHash,
+    ...(format && { format }),
+  }));
+  const urls = new Set([pdfUrl, ...annexes.map((annex) => annex.pdfUrl)]);
+  const published = Object.fromEntries(
+    Object.entries(sections).flatMap(([key, [title, headers, format]]) => {
+      if (!Object.hasOwn(reviews, key) || !fields[key]?.length) return [];
+      const rows = fields[key].map((row) => {
+        const location = approved.sourceLocations
+          ? approved.sourceLocations[row.page]
+          : { url: pdfUrl, page: row.page };
+        if (!location || !urls.has(location.url))
+          throw new Error(`${key} 항목의 승인된 원문 위치를 찾을 수 없어요.`);
+        const source = new URL(location.url);
+        if (source.protocol !== 'https:' || source.username || source.password)
+          throw new Error(`${key} 항목의 원문 주소를 확인해 주세요.`);
+        if (location.page) source.hash = `page=${location.page}`;
+        return {
+          cells: format(row),
+          source: { href: source.href, label: location.locator ?? `원문 ${location.page}쪽` },
+          ...((row.stage === 'application' || key === 'schedule') && { application: true }),
+        };
+      });
+      return [[key, { title, headers, rows, ...(reviews[key].partial && { partial: true }) }]];
+    }),
+  );
+  return { pdfHash, pdfUrl, annexes, sections: published };
+}
+
+export function mergePublishedDetail(previous, detail, unresolvedFields) {
+  const sameVersion =
+    previous?.pdfUrl === detail.pdfUrl &&
+    previous.pdfHash === detail.pdfHash &&
+    JSON.stringify(previous.annexes) === JSON.stringify(detail.annexes);
+  const retained = sameVersion
+    ? Object.fromEntries(
+        Object.entries(previous.sections).filter(([key]) => !unresolvedFields.includes(key)),
+      )
+    : {};
+  return { ...detail, sections: { ...retained, ...detail.sections } };
+}

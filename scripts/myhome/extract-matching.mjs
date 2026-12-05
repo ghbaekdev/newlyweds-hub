@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { discoverMatching, sameAnnexes } from './discover-matching.mjs';
+import { mergePublishedDetail, toPublishedDetail } from './publish-detail.mjs';
 import { isStructuredField, structuredMatchingFields } from './structured-matching.mjs';
 
 const version = 1;
@@ -213,16 +214,51 @@ function timelineDate(value) {
 }
 
 function sourceListsAmount(text, amount) {
-  if (amount === null || !hasText(text)) return true;
-  return [...text.matchAll(/(\d[\d,]*)(?:\s*(만원|천원))?/gu)].some(
+  if (amount === null) return true;
+  return [...text.matchAll(/(\d[\d,]*(?:\.\d+)?)(?:\s*(억원|만원|천원))?/gu)].some(
     ([, digits, unit]) =>
-      Number(digits.replaceAll(',', '')) *
-        (unit === '만원' ? 10000 : unit === '천원' ? 1000 : 1) ===
-      amount,
+      Math.abs(
+        Number(digits.replaceAll(',', '')) *
+          (unit === '억원' ? 100000000 : unit === '만원' ? 10000 : unit === '천원' ? 1000 : 1) -
+          amount,
+      ) < 0.000001,
+  );
+}
+
+function citedDay(evidence, iso) {
+  const [year, month, day] = iso.slice(0, 10).split('-').map(Number);
+  const dates = new RegExp(
+    `(?:^|[^\\d])(?:(20\\d{2}|\\d{2})\\s*[./년-]\\s*)?0?${month}\\s*[./월-]\\s*0?${day}(?!\\d)`,
+    'gu',
+  );
+  return [...evidence.matchAll(dates)].some(
+    ([, citedYear]) => !citedYear || Number(citedYear) === year || Number(citedYear) === year % 100,
   );
 }
 
 function validateStructuredRow(field, item, page) {
+  if (field === 'supply') {
+    ensure(
+      item.quantity > 0 && sourceListsAmount(item.evidence, item.quantity),
+      '모집 호수를 근거에서 확인해 주세요.',
+    );
+  }
+  if (field === 'rentTerms') {
+    const { depositKrw, monthlyRentKrw, contractKrw, balanceKrw } = item;
+    ensure(
+      contractKrw === null || balanceKrw === null || contractKrw + balanceKrw === depositKrw,
+      '계약금과 잔금의 합이 보증금과 일치해야 해요.',
+    );
+    ensure(
+      sourceListsAmount(item.evidence, monthlyRentKrw) &&
+        [depositKrw, contractKrw, balanceKrw].every(
+          (amount) =>
+            sourceListsAmount(item.evidence, amount) ||
+            (/천\s*원/.test(item.evidence) && sourceListsAmount(item.evidence, amount / 1000)),
+        ),
+      '임대 금액은 원문 근거에 있는 값이어야 해요.',
+    );
+  }
   if (
     field === 'qualification' &&
     (item.householdType === 'vulnerable' || item.category === 'accessibility')
@@ -237,15 +273,16 @@ function validateStructuredRow(field, item, page) {
     ensure(
       item.householdSize > 0 &&
         (item.limitPercent !== null || item.limitKrw !== null) &&
-        sourceListsAmount(page.text, item.limitKrw),
+        (!hasText(page.text) || sourceListsAmount(page.text, item.limitKrw)),
       '소득 한도 금액과 가구원 수를 원문에서 확인해 주세요.',
     );
   }
   if (field === 'assetLimits') {
     ensure(
       (item.totalAssetKrw !== null || item.vehicleKrw !== null) &&
-        sourceListsAmount(page.text, item.totalAssetKrw) &&
-        sourceListsAmount(page.text, item.vehicleKrw),
+        (!hasText(page.text) ||
+          (sourceListsAmount(page.text, item.totalAssetKrw) &&
+            sourceListsAmount(page.text, item.vehicleKrw))),
       '자산·자동차가액을 원문에서 확인해 주세요.',
     );
   }
@@ -266,7 +303,8 @@ function validateStructuredRow(field, item, page) {
     if (starts !== null || ends !== null) {
       ensure(
         item.dateEvidence &&
-          (!hasText(page.text) || containsEvidence(page.text, item.dateEvidence)),
+          (!hasText(page.text) || containsEvidence(page.text, item.dateEvidence)) &&
+          [item.startsAt, item.endsAt].every((iso) => !iso || citedDay(item.dateEvidence, iso)),
         '일정 날짜 근거를 찾을 수 없어요.',
       );
     }
@@ -289,6 +327,11 @@ function validateStructuredRow(field, item, page) {
 }
 
 function rowIdentity(field, item) {
+  if (field === 'overview') return [item.label, item.value];
+  if (field === 'supply') return [item.unit, item.audience];
+  if (field === 'rentTerms') return [item.unit, item.audience, item.condition];
+  if (field === 'documents') return [item.audience, item.label, item.condition];
+  if (field === 'instructions') return [item.category, item.audience, item.label];
   if (field === 'rent') return [item.unit, item.condition];
   if (field === 'schedule') return [item.label];
   if (field === 'qualification') return [item.householdType, item.category, item.condition];
@@ -503,6 +546,9 @@ function promptFor(job, input) {
 - qualification은 가구유형과 조건 분류를 분리한다. 공통 요건은 all, 주거약자 경로는 vulnerable과 주거약자 routeIds를 함께 사용한다. 소득·자산 검증 면제와 예외는 verification_exemption 조건으로 각각 적용 대상과 예외를 명시한다.
 - incomeLimits는 실제 가구원별 월평균소득 표의 셀 하나를 한 행으로 기록한다. 맞벌이 여부, 가구원 수, 소득 기준 비율, 자녀 가산 및 적용 조건을 보존하고 명시된 원 단위 금액만 입력한다. 0과 미확인(null)을 구분한다.
 - assetLimits는 가구유형·자녀 가산별 총자산과 자동차가액 한도를 원 단위로 기록한다. 원문에 없는 한도는 null로 둔다.
+- overview는 단지명·주소·입주 예정처럼 값 한 가지를 한 행에 넣는다. supply는 주택형과 공급대상을 함께 적고, 동일 주택을 우선·일반으로 나눈 경우 모집합계와 부분합계를 중복 저장하지 않는다. 면적은 단위까지 원문대로 적는다.
+- rentTerms는 주택형과 공급대상 및 기본/전환 구분마다 별도 행으로 기록한다. 금액은 같은 행 또는 명시적으로 연결된 표에서 가져온다. 계약금·잔금은 원문에 직접 있는 경우만 적는다. 근거에 원 단위 숫자 또는 천원·만원 단위가 드러나야 한다. 전환한도와 전환 후 최종 보증금을 구분한다.
+- documents는 제출 대상·서류명·제출 조건을 한 건씩 기록한다. instructions는 신청 방법·접수처, 중복신청 등 제한, 거주·입주 조건을 분류한다. 의무·예외·선택 여부를 원문대로 유지한다.
 - stages는 공고, 신청, 서류심사 대상 발표, 서류 제출, 검증·소명, 결과 발표, 계약, 입주를 별도 단계로 나눈다. 신청·제출·계약 채널에 따라 일정이 다르면 별도 행을 만든다. 같은 단계와 채널에 날짜 요약과 시각이 포함된 상세표가 모두 있으면 상세표의 행 하나만 남긴다. 날짜는 YYYY-MM-DD, 시각까지 명시되면 YYYY-MM-DDTHH:mm:00+09:00으로 쓴다. 날짜와 시각 근거를 dateEvidence, timeEvidence에 각각 쓰며 떨어진 구절은 원문 순서대로 ' … '로 이어 쓴다. evidence는 해당 쪽에서 짧게 연속으로 나타나는 날짜 또는 원문이다. 값이 없는 칸은 null, 계약 후 N일이나 개별 안내는 relativeRule에 적는다.`
       : ''
   }
@@ -973,7 +1019,7 @@ export function validateReview(job, candidate, review, stage) {
       names.every((field) => Object.hasOwn(review.fields, field)),
     '검토자와 각 추출 항목의 검토 결과가 필요해요.',
   );
-  for (const [field, { status, reason, pages, imagePages, rows }] of Object.entries(
+  for (const [field, { status, reason, pages, imagePages, rows, partial }] of Object.entries(
     review.fields,
   )) {
     ensure(
@@ -983,6 +1029,10 @@ export function validateReview(job, candidate, review, stage) {
       `${field} 검토 결과와 사유를 작성해 주세요.`,
     );
     ensure(status !== 'retry' || stage === 'luna', 'Sol 재시도 후 미확인 항목은 보류해 주세요.');
+    ensure(
+      partial === undefined || (status === 'accepted' && typeof partial === 'boolean'),
+      '일부 확인 표시는 승인한 항목에만 지정해 주세요.',
+    );
     const scope = candidate.run.fields[field];
     ensure(
       job.input.fields[field] &&
@@ -1067,6 +1117,7 @@ async function approve(directory, jobDir) {
           reason: decision.reason,
           candidateHash: review.candidateHash,
           correctedByReviewer: decision.rows !== undefined,
+          ...(decision.partial && { partial: true }),
         };
       }
     }
@@ -1181,9 +1232,26 @@ async function start() {
     await reviewCandidate(directory, first, second, third);
   } else if (command === 'approve') {
     console.log(await approve(directory, first));
+  } else if (command === 'publish-detail') {
+    const approved = await json(await approve(directory, first));
+    const detail = toPublishedDetail(approved);
+    const registry = fileURLToPath(
+      new URL('../../entities/housing-notices/data/published-details.json', import.meta.url),
+    );
+    await withLock(`${registry}.lock`, async () => {
+      assertCurrentVersion(approved, await currentNotice(directory, approved.slug));
+      const records = await json(registry);
+      records[approved.slug] = mergePublishedDetail(
+        records[approved.slug],
+        detail,
+        approved.unresolvedFields,
+      );
+      await save(registry, records);
+    });
+    console.log(registry);
   } else {
     throw new Error(
-      '지원하는 명령은 discover, batch, prepare, run, recheck, review, approve, approved예요.',
+      '지원하는 명령은 discover, batch, prepare, run, recheck, review, approve, approved, publish-detail이에요.',
     );
   }
 }

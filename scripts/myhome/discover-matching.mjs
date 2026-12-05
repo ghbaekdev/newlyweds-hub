@@ -296,8 +296,8 @@ function isTarget(notice, today, includeClosed) {
   return (
     !notice.duplicateOf &&
     /^(?:임대|공공임대)$/u.test(notice.kind ?? '') &&
-    /신혼|신생아|예비부부/u.test(notice.title ?? '') &&
-    /행복주택|매입임대/u.test(`${notice.title} ${notice.supplyType ?? ''}`) &&
+    (/신혼|신생아|예비부부|미리내집/u.test(notice.title ?? '') ||
+      /행복\s*주택/u.test(`${notice.title ?? ''} ${notice.supplyType ?? ''}`)) &&
     notice.pdfStatus !== 'cancelled' &&
     (includeClosed || !notice.endsOn || notice.endsOn >= today)
   );

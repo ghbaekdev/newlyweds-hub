@@ -1,5 +1,6 @@
-import { ChevronDown } from 'lucide-react';
+import { ArrowLeft, ChevronDown } from 'lucide-react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
@@ -8,7 +9,14 @@ import HousingNoticeCatalogView from '@/views/housing-notices/ui/HousingNoticeCa
 import HousingNoticeDetailView from '@/views/housing-notices/ui/HousingNoticeDetailView';
 
 import HousingBenefitResults from '@/widgets/benefit-results/ui/HousingBenefitResults';
+import HousingPublicGuide from '@/widgets/housing-notice-details/ui/HousingPublicGuide';
+import PublishedHousingDetails from '@/widgets/housing-notice-details/ui/PublishedHousingDetails';
 
+import { housingSearchParams } from '@/features/housing-filters/lib/housingSearchParams';
+import { confirmHousingMatch } from '@/features/housing-filters/model/confirmHousingMatch';
+import { readHousingBudgetSession } from '@/features/housing-filters/model/housingBudgetSession';
+import { getHousingMatchAnswers } from '@/features/housing-filters/model/housingMatchAnswers';
+import HousingMatchDetails from '@/features/housing-filters/ui/HousingMatchDetails';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
 import { isWithdrawalPending } from '@/entities/account-withdrawals/api/isWithdrawalPending';
@@ -22,6 +30,23 @@ import {
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
 import { getMyhomeNotice } from '@/entities/housing-notices/api/getMyhomeNotice';
 import { getMyhomeNoticeDetails } from '@/entities/housing-notices/api/getMyhomeNoticeDetails';
+import {
+  ApplicationStatus,
+  getApplicationStatus,
+} from '@/entities/housing-notices/lib/getApplicationStatus';
+import { getPublishedHousingDetail } from '@/entities/housing-notices/lib/getPublishedHousingDetail';
+import {
+  getPublicHousingGuide,
+  getReviewedHousingRoutes,
+} from '@/entities/housing-notices/lib/getReviewedHousingRoutes';
+import {
+  matchHousingRoutes,
+  MatchStatus,
+  parseHousingBudget,
+  savedHousingBudget,
+} from '@/entities/housing-notices/lib/matchHousingRoutes';
+import { MyhomePdfStatus } from '@/entities/housing-notices/model/myhomeCatalog';
+import { MyhomeKind } from '@/entities/housing-notices/model/types';
 import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
 
 import { housingNoticePath, pageMetadata } from '../../_lib/seo';
@@ -83,18 +108,67 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
       </div>
     </details>
   );
+  const publicGuide = getPublicHousingGuide(result.current);
+  const publishedDetail = getPublishedHousingDetail(result.current);
+  const matchControl = (
+    <>
+      {publishedDetail && <PublishedHousingDetails detail={publishedDetail} />}
+      {result.notice.kind === MyhomeKind.RENT && (
+        <>
+          {publicGuide && <HousingPublicGuide guide={publicGuide} />}
+          <Suspense>
+            <NoticeMatch result={result} searchParams={searchParams} />
+          </Suspense>
+        </>
+      )}
+    </>
+  );
+  const backLink = (
+    <Suspense fallback={<NoticeListLink />}>
+      <NoticeListReturn searchParams={searchParams} />
+    </Suspense>
+  );
   return result.source === 'sample' ? (
     <HousingNoticeDetailView
       notice={result.notice}
+      backLink={backLink}
       saveControl={saveControl}
       benefitControl={benefitControl}
+      matchControl={matchControl}
     />
   ) : (
     <HousingNoticeCatalogView
       notice={result.notice}
+      backLink={backLink}
       saveControl={saveControl}
       benefitControl={benefitControl}
+      matchControl={matchControl}
     />
+  );
+}
+
+async function NoticeListReturn({
+  searchParams,
+}: Pick<PageProps<'/housing/[slug]'>, 'searchParams'>) {
+  const params = await searchParams;
+  const filterParams = housingSearchParams({
+    get: (key) => (typeof params[key] === 'string' ? params[key] : null),
+  });
+  return <NoticeListLink href={filterParams.size ? `/housing?${filterParams}` : '/housing'} />;
+}
+
+function NoticeListLink({
+  href = '/housing',
+}: {
+  href?: React.ComponentProps<typeof Link>['href'];
+}) {
+  return (
+    <Link
+      href={href}
+      className="text-hub-accent inline-flex min-h-11 items-center gap-2 text-sm font-semibold hover:underline"
+    >
+      <ArrowLeft size={16} aria-hidden="true" /> 공고 목록
+    </Link>
   );
 }
 
@@ -102,6 +176,66 @@ type NoticeBenefitsProps = {
   result: NonNullable<Awaited<ReturnType<typeof getMyhomeNotice>>>;
   searchParams: PageProps<'/housing/[slug]'>['searchParams'];
 };
+
+async function NoticeMatch({ result, searchParams }: NoticeBenefitsProps) {
+  const [account, query, now] = await Promise.all([
+    getCurrentAccount(),
+    searchParams,
+    requestTime(),
+  ]);
+  if (!account || query.conditions === 'off') return null;
+  const profile = await getHouseholdProfile(account.id).catch(() => null);
+  if (!profile) return null;
+  const answers = (await getHousingMatchAnswers(account.id, profile))(result.notice.slug);
+  const reviewed = getReviewedHousingRoutes(result.current, profile, answers);
+  if (!reviewed) {
+    const period = result.current && {
+      startsOn: result.current.startsOn,
+      endsOn: result.current.endsOn,
+    };
+    if (
+      result.current?.pdfStatus === MyhomePdfStatus.CANCELLED ||
+      getApplicationStatus(period, now) === ApplicationStatus.CLOSED
+    )
+      return null;
+    return (
+      <section id="housing-match" className="border-hub-line scroll-mt-4 border-t pt-6">
+        <h2 className="text-2xl font-bold">신청 자격과 예산</h2>
+        <p className="text-hub-muted mt-2 text-sm">
+          {MatchStatus.UNKNOWN} · 최신 공고문의 신청 자격과 임대조건을 확인해야 해요.
+        </p>
+      </section>
+    );
+  }
+  const budgetInput = await readHousingBudgetSession(account.id, query);
+  const { invalid } = parseHousingBudget(budgetInput);
+  const savedBudget = savedHousingBudget(profile.housing_conditions);
+  const effectiveBudget = parseHousingBudget(budgetInput, savedBudget).budget;
+  const assessed = matchHousingRoutes(
+    reviewed.routes,
+    typeof query.region === 'string' ? [query.region] : profile.desired_regions,
+    effectiveBudget,
+    now,
+    true,
+  );
+  const match =
+    invalid && assessed.status !== MatchStatus.CLOSED
+      ? { status: MatchStatus.UNKNOWN, reasons: [] }
+      : assessed;
+  if (match.status === MatchStatus.CLOSED) return null;
+  return (
+    <HousingMatchDetails
+      reviewed={reviewed}
+      answers={answers}
+      match={match}
+      returnQuery={housingSearchParams({
+        get: (key) => (typeof query[key] === 'string' ? query[key] : null),
+      }).toString()}
+      invalidBudget={invalid}
+      action={confirmHousingMatch.bind(null, result.notice.slug)}
+    />
+  );
+}
 
 async function NoticeBenefits({ result, searchParams }: NoticeBenefitsProps) {
   const [query, now, benefits] = await Promise.all([

@@ -1,0 +1,215 @@
+'use client';
+
+import { useState } from 'react';
+
+import type { HousingConditions } from '@/entities/household-profiles/model/types';
+
+import Button from '@/shared/ui/Button';
+import Input from '@/shared/ui/Input';
+import Label from '@/shared/ui/Label';
+import Select, { SelectItem } from '@/shared/ui/Select';
+
+type Props = { initial?: HousingConditions | null; step: number };
+
+const amounts = {
+  depositCapKrw: '보증금 상한 (원)',
+  monthlyRentCapKrw: '월세 상한 (원)',
+  assessedHouseholdIncomeKrw: '세대 합산 월평균소득 (원)',
+  totalAssetsKrw: '세대 총자산 (원)',
+  vehicleValueKrw: '자동차가액 (원)',
+  subscriptionPayments: '청약통장 납입 횟수',
+} as const;
+
+const answers = {
+  dualIncome: '맞벌이인가요?',
+  hasVehicle: '세대에 자동차가 있나요?',
+  singleParent: '한부모 가구인가요?',
+  supportedSingleParent: '지원대상 한부모가족에 해당하나요?',
+  pregnant: '태아를 포함해 가구 조건을 확인할까요?',
+  accessibleHousingEligible: '주거약자용 주택의 신청 대상인가요?',
+  benefitRecipient: '수급자에 해당하나요?',
+  nearPovertyEligible: '차상위계층에 해당하나요?',
+  hasHousingSubscription: '청약통장에 가입했나요?',
+} as const;
+
+export default function HousingConditionFields({ initial, step }: Props) {
+  const [conditions, setConditions] = useState<HousingConditions>(initial ?? {});
+  const children = conditions.children ?? [];
+
+  function amount(key: keyof typeof amounts) {
+    return (
+      <Label key={key} className="grid gap-1 text-sm font-medium">
+        {amounts[key]}
+        <Input
+          type="number"
+          min={0}
+          max={Number.MAX_SAFE_INTEGER}
+          step={1}
+          inputMode="numeric"
+          value={conditions[key] ?? ''}
+          onChange={(event) => {
+            const value = event.currentTarget.value;
+            setConditions((previous) => ({
+              ...previous,
+              [key]: value === '' ? null : Number(value),
+            }));
+          }}
+        />
+      </Label>
+    );
+  }
+
+  function answer(key: keyof typeof answers) {
+    const value = conditions[key];
+    return (
+      <Label key={key} className="grid gap-1 text-sm font-medium">
+        {answers[key]}
+        <Select
+          aria-label={answers[key]}
+          value={value == null ? '' : value ? 'yes' : 'no'}
+          onValueChange={(choice) =>
+            setConditions((previous) => ({
+              ...previous,
+              [key]: choice ? choice === 'yes' : null,
+              ...(choice === 'no' && key === 'hasVehicle' ? { vehicleValueKrw: null } : {}),
+              ...(choice === 'no' && key === 'hasHousingSubscription'
+                ? { subscriptionPayments: null }
+                : {}),
+            }))
+          }
+        >
+          <SelectItem value="">잘 모르겠어요</SelectItem>
+          <SelectItem value="yes">예</SelectItem>
+          <SelectItem value="no">아니요</SelectItem>
+        </Select>
+      </Label>
+    );
+  }
+
+  return (
+    <>
+      <input
+        type="hidden"
+        name="housing_conditions"
+        value={JSON.stringify({
+          ...conditions,
+          ...(conditions.children && {
+            children: children.filter(({ bornOn, adoptedOn }) => bornOn || adoptedOn),
+          }),
+        })}
+      />
+
+      <fieldset
+        data-step={1}
+        hidden={step !== 1}
+        className="grid gap-3 sm:grid-cols-2 [&[hidden]]:hidden"
+      >
+        <legend className="mb-2 font-semibold">원하는 집</legend>
+        {amount('depositCapKrw')}
+        {amount('monthlyRentCapKrw')}
+      </fieldset>
+      <fieldset
+        data-step={5}
+        hidden={step !== 5}
+        className="grid gap-3 sm:grid-cols-2 [&[hidden]]:hidden"
+      >
+        <legend className="mb-2 font-semibold">우리 가구</legend>
+        {answer('singleParent')}
+        {answer('pregnant')}
+        {children.map((child, index) => (
+          <fieldset
+            key={index}
+            className="border-hub-line grid gap-2 border p-3 sm:col-span-2 sm:grid-cols-2"
+          >
+            <legend className="text-sm font-medium">자녀 {index + 1}</legend>
+            {(['bornOn', 'adoptedOn'] as const).map((key) => (
+              <Label key={key} className="grid gap-1 text-sm">
+                {key === 'bornOn' ? '출생일' : '입양일'}
+                <Input
+                  type="text"
+                  placeholder="YYYY-MM-DD 또는 YYYY-MM"
+                  pattern="[0-9]{4}-[0-9]{2}(-[0-9]{2})?"
+                  value={child[key] ?? ''}
+                  onChange={(event) => {
+                    const value = event.currentTarget.value;
+                    setConditions((previous) => ({
+                      ...previous,
+                      children: previous.children?.map((entry, i) =>
+                        i === index ? { ...entry, [key]: value || null } : entry,
+                      ),
+                    }));
+                  }}
+                />
+              </Label>
+            ))}
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() =>
+                setConditions((previous) => ({
+                  ...previous,
+                  children: previous.children?.filter((_, i) => i !== index),
+                }))
+              }
+            >
+              자녀 {index + 1} 삭제
+            </Button>
+          </fieldset>
+        ))}
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={children.length >= 30}
+          onClick={() =>
+            setConditions((previous) => ({
+              ...previous,
+              children: [...(previous.children ?? []), { bornOn: null, adoptedOn: null }],
+            }))
+          }
+        >
+          자녀 추가
+        </Button>
+      </fieldset>
+      <fieldset
+        data-step={8}
+        hidden={step !== 8}
+        className="grid gap-3 sm:grid-cols-2 [&[hidden]]:hidden"
+      >
+        <legend className="mb-2 font-semibold">주택·소득·자산</legend>
+        <Label className="grid gap-1 text-sm font-medium">
+          공고 기준 세대원 전원의 무주택 여부
+          <Select
+            aria-label="세대원 전원의 무주택 여부"
+            value={conditions.householdHomeOwnership ?? 'unknown'}
+            onValueChange={(value) => {
+              if (value === 'owned' || value === 'not_owned' || value === 'unknown')
+                setConditions((previous) => ({ ...previous, householdHomeOwnership: value }));
+            }}
+          >
+            <SelectItem value="unknown">잘 모르겠어요</SelectItem>
+            <SelectItem value="not_owned">모두 무주택이에요</SelectItem>
+            <SelectItem value="owned">주택 소유 세대원이 있어요</SelectItem>
+          </Select>
+        </Label>
+        {amount('assessedHouseholdIncomeKrw')}
+        {answer('dualIncome')}
+        {amount('totalAssetsKrw')}
+        {answer('hasVehicle')}
+        {conditions.hasVehicle === true && amount('vehicleValueKrw')}
+      </fieldset>
+      <fieldset
+        data-step={11}
+        hidden={step !== 51}
+        className="grid gap-3 sm:grid-cols-2 [&[hidden]]:hidden"
+      >
+        <legend className="mb-2 font-semibold">추가 조건</legend>
+        {conditions.singleParent !== false && answer('supportedSingleParent')}
+        {answer('accessibleHousingEligible')}
+        {answer('benefitRecipient')}
+        {answer('nearPovertyEligible')}
+        {answer('hasHousingSubscription')}
+        {conditions.hasHousingSubscription === true && amount('subscriptionPayments')}
+      </fieldset>
+    </>
+  );
+}

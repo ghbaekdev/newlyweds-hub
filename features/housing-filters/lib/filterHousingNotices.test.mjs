@@ -41,3 +41,21 @@ test('excludes cancelled and closed notices when filtering for open applications
     ['open'],
   );
 });
+
+test('combines a publicly selected region with a search term and supply filters', () => {
+  const regional = [
+    { ...notices[0], title: '신혼부부 행복주택', regions: ['경기도|의왕시'] },
+    { ...notices[1], title: '신혼부부 매입임대', regions: ['경기도|군포시'] },
+    { ...notices[5], title: '신혼부부 임대', regions: ['서울특별시|마포구'] },
+  ];
+  assert.deepEqual(
+    filterHousingNotices(regional, { ...filters, query: '신혼부부', region: '경기도|의왕시' }).map(
+      ({ slug }) => slug,
+    ),
+    ['open'],
+  );
+  assert.deepEqual(
+    filterHousingNotices(regional, { ...filters, region: '경기도 의왕시' }).map(({ slug }) => slug),
+    ['open'],
+  );
+});

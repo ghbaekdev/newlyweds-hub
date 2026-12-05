@@ -9,7 +9,6 @@ export function getNoticeHousingCosts(notice: MyhomeCatalogItem | undefined): {
   if (notice?.pdfStatus !== MyhomePdfStatus.PARSED) return { options: [] };
   if (notice.housingCostOptions?.length) return { options: notice.housingCostOptions };
   if (
-    notice.slug !== reviewed.slug ||
     notice.pdfHash !== reviewed.pdfHash ||
     !notice.resolvedOfficialUrl ||
     !URL.canParse(notice.resolvedOfficialUrl) ||

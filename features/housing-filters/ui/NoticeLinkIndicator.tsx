@@ -1,13 +1,13 @@
 'use client';
 
-import { LoaderCircle } from 'lucide-react';
+import { ArrowRight, LoaderCircle } from 'lucide-react';
 import { useLinkStatus } from 'next/link';
 
 export default function NoticeLinkIndicator() {
   const { pending } = useLinkStatus();
 
   return (
-    <span className="text-hub-accent mt-1 shrink-0">
+    <span className="text-hub-accent shrink-0 self-center">
       {pending ? (
         <LoaderCircle
           size={16}
@@ -15,7 +15,7 @@ export default function NoticeLinkIndicator() {
           aria-hidden="true"
         />
       ) : (
-        <span aria-hidden="true">→</span>
+        <ArrowRight size={16} aria-hidden="true" />
       )}
       <span role="status" className="sr-only">
         {pending ? '공고를 여는 중이에요.' : ''}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { getReviewedHousingRoutes } from './getReviewedHousingRoutes.ts';
+import { getPublicHousingGuide, getReviewedHousingRoutes } from './getReviewedHousingRoutes.ts';
 import { matchHousingRoutes, MatchStatus } from './matchHousingRoutes.ts';
 
 const wolam = {
@@ -22,6 +22,23 @@ const reviewed = {
   local: 'no',
 };
 const date = Date.parse('2026-12-08T12:00:00+09:00');
+
+test('public guide exposes reviewed rental terms, eligibility sources and dates without a profile', () => {
+  const guide = getPublicHousingGuide(wolam);
+  assert.equal(guide.routes.length, 4);
+  const general = guide.routes.find(({ id }) => id === 'standard-general');
+  assert.equal(general.period.closesOn, '2026-12-10');
+  assert.equal(
+    general.conditions.find(({ key }) => key === 'income').href,
+    wolam.pdfUrl + '#page=6',
+  );
+  assert.deepEqual(
+    [general.options[0].depositKrw, general.options[0].monthlyRentKrw, general.options[0].href],
+    [130000000, 562250, wolam.pdfUrl + '#page=3'],
+  );
+  assert.equal(Object.hasOwn(general.conditions[0], 'status'), false);
+  assert.equal(getPublicHousingGuide({ ...wolam, pdfHash: 'replacement' }), undefined);
+});
 
 test('Wolam keeps the eight housing types, three explicit cost rows and eligibility scopes', () => {
   const { routes } = getReviewedHousingRoutes(wolam, null, { ...reviewed, accessibility: 'no' });

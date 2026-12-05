@@ -316,3 +316,25 @@ export function getReviewedHousingRoutes(
   }
   return { asOf: source.asOf, pdfUrl: notice.pdfUrl, version: source.hash, routes };
 }
+
+export function getPublicHousingGuide(notice: MyhomeCatalogItem | undefined) {
+  const reviewed = getReviewedHousingRoutes(notice, null);
+  if (!reviewed) return undefined;
+
+  const pageLink = (page: number) => `${reviewed.pdfUrl.split('#')[0]}#page=${page}`;
+  return {
+    asOf: reviewed.asOf,
+    routes: reviewed.routes.map(({ id, label, region, period, conditions, options }) => ({
+      id,
+      label,
+      region,
+      period,
+      href: period.sourcePage ? pageLink(period.sourcePage) : reviewed.pdfUrl,
+      conditions: conditions.map(({ key, label, page }) => ({ key, label, href: pageLink(page) })),
+      options: options.map(({ sourceUrl, page, ...option }) => ({
+        ...option,
+        href: sourceUrl ?? pageLink(page),
+      })),
+    })),
+  };
+}

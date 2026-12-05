@@ -1,5 +1,5 @@
-import type {
-  BenefitAssessment,
+import {
+  type BenefitAssessment,
   BenefitDecision,
 } from '@/entities/benefits/model/personalizedBenefits';
 
@@ -16,11 +16,21 @@ type Props = { assessment: BenefitAssessment; asOf?: string };
 
 export default function BenefitAssessmentDetails({ assessment, asOf }: Props) {
   const { status, application, householdStatus, propertyStatus, reasons, routes } = assessment;
-  const visibleRoutes = routes?.filter((route) => status !== 'met' || route.status === 'met');
+  const visibleRoutes = routes?.filter(
+    (route) => status !== BenefitDecision.MET || route.status === BenefitDecision.MET,
+  );
   return (
     <div className="space-y-2 text-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={status === 'met' ? 'blue' : status === 'check' ? 'amber' : 'neutral'}>
+        <Badge
+          tone={
+            status === BenefitDecision.MET
+              ? 'accent'
+              : status === BenefitDecision.CHECK
+                ? 'amber'
+                : 'neutral'
+          }
+        >
           {decisionLabels[status]}
         </Badge>
         <span className="text-hub-muted">{application}</span>

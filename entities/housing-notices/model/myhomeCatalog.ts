@@ -57,6 +57,8 @@ export type MyhomeCatalogItem = {
   resolvedOfficialUrl?: string;
   pdfUrl?: string | null;
   pdfHash?: string | null;
+  pdfAnnexes?: { pdfUrl: string; pdfHash: string; format?: string }[];
+  pdfAnnexPending?: boolean;
   housingCostOptions?: HousingCostOption[];
   extracted?: { label: string; headers: string[]; rows: string[][]; sourcePage: number }[] | null;
 };

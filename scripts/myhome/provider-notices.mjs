@@ -487,7 +487,9 @@ export function mergeNotices(previous, myhome, official) {
     const aliases = new Map((old?.aliases ?? []).map((alias) => [alias.slug, alias]));
     if (item.slug !== slug)
       aliases.set(item.slug, { slug: item.slug, officialUrl: item.officialUrl ?? null });
-    const pdfStatus = /(?:취소\s*공고|공고\s*취소)/.test(base.title + base.noticeStatus)
+    const pdfStatus = /(?:^\s*\[취소\]|취소\s*공고|공고\s*취소)/u.test(
+      base.title + base.noticeStatus,
+    )
       ? 'cancelled'
       : documentProvider(base.officialUrl)
         ? 'pending'

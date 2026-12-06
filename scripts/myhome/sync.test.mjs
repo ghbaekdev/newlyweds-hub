@@ -19,15 +19,16 @@ test('SH and GH use the shared PDF and spreadsheet cache with their official att
   const pdf = Buffer.from('%PDF-test');
   const xlsx = Buffer.from('spreadsheet-test');
   const sections = [{ label: '입주 순위', sourcePage: 4 }];
-  const store = async (bytes, result) => {
+  const store = async (bytes, result, type) => {
     const hash = createHash('sha256').update(bytes).digest('hex');
     const dir = path.join(directory, 'pdfs', hash);
     await mkdir(dir, { recursive: true });
     await writeFile(path.join(dir, 'extracted.json'), JSON.stringify(result));
+    await writeFile(path.join(dir, `original.${type}`), bytes);
     return hash;
   };
-  const pdfHash = await store(pdf, { textPages: 1, sections });
-  const sheetHash = await store(xlsx, { schemaVersion: 4 });
+  const pdfHash = await store(pdf, { textPages: 1, sections }, 'pdf');
+  const sheetHash = await store(xlsx, { schemaVersion: 5 }, 'xlsx');
   const sh = 'https://www.i-sh.co.kr/view.do?seq=313225';
   const shPdf =
     'https://www.i-sh.co.kr/main/com/file/innoFD.do?brdId=GS0401&seq=313225&fileTp=A&fileSeq=1';
@@ -335,4 +336,35 @@ test('reads the official Myhome attachment identifier and ignores off-domain fil
     result.pdfUrl,
     'https://m.myhome.go.kr/hws/com/fms/cvplFileDownload.do?atchFileId=file123&fileSn=1',
   );
+});
+
+test('downloads duplicate official GH PDF links and requires identical bytes before choosing one', async (t) => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'myhome-duplicate-body-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const body = Buffer.from('%PDF-official-body');
+  const publicUrl = 'https://apply.gh.or.kr/sb/sr/sr7155/selectPbancDetailView.do?pbancNo=852';
+  const file = (id) =>
+    `https://apply-cdn.gh.or.kr/sr/sr7155/selectFileDown.do?pbancNo=852&atchFileDtlSn=${id}`;
+  let secondBody = body;
+  const { hash } = await processPdf(directory, body, async () => ({ textPages: 1 }));
+  t.mock.method(globalThis, 'fetch', async (input) => {
+    switch (String(input)) {
+      case publicUrl:
+        return new Response(`<a href="${file(2)}">입주자 추가 모집 공고문.pdf</a>
+          <a href="${file(4)}">입주자 추가 모집 공고문.pdf</a>`);
+      case file(2):
+        return new Response(body);
+      case file(4):
+        return new Response(secondBody);
+      default:
+        assert.fail(`Unexpected address: ${input}`);
+    }
+  });
+  const duplicate = await syncDocument({ officialUrl: publicUrl }, directory);
+  assert.equal(duplicate.pdfHash, hash);
+
+  secondBody = Buffer.from('%PDF-conflicting-body');
+  const conflict = await syncDocument({ officialUrl: publicUrl }, directory);
+  assert.equal(conflict.pdfStatus, 'unavailable');
+  assert.equal(conflict.pdfHash, null);
 });

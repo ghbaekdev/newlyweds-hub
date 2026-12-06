@@ -157,13 +157,26 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
   );
 }
 
-async function NoticePublication({
-  notice,
-}: {
+type NoticePublicationProps = {
   notice: Parameters<typeof readPublishedHousingDetail>[0];
-}) {
+};
+
+async function NoticePublication({ notice }: NoticePublicationProps) {
+  if (!notice || notice.pdfStatus === MyhomePdfStatus.CANCELLED) return null;
   const detail = await readPublishedHousingDetail(notice);
-  return detail ? <PublishedHousingDetails detail={detail} /> : null;
+  if (detail) return <PublishedHousingDetails detail={detail} />;
+  return (
+    <section className="border-hub-line border-t pt-6" aria-labelledby="published-details">
+      <h2 id="published-details" className="text-2xl font-bold">
+        공고 상세
+      </h2>
+      <p className="text-hub-muted mt-2 text-sm">
+        {notice.pdfStatus === MyhomePdfStatus.CORRECTION_PENDING
+          ? '정정공고의 최신 내용을 확인하고 있어요.'
+          : '공식 원문에서 상세 정보를 확인하고 있어요.'}
+      </p>
+    </section>
+  );
 }
 
 async function NoticeListReturn({

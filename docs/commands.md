@@ -171,3 +171,31 @@ node --env-file=.env.local scripts/myhome/extract-matching.mjs seed-published-de
 ```
 
 이관은 카탈로그의 공식 PDF와 별첨 버전이 일치하는 게시본을 대상으로 한다. 일치하지 않는 건은 `stale`, 이미 게시한 건은 `existing`으로 기록된다.
+
+## 전체 주택 공고 상세 처리
+
+GitHub Actions는 운영 목록을 갱신합니다. 상세 처리와 자동 게시는 Herdr가 실행하는 로컬 작업이 담당합니다. Supabase에 `20261206000200_myhome_detail_queue.sql`까지 적용한 뒤 같은 체크아웃에서 실행합니다.
+
+```bash
+node --env-file=.env.local scripts/myhome/process-details.mjs report
+node --env-file=.env.local scripts/myhome/process-details.mjs run
+node --env-file=.env.local scripts/myhome/process-details.mjs run --notice=lh-0000061221
+```
+
+`newlyweds-housing-details`는 한국 시간 02:30, 08:30, 14:30, 20:30에 저장소 루트에서 아래 명령을 실행합니다. `.cache/myhome/herdr.env`에는 로컬 Python과 Codex 실행 경로를 둡니다. 공식 공고와 Supabase에 연결하려면 예약의 Codex가 이 명령을 네트워크 접근 권한으로 실행할 수 있어야 합니다. 운영 DB에서 `report`와 첫 실행 결과를 확인한 뒤 기존 `newlyweds-housing-pdf`를 일시정지합니다.
+
+```bash
+node --env-file=.env.local --env-file=.cache/myhome/herdr.env scripts/myhome/process-details.mjs run
+```
+
+로컬에 Python 의존성, PDF 이미지가 필요한 경우 기존 OCR 환경, Codex CLI의 ChatGPT 로그인, Supabase 적재용 키가 필요합니다. 로컬 작업이 멈추면 실행권 만료 후 저장된 추출 묶음부터 이어집니다.
+
+| 환경 변수                     | 기본값 | 동작                                                            |
+| ----------------------------- | ------ | --------------------------------------------------------------- |
+| `MYHOME_DETAIL_NOTICE_LIMIT`  | 6      | 실행당 방문할 공고 수                                           |
+| `MYHOME_DETAIL_CODEX_CALLS`   | 6      | 실행당 새 Codex 호출 수. 0이면 파서가 검증한 항목을 처리합니다. |
+| `MYHOME_DETAIL_MINUTES`       | 30     | 새 작업을 시작할 수 있는 시간                                   |
+| `MYHOME_DETAIL_RETRIES`       | 3      | 운영 검토로 표시하기 전 실패 횟수                               |
+| `MYHOME_DETAIL_RETRY_MINUTES` | 60     | 첫 재시도 대기 시간. 이후 최대 하루까지 지수적으로 늘어납니다.  |
+
+접수 중·예정 그룹 두 건 뒤 종료 그룹 한 건을 배치하며, 공고당 새 Codex 호출을 두 건으로 제한합니다. `--notice`로 재시도 예정 시간을 기다리지 않고 특정 공고를 확인할 수 있습니다. `report`는 공급기관·유형별 현황과 운영 검토 공고의 공식 주소, 최근 시도, 항목별 사유를 출력합니다.

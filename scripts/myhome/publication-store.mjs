@@ -33,6 +33,7 @@ export async function publishDetail(client, slug, detail, options = {}) {
     held = [],
     review = {},
     initialImport = false,
+    lease,
   } = options;
   const sources = new Map(
     [{ pdfUrl: detail.pdfUrl, pdfHash: detail.pdfHash }, ...detail.annexes].map(
@@ -54,14 +55,24 @@ export async function publishDetail(client, slug, detail, options = {}) {
       },
     ]),
   );
-  const { data, error } = await client.rpc('publish_myhome_detail', {
-    notice_slug: slug,
-    expected_version: publicationVersion({ ...detail, documentRevision, pdfAnnexPending }),
-    approved_detail: { ...detail, sections },
-    held_sections: held,
-    review_record: review,
-    initial_import: initialImport,
-  });
+  const version = publicationVersion({ ...detail, documentRevision, pdfAnnexPending });
+  const approved = { ...detail, sections };
+  const { data, error } = lease
+    ? await client.rpc('publish_myhome_worker_detail', {
+        target: slug,
+        token: lease,
+        expected_version: version,
+        approved_detail: approved,
+        review_record: review,
+      })
+    : await client.rpc('publish_myhome_detail', {
+        notice_slug: slug,
+        expected_version: version,
+        approved_detail: approved,
+        held_sections: held,
+        review_record: review,
+        initial_import: initialImport,
+      });
   if (error) throw new Error(`공고 상세 게시 실패: ${error.message}`);
   return data;
 }

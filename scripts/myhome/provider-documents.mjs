@@ -13,7 +13,7 @@ export function documentProvider(value) {
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return undefined;
   url.protocol = 'https:';
   return Object.keys(documentOrigins).find((provider) =>
-    documentOrigins[provider].includes(url.origin),
+    documentOrigins[provider]?.includes(url.origin),
   );
 }
 
@@ -21,7 +21,7 @@ function allowedAddress(url, provider, attachment) {
   return (
     !url.username &&
     !url.password &&
-    (documentOrigins[provider].includes(url.origin) ||
+    (documentOrigins[provider]?.includes(url.origin) ||
       (attachment && provider === 'gh' && url.origin === 'https://apply-cdn.gh.or.kr'))
   );
 }
@@ -162,6 +162,9 @@ export function discoverBoardPdf(value, html, provider) {
   });
   return {
     pdfUrl: candidates.length === 1 ? candidates[0].pdfUrl : null,
+    ...(provider === 'gh' && candidates.length === 2 && candidates[0].title === candidates[1].title
+      ? { equivalentPdfUrls: candidates.map(({ pdfUrl }) => pdfUrl).sort() }
+      : {}),
     annexes,
     ...(corrected.length
       ? {

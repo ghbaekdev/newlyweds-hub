@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, readFile, rename, rmdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rmdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -205,14 +205,20 @@ export async function processPdf(directory, bytes, parse) {
   return cacheDocument(directory, bytes, parse, 'pdf');
 }
 
-async function cacheDocument(directory, bytes, parse, extension) {
+async function cacheDocument(directory, bytes, parse, extension, refresh = false) {
   const hash = createHash('sha256').update(bytes).digest('hex');
   const documentDir = path.join(directory, 'pdfs', hash);
   const original = path.join(documentDir, `original.${extension}`);
   const extracted = path.join(documentDir, 'extracted.json');
   await mkdir(documentDir, { recursive: true });
   const saved = await readJson(extracted, null);
-  if (saved && (extension !== 'xlsx' || saved.schemaVersion === 4)) return { hash, result: saved };
+  if (
+    !refresh &&
+    saved &&
+    (await stat(original).catch(() => null)) &&
+    (extension !== 'xlsx' || saved.schemaVersion === 5)
+  )
+    return { hash, result: saved };
 
   await writeAtomic(original, bytes);
   const result = await parse(original);
@@ -421,6 +427,17 @@ async function loadBoardDocument(notice, provider, originalUrl) {
       const attachment = discoverBoardPdf(officialUrl, html, provider);
       if (notice.documentRevision?.startsWith(`${provider}:`) && !attachment.revisionLabel)
         continue;
+      if (attachment.equivalentPdfUrls) {
+        const [firstUrl, secondUrl] = attachment.equivalentPdfUrls;
+        const [first, second] = await Promise.all(
+          [firstUrl, secondUrl].map(async (url) =>
+            readAttachment(await fetchDocument(url, provider, officialUrl)),
+          ),
+        );
+        if (first.equals(second)) {
+          return { officialUrl, attachment: { ...attachment, pdfUrl: firstUrl, pdfBytes: first } };
+        }
+      }
       if (attachment.pdfUrl || attachment.revisionLabel) return { officialUrl, attachment };
     } catch (error) {
       failed = error;
@@ -430,21 +447,58 @@ async function loadBoardDocument(notice, provider, originalUrl) {
   return { officialUrl: originalUrl, attachment: { pdfUrl: null } };
 }
 
-export async function syncDocument(notice, directory, onRevision = () => {}) {
-  const provider = documentProvider(notice.officialUrl);
-  if (!provider) return { pdfStatus: 'manual', pdfUrl: null, pdfHash: null, extracted: null };
+function portalReference(notice) {
+  const [slug] = [notice.slug, ...(notice.aliases ?? []).map((alias) => alias.slug)].filter(
+    (value) => /^(rent|sale)-\d+$/u.test(value),
+  );
+  if (!slug) return undefined;
+  const [kind, id] = slug.split('-');
+  const page = kind === 'rent' ? 'selectRsdtRcritNtcDetailView' : 'selectLttotHouseDetailView';
+  return `https://www.myhome.go.kr/hws/portal/sch/${page}.do?pblancId=${id}`;
+}
 
-  const originalUrl = notice.officialUrl.replace(/^http:/, 'https:');
+async function loadOfficialDocument(notice) {
+  const portal =
+    !verifiedPdf(notice) && !notice.documentRevision ? portalReference(notice) : undefined;
+  const urls = [notice.officialUrl, notice.resolvedOfficialUrl, notice.detailUrl, portal];
+  let result;
+  let failed;
+  for (const url of new Set(urls.filter((value) => documentProvider(value)))) {
+    const provider = documentProvider(url);
+    const original = url.replace(/^http:/, 'https:');
+    try {
+      const found =
+        provider === 'lh'
+          ? await loadLhDocument(notice, original)
+          : await loadBoardDocument(notice, provider, original);
+      result = { ...found, provider };
+      if (
+        found.attachment.pdfUrl ||
+        found.attachment.cancelled ||
+        found.correctionPending ||
+        found.attachment.revisionLabel
+      )
+        return result;
+    } catch (error) {
+      failed = error;
+    }
+  }
+  if (failed && !result) throw failed;
+  return result;
+}
+
+export async function syncDocument(notice, directory, onRevision = () => {}) {
+  const official = await loadOfficialDocument(notice);
+  if (!official) return { pdfStatus: 'manual', pdfUrl: null, pdfHash: null, extracted: null };
   const {
+    provider,
     officialUrl,
     attachment,
     correctionPending: corrected,
     previousPending,
     previousAnnexes = [],
     previousUrls,
-  } = provider === 'lh'
-    ? await loadLhDocument(notice, originalUrl)
-    : await loadBoardDocument(notice, provider, originalUrl);
+  } = official;
   const pdfUrl = attachment.pdfUrl;
   const revision = corrected
     ? lhRevision(officialUrl)
@@ -474,7 +528,8 @@ export async function syncDocument(notice, directory, onRevision = () => {}) {
   try {
     parsed = await processPdf(
       directory,
-      await readAttachment(await fetchDocument(pdfUrl, provider, officialUrl)),
+      attachment.pdfBytes ??
+        (await readAttachment(await fetchDocument(pdfUrl, provider, officialUrl))),
       runParser,
     );
   } catch (error) {
@@ -525,12 +580,41 @@ export async function syncDocument(notice, directory, onRevision = () => {}) {
     pdfHash: hash,
     pdfAnnexes,
     pdfAnnexPending,
-    ...(pdfOriginalPending || notice.pdfOriginalPending ? { pdfOriginalPending } : {}),
+    pdfOriginalPending,
     ...(previousUrls?.length && { lhPreviousUrls: previousUrls }),
     extracted: result.sections,
     resolvedOfficialUrl: officialUrl,
     ...(revision && { documentRevision: revision }),
   };
+}
+
+export async function ensureDocumentCache(notice, directory) {
+  const referer = notice.resolvedOfficialUrl ?? notice.officialUrl;
+  const provider = documentProvider(referer);
+  for (const { pdfHash, pdfUrl, format = 'pdf' } of [notice, ...(notice.pdfAnnexes ?? [])]) {
+    if (!/^[a-f0-9]{64}$/.test(pdfHash)) throw new Error('공식 문서 해시 형식 오류');
+    const folder = path.join(directory, 'pdfs', pdfHash);
+    const original = path.join(folder, `original.${format}`);
+    const saved = await readJson(path.join(folder, 'extracted.json'), null);
+    const local = await readFile(original).catch((error) => {
+      if (error.code !== 'ENOENT') throw error;
+      return null;
+    });
+    if (local && createHash('sha256').update(local).digest('hex') !== pdfHash)
+      throw new Error('로컬 공식 원문 해시가 달라요.');
+    if (local && saved?.schemaVersion === (format === 'xlsx' ? 5 : 4)) continue;
+    const bytes = local ?? (await readAttachment(await fetchDocument(pdfUrl, provider, referer)));
+    if (createHash('sha256').update(bytes).digest('hex') !== pdfHash)
+      throw new Error('공식 파일이 변경되어 카탈로그를 다시 확인해야 해요.');
+    if (format === 'xlsx')
+      await cacheDocument(
+        directory,
+        bytes,
+        (file) => readDocument(file, './parse-annex.py'),
+        format,
+      );
+    else await cacheDocument(directory, bytes, runParser, 'pdf', true);
+  }
 }
 
 function shouldCheck(notice, today, now) {

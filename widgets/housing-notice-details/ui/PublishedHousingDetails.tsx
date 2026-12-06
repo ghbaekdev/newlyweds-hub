@@ -97,7 +97,9 @@ export default function PublishedHousingDetails({ detail }: Props) {
             {title}
           </h3>
           {partial && (
-            <p className="text-hub-muted mt-1 text-sm">원문과 대조를 마친 항목을 표시했어요.</p>
+            <p className="text-hub-muted mt-1 text-sm">
+              원문 확인을 마친 항목부터 표시하고 있어요.
+            </p>
           )}
           <div
             className="mt-3 overflow-x-auto"

@@ -1,7 +1,5 @@
 'use client';
 
-import * as m from 'motion/react-m';
-import { useReducedMotion } from 'motion/react';
 import { Collapsible as Primitive } from 'radix-ui';
 import type { ComponentProps } from 'react';
 
@@ -19,17 +17,4 @@ export function CollapsibleTrigger(props: TriggerProps) {
 
 export function CollapsibleContent(props: ContentProps) {
   return <Primitive.Content data-slot="collapsible-content" {...props} />;
-}
-
-export function CollapsibleReveal({ children }: { children: React.ReactNode }) {
-  const reduceMotion = useReducedMotion();
-  return (
-    <m.div
-      initial={reduceMotion ? false : { height: 0 }}
-      animate={{ height: 'auto' }}
-      className="overflow-hidden"
-    >
-      {children}
-    </m.div>
-  );
 }

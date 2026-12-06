@@ -6,50 +6,47 @@
 @source '../widgets';
 
 :root {
-  --background: #edf3fe;
-  --foreground: #101d37;
+  --background: #ffffff;
+  --foreground: #191f28;
   color-scheme: light;
 }
 
 @theme inline {
-  --color-primary: var(--color-hub-accent);
-  --color-primary-hover: #1636a3;
-  --color-hub-button-hover-dark: #1636a3;
+  --color-primary: #4880ee;
+  --color-primary-hover: #3c70d7;
   --color-ring: var(--color-hub-accent);
   --color-input: var(--color-hub-control);
   --color-border: var(--color-hub-line);
   --color-muted-foreground: var(--color-hub-muted);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-pretendard), 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family:
-    var(--font-sans),
-    -apple-system,
-    'Apple SD Gothic Neo',
-    'Malgun Gothic',
-    sans-serif;
+  font-family: var(--font-sans);
 }
 
 @theme {
-  --color-hub-bg: #edf3fe;
-  --color-hub-ink: #101d37;
-  --color-hub-muted: #485774;
+  --color-hub-bg: #ffffff;
+  --color-hub-ink: #191f28;
+  --color-hub-muted: #4e5968;
   --color-hub-accent: #204bc5;
-  --color-hub-soft: #e4edff;
-  --color-hub-row-hover: #f3f7ff;
-  --color-hub-line: #cbd8ee;
-  --color-hub-navy: #102452;
-  --color-hub-control: #7183a4;
+  --color-hub-soft: #eef0f3;
+  --color-hub-row-hover: #f5f6f8;
+  --color-hub-line: #e5e8eb;
+  --color-hub-control: #858d99;
+  --color-hub-filter-surface: #f3f5f7;
+  --color-hub-filter-hover: #e9edf1;
+  --color-hub-filter-blue: #2359b2;
+  --color-hub-filter-blue-surface: #e8f1ff;
+  --color-hub-filter-blue-hover: #dceaff;
 }
 
 @utility hub-container {
-  @apply mx-auto w-full max-w-[82rem] px-4 sm:px-8;
+  @apply mx-auto w-full max-w-[74rem] px-5 sm:px-8;
 }
 
 @utility hub-page {
@@ -60,39 +57,39 @@ body {
 }
 
 @utility hub-catalog {
-  @apply grid min-w-0 items-start gap-3 md:grid-cols-[14rem_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-5 lg:grid-cols-[15rem_minmax(0,1fr)];
+  @apply grid min-w-0 gap-4 sm:gap-5;
 }
 
 @utility hub-catalog-search {
-  @apply md:col-start-2 md:row-start-1;
-}
-
-@utility hub-catalog-filters {
-  @apply md:col-start-1 md:row-span-2 md:row-start-1;
+  @apply w-full max-w-2xl;
 }
 
 @utility hub-catalog-results {
-  @apply hub-panel min-w-0 md:col-start-2 md:row-start-2;
+  @apply min-w-0;
 }
 
 @utility hub-list-heading {
-  @apply flex flex-wrap items-center gap-2 px-4 py-3 text-lg font-bold tracking-tight sm:px-5;
+  @apply flex flex-wrap items-baseline gap-2 py-3 text-xl font-bold tracking-tight;
 }
 
 @utility hub-field {
-  @apply border-hub-control text-hub-ink disabled:bg-hub-row-hover disabled:text-hub-muted min-h-11 w-full min-w-0 rounded-lg border bg-white px-3 text-base;
+  @apply border-hub-control text-hub-ink disabled:bg-hub-row-hover disabled:text-hub-muted min-h-11 w-full min-w-0 rounded-md border bg-white px-3 text-base;
 }
 
 @utility hub-page-content {
-  @apply pt-6 pb-14 sm:pt-9 sm:pb-18;
+  @apply pt-7 pb-14 sm:pt-12 sm:pb-18;
 }
 
 @utility hub-page-heading {
-  @apply text-hub-ink text-[2rem] leading-[1.17] font-bold tracking-[-0.045em] sm:text-[2.75rem];
+  @apply text-hub-ink text-[1.75rem] leading-tight font-bold tracking-[-0.035em] sm:text-4xl;
 }
 
-@utility hub-panel {
-  @apply border-hub-line rounded-xl border bg-white;
+@utility hub-reading {
+  @apply mx-auto w-full max-w-[54rem] px-5 sm:px-8;
+}
+
+@utility hub-source-link {
+  @apply text-hub-muted hover:text-hub-ink underline underline-offset-4;
 }
 
 @utility hub-results {
@@ -110,13 +107,4 @@ body {
     color: var(--color-muted-foreground);
     opacity: 1;
   }
-}
-
-@utility hub-blue-banner {
-  background-color: var(--color-hub-navy);
-  background-image:
-    linear-gradient(90deg, #102452 18%, #10245200),
-    repeating-linear-gradient(90deg, #ffffff16 0 1px, transparent 1px 32px),
-    repeating-linear-gradient(0deg, #ffffff16 0 1px, transparent 1px 32px),
-    linear-gradient(110deg, #102452 45%, #2050ab);
 }

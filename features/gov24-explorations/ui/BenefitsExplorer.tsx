@@ -1,8 +1,6 @@
 'use client';
 
-import * as m from 'motion/react-m';
 import { ArrowLeft, ChevronDown, RefreshCw } from 'lucide-react';
-import { useReducedMotion } from 'motion/react';
 import Link from 'next/link';
 import { useId, useState } from 'react';
 
@@ -56,7 +54,6 @@ export default function BenefitsExplorer() {
   const [orgType, setOrgType] = useState('');
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string | null>(null);
-  const reduceMotion = useReducedMotion();
 
   const activeKeywords = new Set(
     data?.keywords.filter((keyword) => keywordOverrides[keyword] ?? keyword !== '결혼이민'),
@@ -79,10 +76,7 @@ export default function BenefitsExplorer() {
         >
           <ArrowLeft size={16} aria-hidden="true" /> 지원 혜택
         </Link>
-        <PageHeading
-          title="보조금24 원본 탐색"
-          description="공공서비스 원본에서 서비스명, 지원 대상, 지원 내용을 키워드로 찾아보세요."
-        >
+        <PageHeading title="보조금24 원본 탐색">
           <Button
             onClick={retry}
             disabled={loading}
@@ -119,10 +113,7 @@ export default function BenefitsExplorer() {
         )}
 
         {data && (
-          <m.div
-            initial={reduceMotion ? false : { opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
+          <>
             <p role="status" className="sr-only">
               {loading
                 ? '서비스 목록을 갱신하는 중이에요.'
@@ -132,14 +123,14 @@ export default function BenefitsExplorer() {
             </p>
             <section
               aria-label="원본 서비스 검색"
-              className="hub-panel mb-4 flex flex-wrap items-center gap-2 p-3 sm:p-4"
+              className="mb-5 flex flex-wrap items-center gap-2"
             >
               <CatalogSearch
                 label="서비스명·기관·대상 검색"
                 value={query}
                 onValueChange={setQuery}
                 placeholder="서비스명·기관·대상 검색 (예: 서울, 전세)"
-                className="basis-full"
+                className="mb-2 basis-full"
               />
               {data.stats.byKeyword.map(([k, n]) => {
                 const on = activeKeywords.has(k);
@@ -148,17 +139,24 @@ export default function BenefitsExplorer() {
                     key={k}
                     aria-pressed={on}
                     onClick={() => setKeywordOverrides((current) => ({ ...current, [k]: !on }))}
-                    className={`min-h-11 rounded-full border px-3 py-1 text-sm ${
+                    className={`min-h-11 rounded-md px-3 py-1 text-sm ${
                       on
-                        ? 'border-hub-accent bg-hub-accent text-white'
-                        : 'border-hub-line text-hub-muted hover:bg-hub-row-hover bg-white'
+                        ? 'bg-hub-filter-blue-surface text-hub-filter-blue hover:bg-hub-filter-blue-hover'
+                        : 'bg-hub-filter-surface text-hub-muted hover:bg-hub-filter-hover'
                     }`}
                   >
                     {k} <span className="opacity-75">{n}</span>
                   </Button>
                 );
               })}
-              <Select aria-label="소관기관유형" value={orgType} onValueChange={setOrgType}>
+              <Select
+                className="w-fit max-w-full"
+                aria-label="소관기관유형"
+                appearance="filter"
+                highlighted={Boolean(orgType)}
+                value={orgType}
+                onValueChange={setOrgType}
+              >
                 <SelectItem value="">소관기관유형 전체</SelectItem>
                 {data.stats.byOrgType
                   .filter(([k]) => k !== '(없음)')
@@ -170,38 +168,39 @@ export default function BenefitsExplorer() {
               </Select>
             </section>
 
-            <section className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Stat label="전체 서비스" value={data.totalCount.toLocaleString()} />
-              <Stat label="받은 건수" value={data.loadedCount.toLocaleString()} />
-              <Stat label="키워드 매칭" value={data.matchedCount.toLocaleString()} />
-              <Stat label="현재 필터" value={filtered.length.toLocaleString()} />
-            </section>
-
-            <details className="hub-panel mb-6 px-4">
-              <summary className="text-hub-accent min-h-11 cursor-pointer py-3 text-sm font-semibold">
-                매칭 통계 자세히
-              </summary>
-              <div className="grid gap-3 pb-4 sm:grid-cols-3">
-                <Breakdown title="매칭 필드" rows={data.stats.byField} />
-                <Breakdown title="소관기관유형" rows={data.stats.byOrgType} />
-                <Breakdown title="서비스분야" rows={data.stats.byServiceField} />
-              </div>
-            </details>
-
-            <section className="hub-panel" aria-labelledby="raw-results">
+            <section aria-labelledby="raw-results">
               <div className="hub-list-heading justify-between">
-                <h2 id="raw-results">서비스 목록</h2>
+                <h2 id="raw-results">
+                  서비스 목록{' '}
+                  <span className="text-hub-muted text-sm font-medium tabular-nums">
+                    {filtered.length.toLocaleString('ko-KR')}건
+                  </span>
+                </h2>
                 <p className="text-hub-muted text-xs font-medium tracking-normal">
                   캐시 시각 {new Date(data.fetchedAt).toLocaleString('ko-KR')} · 조회수 순
                 </p>
               </div>
+              <details className="border-hub-line border-t">
+                <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">
+                  매칭 통계 자세히
+                </summary>
+                <dl className="grid grid-cols-2 gap-4 pb-4 sm:grid-cols-3">
+                  <Stat label="전체 서비스" value={data.totalCount.toLocaleString()} />
+                  <Stat label="받은 건수" value={data.loadedCount.toLocaleString()} />
+                  <Stat label="키워드 매칭" value={data.matchedCount.toLocaleString()} />
+                </dl>
+                <div className="grid gap-5 pb-4 sm:grid-cols-3">
+                  <Breakdown title="매칭 필드" rows={data.stats.byField} />
+                  <Breakdown title="소관기관유형" rows={data.stats.byOrgType} />
+                  <Breakdown title="서비스분야" rows={data.stats.byServiceField} />
+                </div>
+              </details>
               <ul className="hub-results">
                 {filtered.slice(0, 300).map((i) => (
                   <ServiceRow
                     key={i.id}
                     item={i}
                     open={open === i.id}
-                    reduceMotion={Boolean(reduceMotion)}
                     onToggle={() => setOpen(open === i.id ? null : i.id)}
                   />
                 ))}
@@ -226,7 +225,7 @@ export default function BenefitsExplorer() {
             {filtered.length > 300 && (
               <p className="text-hub-muted mt-2 text-xs">상위 300건만 표시합니다.</p>
             )}
-          </m.div>
+          </>
         )}
       </div>
     </main>
@@ -237,11 +236,9 @@ function ServiceRow({
   item: i,
   open,
   onToggle,
-  reduceMotion,
 }: {
   item: Item;
   open: boolean;
-  reduceMotion: boolean;
   onToggle: () => void;
 }) {
   const panelId = useId();
@@ -282,12 +279,9 @@ function ServiceRow({
       </Button>
       <div id={panelId} hidden={!open}>
         {open && (
-          <m.div
-            initial={reduceMotion ? false : { opacity: 0, y: -3 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
+          <div>
             <ServiceDetail id={i.id} url={i.url} />
-          </m.div>
+          </div>
         )}
       </div>
     </li>
@@ -296,16 +290,16 @@ function ServiceRow({
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="hub-panel p-3 sm:p-4">
-      <div className="text-hub-muted text-xs">{label}</div>
-      <div className="text-hub-accent mt-1 text-xl font-bold tabular-nums">{value}</div>
+    <div>
+      <dt className="text-hub-muted text-sm">{label}</dt>
+      <dd className="mt-1 text-lg font-semibold tabular-nums">{value}</dd>
     </div>
   );
 }
 
 function Breakdown({ title, rows }: { title: string; rows: [string, number][] }) {
   return (
-    <div className="border-hub-line rounded-xl border bg-white p-3 text-sm">
+    <div className="border-hub-line border-t py-3 text-sm">
       <div className="text-hub-muted mb-2 text-xs">{title}</div>
       <ul className="space-y-0.5">
         {rows.slice(0, 6).map(([k, n]) => (
@@ -349,7 +343,6 @@ const DETAIL_FIELDS = [
 ];
 
 function ServiceDetail({ id, url }: { id: string; url: string }) {
-  const reduceMotion = useReducedMotion();
   const {
     data: d,
     error,
@@ -366,11 +359,7 @@ function ServiceDetail({ id, url }: { id: string; url: string }) {
 
   const { conditions } = d;
   return (
-    <m.div
-      initial={reduceMotion ? false : { opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="bg-hub-row-hover mt-3 space-y-3 rounded-md p-3 text-sm"
-    >
+    <div className="bg-hub-row-hover mt-3 space-y-3 rounded-md p-3 text-sm">
       <div>
         <div className="text-hub-muted mb-1 text-xs font-medium">지원조건 (supportConditions)</div>
         <div className="flex flex-wrap gap-1">
@@ -412,6 +401,6 @@ function ServiceDetail({ id, url }: { id: string; url: string }) {
           보조금24에서 보기
         </a>
       )}
-    </m.div>
+    </div>
   );
 }

@@ -10,10 +10,10 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: '',
-        primary: 'bg-primary text-white enabled:hover:bg-primary-hover',
+        primary: 'bg-primary text-white hover:bg-primary-hover disabled:hover:bg-primary',
         secondary: 'border-hub-control text-hub-accent hover:bg-hub-row-hover border bg-white',
         reset:
-          'text-primary enabled:hover:bg-hub-row-hover min-h-11 cursor-pointer text-left font-semibold hover:underline',
+          'text-hub-accent enabled:hover:bg-hub-row-hover min-h-11 cursor-pointer text-left font-semibold hover:underline',
       },
     },
   },

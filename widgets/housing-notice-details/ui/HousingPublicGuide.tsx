@@ -9,18 +9,18 @@ function formatKrw(amount?: number) {
 export default function HousingPublicGuide({ guide }: Props) {
   return (
     <section className="border-hub-line space-y-4 border-t pt-6" aria-labelledby="reviewed-guide">
-      <h2 id="reviewed-guide" className="text-2xl font-bold">
+      <h2 id="reviewed-guide" className="text-xl font-bold">
         신청 자격과 임대조건
       </h2>
       <p className="text-hub-muted text-sm">자격 기준일 {guide.asOf}</p>
       {guide.routes.map((route, index) => (
-        <details key={route.id} className="hub-panel p-4" open={index === 0}>
-          <summary className="text-hub-accent min-h-11 cursor-pointer py-2 font-semibold">
+        <details key={route.id} className="border-hub-line border-t py-3" open={index === 0}>
+          <summary className="min-h-11 cursor-pointer py-2 font-semibold">
             {route.label} · {route.region.replace('|', ' ')}
           </summary>
           <div className="mt-4 space-y-3">
             <p className="text-sm">
-              <a className="underline underline-offset-4" href={route.href}>
+              <a className="hub-source-link" href={route.href}>
                 {route.period.group} {route.period.opensOn} {route.period.opensAt} ~{' '}
                 {route.period.closesOn} {route.period.closesAt}
               </a>
@@ -28,13 +28,18 @@ export default function HousingPublicGuide({ guide }: Props) {
             <ul className="list-disc space-y-1 pl-5 text-sm">
               {route.conditions.map(({ key, label, href }) => (
                 <li key={key}>
-                  <a className="underline underline-offset-4" href={href}>
+                  <a className="hub-source-link" href={href}>
                     {label}
                   </a>
                 </li>
               ))}
             </ul>
-            <div className="overflow-x-auto">
+            <div
+              className="overflow-x-auto"
+              role="region"
+              aria-label={`${route.label} 임대조건 표`}
+              tabIndex={0}
+            >
               <table className="w-full border-collapse text-left text-sm">
                 <caption className="sr-only">{route.label}의 주택형별 임대조건</caption>
                 <thead className="bg-hub-soft border-hub-line border-b">
@@ -54,14 +59,14 @@ export default function HousingPublicGuide({ guide }: Props) {
                   {route.options.map(({ id, label, kind, depositKrw, monthlyRentKrw, href }) => (
                     <tr key={id} className="border-hub-line border-b">
                       <th scope="row" className="p-2 font-medium">
-                        <a className="underline underline-offset-4" href={href}>
+                        <a className="hub-source-link" href={href}>
                           {label} · {kind}
                         </a>
                       </th>
-                      <td className="text-hub-accent p-2 font-semibold whitespace-nowrap tabular-nums">
+                      <td className="p-2 font-semibold whitespace-nowrap tabular-nums">
                         {formatKrw(depositKrw)}
                       </td>
-                      <td className="text-hub-accent p-2 font-semibold whitespace-nowrap tabular-nums">
+                      <td className="p-2 font-semibold whitespace-nowrap tabular-nums">
                         {formatKrw(monthlyRentKrw)}
                       </td>
                     </tr>

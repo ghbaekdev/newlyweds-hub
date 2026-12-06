@@ -24,7 +24,7 @@ export default function CatalogSearch({
       <Search
         size={19}
         aria-hidden="true"
-        className="text-hub-accent pointer-events-none absolute inset-y-0 left-3.5 my-auto"
+        className="text-hub-muted pointer-events-none absolute inset-y-0 left-3.5 my-auto"
       />
       <Input
         type="search"
@@ -32,7 +32,8 @@ export default function CatalogSearch({
         placeholder={placeholder}
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
-        className="min-h-12 pl-10"
+        appearance="custom"
+        className="bg-hub-filter-surface placeholder:text-hub-muted focus-visible:outline-ring min-h-12 w-full rounded-lg px-3 pl-10 focus-visible:outline-2 focus-visible:outline-offset-2"
       />
     </div>
   );

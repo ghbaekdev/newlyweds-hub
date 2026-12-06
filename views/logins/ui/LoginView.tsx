@@ -24,7 +24,7 @@ export default function LoginView({ next, issue }: LoginViewProps) {
   return (
     <main className="hub-page">
       <div className="hub-container hub-page-content">
-        <section className="hub-panel border-t-hub-accent mx-auto max-w-md border-t-4 p-5 sm:mt-8 sm:p-8">
+        <section className="mx-auto max-w-xl sm:mt-8">
           <h1 className="hub-page-heading">로그인</h1>
           <p className="text-hub-muted mt-3 text-sm leading-relaxed">
             카카오 계정으로 로그인하면 희망 지역과 관심 공고를 저장할 수 있어요.
@@ -46,7 +46,7 @@ export default function LoginView({ next, issue }: LoginViewProps) {
           </form>
           <Link
             href={next === accountPath ? '/' : next}
-            className="text-hub-accent mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold hover:underline"
+            className="hub-source-link mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold"
           >
             <ArrowLeft size={16} aria-hidden="true" />
             {next === accountPath ? '홈으로 이동' : '둘러보던 화면으로 돌아가기'}

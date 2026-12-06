@@ -17,20 +17,19 @@ export default function LoadingSkeleton({ label, variant = 'rows', className }: 
       <div
         aria-hidden="true"
         className={cn(
-          'motion-safe:animate-[pulse_1.6s_ease-in-out_3]',
           variant === 'catalog' && 'hub-catalog',
           variant === 'stats' && 'grid grid-cols-2 gap-3 sm:grid-cols-4',
         )}
       >
         {variant === 'catalog' && (
           <>
-            <div className="hub-panel hub-catalog-search flex h-12 items-center px-4">
+            <div className="hub-catalog-search bg-hub-row-hover flex h-12 items-center rounded-md px-4">
               <div className="bg-hub-line h-4 w-32 rounded" />
             </div>
-            <div className="hub-panel hub-catalog-filters grid gap-3 p-4">
-              <div className="bg-hub-line h-4 w-16 rounded" />
-              <div className="bg-hub-soft hidden h-10 rounded-md md:block" />
-              <div className="bg-hub-soft hidden h-10 rounded-md md:block" />
+            <div className="flex flex-wrap gap-4">
+              {Array.from({ length: 3 }, (_, index) => (
+                <div key={index} className="bg-hub-row-hover h-11 w-28 rounded-md sm:w-40" />
+              ))}
             </div>
           </>
         )}
@@ -52,9 +51,7 @@ export default function LoadingSkeleton({ label, variant = 'rows', className }: 
               className={cn(
                 'divide-hub-line divide-y',
                 variant === 'catalog' && 'border-hub-line border-t',
-                variant !== 'catalog' &&
-                  variant !== 'preview' &&
-                  'border-hub-line overflow-hidden rounded-xl border bg-white',
+                variant !== 'catalog' && variant !== 'preview' && 'border-hub-line border-t',
               )}
             >
               {Array.from(

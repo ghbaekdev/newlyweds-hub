@@ -38,7 +38,7 @@ export default function PublishedHousingDetails({ detail }: Props) {
 
   return (
     <section className="border-hub-line border-t pt-6" aria-labelledby="published-details">
-      <h2 id="published-details" className="text-2xl font-bold">
+      <h2 id="published-details" className="text-xl font-bold">
         공고문에서 확인한 내용
       </h2>
       {applications.length > 0 && (
@@ -46,10 +46,7 @@ export default function PublishedHousingDetails({ detail }: Props) {
           {applications.map(({ cells, source }) => (
             <li key={JSON.stringify(cells)}>
               <strong>{cells[0]}</strong>{' '}
-              <a
-                href={source.href}
-                className="text-hub-accent inline-flex min-h-11 items-center underline underline-offset-4"
-              >
+              <a href={source.href} className="hub-source-link inline-flex min-h-11 items-center">
                 {cells[1]}
               </a>
             </li>
@@ -57,7 +54,7 @@ export default function PublishedHousingDetails({ detail }: Props) {
         </ul>
       )}
       {rent && (
-        <div className="bg-hub-soft mt-4 rounded-lg p-4">
+        <div className="border-hub-line mt-4 border-y py-4">
           <p className="text-sm font-semibold">
             {rent.cells[0]} · {rent.cells[1]} · 기본 임대조건
           </p>
@@ -80,7 +77,7 @@ export default function PublishedHousingDetails({ detail }: Props) {
           <a
             key={id}
             href={`#reviewed-${id}`}
-            className="text-hub-accent inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+            className="hub-source-link inline-flex min-h-11 items-center"
           >
             {title}
           </a>
@@ -134,7 +131,7 @@ export default function PublishedHousingDetails({ detail }: Props) {
                     <td className="px-3 align-top">
                       <a
                         href={source.href}
-                        className="text-hub-accent inline-flex min-h-11 items-center whitespace-nowrap underline underline-offset-4"
+                        className="hub-source-link inline-flex min-h-11 items-center whitespace-nowrap"
                       >
                         {source.label}
                       </a>

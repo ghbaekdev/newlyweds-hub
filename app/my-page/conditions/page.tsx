@@ -24,10 +24,10 @@ type Props = Pick<PageProps<'/my-page/conditions'>, 'searchParams'>;
 
 export default function ConditionsPage({ searchParams }: Props) {
   return (
-    <main className="conditions-onboarding hub-page bg-white!">
+    <main className="conditions-onboarding hub-page">
       <div className="mx-auto w-full max-w-xl px-5 py-7 sm:px-8 sm:py-12">
         <div className="mb-6 flex items-center justify-between gap-3">
-          <p className="text-hub-accent font-bold">내 조건</p>
+          <p className="text-hub-muted text-sm font-semibold">내 조건</p>
           <Link
             href="/my-page#household-conditions"
             className="text-hub-muted flex min-h-11 items-center text-sm underline underline-offset-4"

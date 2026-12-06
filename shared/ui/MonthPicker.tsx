@@ -68,7 +68,7 @@ export default function MonthPicker({
           sideOffset={4}
           aria-label={label}
           data-slot="month-picker-calendar"
-          className="border-hub-line text-hub-ink z-50 grid w-64 max-w-[calc(100vw-1rem)] gap-3 rounded-md border bg-white p-3 shadow-md"
+          className="border-hub-line text-hub-ink z-50 grid w-64 max-w-[calc(100vw-1rem)] gap-3 rounded-md border bg-white p-3"
         >
           <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2">
             <Button

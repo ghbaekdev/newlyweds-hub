@@ -28,7 +28,7 @@ export default function WithdrawalStatusView({ status }: WithdrawalStatusViewPro
   return (
     <main className="hub-page">
       <div className="hub-container hub-page-content">
-        <Card as="section" className="hub-panel mx-auto max-w-xl p-5 sm:p-8">
+        <Card as="section" className="mx-auto max-w-xl">
           <div role="status">
             <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
             <p className="text-hub-muted mt-3 text-sm leading-6">{text}</p>

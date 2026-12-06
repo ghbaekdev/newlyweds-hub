@@ -36,7 +36,9 @@ jobs:
       - run: python -m pip install -r scripts/myhome/requirements.txt
       - run: node --test scripts/myhome/*.test.mjs
       - name: Publish notices to Supabase
-        run: node scripts/myhome/sync.mjs --publish
+        run: |
+          node scripts/myhome/sync.mjs --publish
+          node scripts/myhome/extract-matching.mjs publication-status --publish
         env:
           DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}

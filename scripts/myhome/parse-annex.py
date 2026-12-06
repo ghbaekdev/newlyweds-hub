@@ -53,11 +53,13 @@ def housing_columns(values, previous, parent):
         group = (clean(parent[i]) or group) if parent else ""
         if group and qualifier in ("기본 임대조건", "임대료→보증금 최대전환시"):
             qualifier = f"{group} · {qualifier}"
-        amounts.append((i, qualifier or None))
+        explicit_won = names[i].endswith("(원)") and names[i + 1].endswith("(원)")
+        explicit_scope = not group or bool(parent and clean(parent[i]))
+        amounts.append((i, qualifier or None, explicit_won, explicit_scope))
     return columns, amounts
 
 
-def housing_unit(sheet, number, values, layout):
+def housing_unit(sheet, number, values, layout, contiguous):
     columns, amounts = layout
     identifiers = {key: clean(values[index]) or None for key, index in columns.items()}
     if not identifiers["address"] or not identifiers["group"]:
@@ -73,10 +75,12 @@ def housing_unit(sheet, number, values, layout):
                 "depositColumn": i + 1,
                 "monthlyRentColumn": i + 2,
                 "qualifier": qualifier,
+                "explicitWon": explicit_won,
+                "explicitScope": explicit_scope and contiguous,
                 "depositKrw": money(values[i]),
                 "monthlyRentKrw": money(values[i + 1]),
             }
-            for i, qualifier in amounts
+            for i, qualifier, explicit_won, explicit_scope in amounts
         ],
     }
 
@@ -89,6 +93,7 @@ def extract(filename):
     workbook = load_workbook(filename, read_only=True, data_only=True, keep_links=False)
     pages = []
     housing_units = []
+    has_footnotes = False
     try:
         for sheet in workbook.worksheets:
             if sheet.sheet_state != "visible":
@@ -98,6 +103,7 @@ def extract(filename):
             headers = []
             batch = []
             layout = None
+            contiguous = False
             previous = None
             parent = None
 
@@ -114,14 +120,20 @@ def extract(filename):
 
             for number, values in enumerate(sheet.iter_rows(values_only=True), 1):
                 if not any(value is not None for value in values):
+                    contiguous = False
                     continue
+                if any(re.match(r"^(?:※|\*|주\s*\d+\s*[.)])", clean(value)) for value in values):
+                    has_footnotes = True
                 detected = housing_columns(values, previous, parent)
                 if detected:
                     layout = detected
+                    contiguous = True
                 elif layout:
-                    unit = housing_unit(sheet.title, number, values, layout)
+                    unit = housing_unit(sheet.title, number, values, layout, contiguous)
                     if unit:
                         housing_units.append(unit)
+                    else:
+                        contiguous = False
                 parent, previous = previous, values
                 cells = [clean(value) for value in values]
                 text = f"행 {number}: " + " | ".join(cells).rstrip(" |")
@@ -137,7 +149,7 @@ def extract(filename):
         workbook.close()
     if not pages:
         raise ValueError("XLSX contains no readable sheets")
-    return {"schemaVersion": 3, "pageCount": len(pages), "pages": pages, "housingUnits": housing_units}
+    return {"schemaVersion": 4, "pageCount": len(pages), "pages": pages, "housingUnits": housing_units, "hasFootnotes": has_footnotes}
 
 
 if __name__ == "__main__":

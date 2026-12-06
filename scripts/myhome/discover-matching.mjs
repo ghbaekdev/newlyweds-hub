@@ -194,7 +194,8 @@ async function existingWork(root, notice, version, full) {
       !job ||
       job.slug !== notice.slug ||
       job.pdfHash !== notice.pdfHash ||
-      job.pdfUrl !== notice.pdfUrl ||
+      (job.documentRevision ?? null) !== (notice.documentRevision ?? null) ||
+      Boolean(job.pdfAnnexPending) !== Boolean(notice.pdfAnnexPending) ||
       (job.input.full && !sameAnnexes(job.input.sources, notice))
     )
       continue;
@@ -230,10 +231,11 @@ async function existingWork(root, notice, version, full) {
 }
 
 export function sameAnnexes(sources, notice) {
-  const identity = ({ pdfHash, pdfUrl, format }) => [pdfHash, pdfUrl, format];
+  const identities = (items) =>
+    items.map(({ pdfHash, format }) => JSON.stringify([pdfHash, format ?? 'pdf'])).sort();
   return (
-    JSON.stringify(sources.slice(1).map(identity)) ===
-    JSON.stringify((notice.pdfAnnexes ?? []).map(identity))
+    JSON.stringify(identities(sources.slice(1))) ===
+    JSON.stringify(identities(notice.pdfAnnexes ?? []))
   );
 }
 
@@ -292,10 +294,11 @@ async function readScannedPages(source, hash, parsed, canRun, full = false) {
   };
 }
 
-function isTarget(notice, today, includeClosed) {
+function isTarget(notice, today, includeClosed, includeSales) {
   return (
     !notice.duplicateOf &&
-    /^(?:임대|공공임대)$/u.test(notice.kind ?? '') &&
+    (/^(?:임대|공공임대)$/u.test(notice.kind ?? '') ||
+      (includeSales && /^(?:분양|공공분양)$/u.test(notice.kind ?? ''))) &&
     (/신혼|신생아|예비부부|미리내집/u.test(notice.title ?? '') ||
       /행복\s*주택/u.test(`${notice.title ?? ''} ${notice.supplyType ?? ''}`)) &&
     notice.pdfStatus !== 'cancelled' &&
@@ -363,6 +366,7 @@ export async function discoverMatching(
     limit,
     today,
     includeClosed = false,
+    includeSales = false,
     ocr = false,
     full = false,
     structured = false,
@@ -377,12 +381,15 @@ export async function discoverMatching(
     throw new Error('최신 로컬 공고 카탈로그를 확인할 수 없어요.');
   const current = catalog.notices
     .filter(
-      (notice) => (!selected || notice.slug === selected) && isTarget(notice, today, includeClosed),
+      (notice) =>
+        (!selected || notice.slug === selected) &&
+        isTarget(notice, today, includeClosed, includeSales),
     )
     .sort(
       (a, b) =>
         Number(Boolean(a.endsOn && a.endsOn < today)) -
           Number(Boolean(b.endsOn && b.endsOn < today)) ||
+        Number(Boolean(b.documentRevision)) - Number(Boolean(a.documentRevision)) ||
         (a.endsOn ?? '9999').localeCompare(b.endsOn ?? '9999') ||
         (b.announceDate ?? '').localeCompare(a.announceDate ?? '') ||
         a.slug.localeCompare(b.slug),
@@ -396,6 +403,7 @@ export async function discoverMatching(
     if (
       !slugPattern.test(slug) ||
       !['parsed', 'no_text'].includes(pdfStatus) ||
+      notice.pdfOriginalPending ||
       !pdfHashPattern.test(pdfHash) ||
       !URL.canParse(pdfUrl) ||
       new URL(pdfUrl).protocol !== 'https:'
@@ -417,7 +425,7 @@ export async function discoverMatching(
         full,
       );
       const stored = await optionalJson(path.join(reviewedSource, `${slug}-reviewed.json`));
-      if (stored?.pdfHash === pdfHash && stored.pdfUrl === pdfUrl)
+      if (!notice.documentRevision && stored?.pdfHash === pdfHash && stored.pdfUrl === pdfUrl)
         for (const [field, rows] of Object.entries(stored.fields ?? {}))
           if (Array.isArray(rows) && rows.length) work.approved.add(field);
       const covered = [...work.approved, ...work.attempted];
@@ -446,15 +454,21 @@ export async function discoverMatching(
       let { scope } = inferred;
       const reasons = { ...inferred.held };
       if (full) {
+        const sale = /분양$/u.test(notice.kind);
         const requested = [
           ...(structured
-            ? Object.keys(structuredMatchingFields).filter((field) => !covered.includes(field))
+            ? Object.keys(structuredMatchingFields).filter(
+                (field) =>
+                  !covered.includes(field) &&
+                  (sale ? field !== 'rentTerms' : field !== 'saleTerms'),
+              )
             : []),
-          ...Object.keys(scope.fields),
+          ...Object.keys(scope.fields).filter((field) => !sale || field !== 'rent'),
           ...Object.keys(reasons).filter(
             (field) =>
-              reasons[field] !== 'annex_required' ||
-              (notice.pdfAnnexes?.length && !notice.pdfAnnexPending),
+              (!sale || field !== 'rent') &&
+              (reasons[field] !== 'annex_required' ||
+                (notice.pdfAnnexes?.length && !notice.pdfAnnexPending)),
           ),
         ];
         if (notice.pdfAnnexPending && requested.includes('rent')) {

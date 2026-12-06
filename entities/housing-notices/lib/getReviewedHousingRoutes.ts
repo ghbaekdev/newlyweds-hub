@@ -103,6 +103,7 @@ export function getReviewedHousingRoutes(
     ({ hash, id }) => hash === notice.pdfHash && official.searchParams.get('panId') === id,
   );
   if (!source) return undefined;
+  if (notice.documentRevision && notice.documentRevision !== `lh:${source.id}`) return undefined;
 
   if (query.matchVersion !== source.hash) query = {};
   const confirmed = query.matchProfile === 'yes' && Boolean(profile);

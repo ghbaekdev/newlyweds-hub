@@ -143,11 +143,17 @@ test('same-ID LH correction invalidates parsed PDF data', () => {
 
 test('an older agency listing cannot overwrite a Myhome slug that moved to another official ID', () => {
   const url = (id) => 'https://apply.lh.or.kr/view?panId=' + id;
-  const previous = { slug: 'rent-1', officialUrl: url(123), title: '원공고', officialSource: 'lh' };
-  const myhome = { slug: 'rent-1', officialUrl: url(456), title: '정정 모집공고' };
+  const previous = {
+    slug: 'rent-1',
+    officialUrl: url(123),
+    title: '행복주택 모집',
+    officialSource: 'lh',
+    aliases: [{ slug: 'lh-123', officialUrl: url(123) }],
+  };
+  const myhome = { slug: 'rent-1', officialUrl: url(456), title: '[정정공고] 행복주택 모집' };
   const official = [
-    { slug: 'lh-456', officialUrl: url(456), title: '정정 모집공고', officialSource: 'lh' },
-    { slug: 'lh-123', officialUrl: url(123), title: '원공고', officialSource: 'lh' },
+    { slug: 'lh-456', officialUrl: url(456), title: myhome.title, officialSource: 'lh' },
+    { slug: 'lh-123', officialUrl: url(123), title: previous.title, officialSource: 'lh' },
   ];
   const { notices } = mergeNotices([previous], [myhome], official);
   assert.equal(notices.find(({ slug }) => slug === 'rent-1').officialUrl, url(456));
@@ -210,4 +216,25 @@ test('SH and GH official entries replace matching Myhome entries in the list', (
     assert.equal(notices.find((n) => !n.duplicateOf).pdfStatus, 'pending');
     assert.equal(notices.find((n) => n.slug === duplicate.slug).duplicateOf, previous.slug);
   }
+});
+
+test('keeps both incoming source IDs when a verified matching recruitment is folded into one item', () => {
+  const shared = {
+    title: '신혼부부 행복주택',
+    kind: '임대',
+    officialUrl: 'https://www.i-sh.co.kr/view?seq=741',
+    regions: ['서울'],
+  };
+  const myhome = { ...shared, slug: 'rent-741' };
+  const sh = { ...shared, slug: 'sh-741', officialSource: 'sh' };
+  const first = mergeNotices([], [myhome], [sh]).notices;
+  assert.equal(first.length, 1);
+  assert.deepEqual(
+    first[0].aliases.map(({ slug }) => slug),
+    ['sh-741'],
+  );
+  const second = mergeNotices(first, [], [sh]).notices;
+  assert.equal(second.length, 1);
+  assert.equal(second[0].slug, 'rent-741');
+  assert.equal(second[0].aliases[0].officialUrl, shared.officialUrl);
 });

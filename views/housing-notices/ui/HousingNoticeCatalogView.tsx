@@ -6,8 +6,6 @@ import type { MyhomeCatalogItem } from '@/entities/housing-notices/model/myhomeC
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
 
 import Button from '@/shared/ui/Button';
-import Collapsible, { CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/Collapsible';
-import Table, { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/Table';
 
 type Props = {
   backLink: ReactNode;
@@ -25,7 +23,18 @@ export default function HousingNoticeCatalogView({
   matchControl,
 }: Props) {
   const official = notice.resolvedOfficialUrl ?? notice.officialUrl;
-  const pdf = notice.pdfStatus === MyhomePdfStatus.PARSED ? notice.pdfUrl : null;
+  const documentAvailable =
+    notice.pdfStatus === MyhomePdfStatus.PARSED || notice.pdfStatus === MyhomePdfStatus.NO_TEXT;
+  const pdf = documentAvailable ? notice.pdfUrl : null;
+  const scheduleAvailable =
+    notice.pdfStatus !== MyhomePdfStatus.CANCELLED &&
+    notice.pdfStatus !== MyhomePdfStatus.CORRECTION_PENDING &&
+    (!notice.documentRevision || documentAvailable);
+  const sources = new Map(
+    (notice.aliases ?? []).flatMap(({ slug, officialUrl }) =>
+      officialUrl && officialUrl !== official ? [[officialUrl, slug] as const] : [],
+    ),
+  );
 
   return (
     <main className="hub-page">
@@ -54,7 +63,11 @@ export default function HousingNoticeCatalogView({
                 <dt className="font-semibold">공급 지역</dt>
                 <dd>{notice.regions.join(', ') || '미제공'}</dd>
                 <dt className="font-semibold">접수 기간</dt>
-                <dd>{[notice.startsOn, notice.endsOn].filter(Boolean).join(' ~ ') || '미제공'}</dd>
+                <dd>
+                  {scheduleAvailable
+                    ? [notice.startsOn, notice.endsOn].filter(Boolean).join(' ~ ') || '미제공'
+                    : myhomePdfLabels[notice.pdfStatus]}
+                </dd>
               </dl>
               <div className="mt-4 flex flex-wrap gap-2 text-sm font-semibold">
                 {official && (
@@ -78,28 +91,46 @@ export default function HousingNoticeCatalogView({
                   </Button>
                 )}
               </div>
+              {sources.size > 0 && (
+                <ul aria-label="연결된 공고" className="mt-3 space-y-1 text-sm">
+                  {[...sources].map(([url, slug]) => (
+                    <li key={url}>
+                      <a href={url} className="text-hub-accent underline">
+                        {slug.startsWith('rent-') || slug.startsWith('sale-')
+                          ? '마이홈 공고'
+                          : '연결된 기관 공고'}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </aside>
             <div className="min-w-0 lg:col-start-1 lg:row-start-1">
-              <section className="border-hub-line border-t py-6" aria-labelledby="catalog-schedule">
-                <h2 id="catalog-schedule" className="text-2xl font-bold tracking-tight">
-                  공고 일정
-                </h2>
-                <dl className="mt-3 grid grid-cols-[5.5rem_1fr] gap-x-4 gap-y-2 text-sm">
-                  <dt className="font-semibold">공고일</dt>
-                  <dd>{notice.announceDate ?? '미제공'}</dd>
-                  <dt className="font-semibold">접수 기간</dt>
-                  <dd>
-                    {notice.startsOn || notice.endsOn
-                      ? `${notice.startsOn ?? '미정'} ~ ${notice.endsOn ?? '미정'}`
-                      : '미제공'}
-                  </dd>
-                  <dt className="font-semibold">공고 구분</dt>
-                  <dd>{notice.noticeStatus || '미제공'}</dd>
-                </dl>
-                <p className="text-hub-muted mt-3 text-sm">
-                  신청 대상별 일정은 공식 공고에서 확인하세요.
-                </p>
-              </section>
+              {scheduleAvailable && (
+                <section
+                  className="border-hub-line border-t py-6"
+                  aria-labelledby="catalog-schedule"
+                >
+                  <h2 id="catalog-schedule" className="text-2xl font-bold tracking-tight">
+                    공고 일정
+                  </h2>
+                  <dl className="mt-3 grid grid-cols-[5.5rem_1fr] gap-x-4 gap-y-2 text-sm">
+                    <dt className="font-semibold">공고일</dt>
+                    <dd>{notice.announceDate ?? '미제공'}</dd>
+                    <dt className="font-semibold">접수 기간</dt>
+                    <dd>
+                      {notice.startsOn || notice.endsOn
+                        ? `${notice.startsOn ?? '미정'} ~ ${notice.endsOn ?? '미정'}`
+                        : '미제공'}
+                    </dd>
+                    <dt className="font-semibold">공고 구분</dt>
+                    <dd>{notice.noticeStatus || '미제공'}</dd>
+                  </dl>
+                  <p className="text-hub-muted mt-3 text-sm">
+                    신청 대상별 일정은 공식 공고에서 확인하세요.
+                  </p>
+                </section>
+              )}
               <div className="space-y-6 pb-6">
                 {matchControl}
                 {benefitControl}
@@ -111,52 +142,6 @@ export default function HousingNoticeCatalogView({
                 <p className="text-hub-muted mt-2 text-sm font-semibold">
                   {myhomePdfLabels[notice.pdfStatus]}
                 </p>
-                {pdf &&
-                  notice.extracted?.map((section, index) => (
-                    <Collapsible
-                      key={`${section.sourcePage}-${index}`}
-                      className="border-hub-line mt-4 rounded-lg border bg-white p-4"
-                    >
-                      <CollapsibleTrigger className="cursor-pointer font-semibold before:mr-1 before:inline-block before:content-[\'▸\'] data-[state=open]:before:rotate-90">
-                        {section.label} · 원문 {section.sourcePage}쪽
-                      </CollapsibleTrigger>
-                      <CollapsibleContent>
-                        <p className="text-hub-muted mt-2 text-sm">
-                          PDF에서 자동 추출한 표입니다. 신청 전 원문을 확인하세요.
-                        </p>
-                        <div className="mt-3 overflow-x-auto">
-                          <Table className="w-full min-w-[32rem] text-left text-sm">
-                            <TableHeader className="bg-hub-soft">
-                              <TableRow>
-                                {section.headers.map((header, column) => (
-                                  <TableHead key={column} scope="col" className="p-2">
-                                    {header}
-                                  </TableHead>
-                                ))}
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody className="divide-hub-line divide-y">
-                              {section.rows.map((row, rowNumber) => (
-                                <TableRow key={rowNumber}>
-                                  {row.map((cell, column) => (
-                                    <TableCell key={column} className="p-2 align-top">
-                                      {cell}
-                                    </TableCell>
-                                  ))}
-                                </TableRow>
-                              ))}
-                            </TableBody>
-                          </Table>
-                        </div>
-                        <a
-                          href={`${pdf}#page=${section.sourcePage}`}
-                          className="mt-3 inline-block text-sm underline"
-                        >
-                          PDF 원문 {section.sourcePage}쪽
-                        </a>
-                      </CollapsibleContent>
-                    </Collapsible>
-                  ))}
               </section>
             </div>
           </div>

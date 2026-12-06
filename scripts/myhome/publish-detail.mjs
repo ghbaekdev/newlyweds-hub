@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 const amount = (value) => (value == null ? '—' : `${value.toLocaleString('ko-KR')}원`);
 const time = (value) => value?.replace('T', ' ').replace(/:00\+09:00$/, '') ?? '';
 const period = (start, end) => [time(start), time(end)].filter(Boolean).join(' ~ ');
@@ -39,6 +41,16 @@ const sections = {
     '보증금과 월세',
     ['주택형', '조건', '보증금', '월세'],
     (row) => [row.unit, row.condition, amount(row.depositKrw), amount(row.monthlyRentKrw)],
+  ],
+  saleTerms: [
+    '분양가와 납부 일정',
+    ['주택형', '공급 대상', '분양가', '납부 일정'],
+    (row) => [row.unit, row.audience, amount(row.priceKrw), row.paymentSchedule ?? '—'],
+  ],
+  selection: [
+    '선정 기준',
+    ['대상', '항목', '조건'],
+    (row) => [row.audience, row.label, row.condition],
   ],
   qualification: [
     '신청 자격',
@@ -104,6 +116,31 @@ const sections = {
   ],
 };
 
+export function rowIdentity(field, item) {
+  if (field === 'overview') return [item.label, item.value];
+  if (field === 'supply') return [item.unit, item.audience];
+  if (field === 'rentTerms') return [item.unit, item.audience, item.condition];
+  if (field === 'saleTerms') return [item.unit, item.audience];
+  if (field === 'selection') return [item.audience, item.label, item.condition];
+  if (field === 'documents') return [item.audience, item.label, item.condition];
+  if (field === 'instructions') return [item.category, item.audience, item.label];
+  if (field === 'rent') return [item.unit, item.condition];
+  if (field === 'schedule') return [item.label];
+  if (field === 'qualification') return [item.householdType, item.category, item.condition];
+  if (field === 'incomeLimits')
+    return [
+      item.householdType,
+      item.employment,
+      item.householdSize,
+      item.eligibleChildren,
+      item.limitPercent,
+      item.qualifier,
+    ];
+  if (field === 'assetLimits') return [item.householdType, item.eligibleChildren, item.qualifier];
+  if (field === 'stages') return [item.stage, item.label, item.channel];
+  return [item.condition];
+}
+
 export function toPublishedDetail(approved) {
   const { pdfHash, pdfUrl, fields, reviews } = approved;
   const annexes = (approved.sources ?? []).slice(1).map(({ pdfUrl, pdfHash, format }) => ({
@@ -126,6 +163,11 @@ export function toPublishedDetail(approved) {
           throw new Error(`${key} 항목의 원문 주소를 확인해 주세요.`);
         if (location.page) source.hash = `page=${location.page}`;
         return {
+          ...(row.routeIds && {
+            id: createHash('sha256')
+              .update(JSON.stringify([rowIdentity(key, row), [...row.routeIds].sort()]))
+              .digest('hex'),
+          }),
           cells: format(row),
           source: { href: source.href, label: location.locator ?? `원문 ${location.page}쪽` },
           ...((row.stage === 'application' || key === 'schedule') && { application: true }),
@@ -135,6 +177,77 @@ export function toPublishedDetail(approved) {
     }),
   );
   return { pdfHash, pdfUrl, annexes, sections: published };
+}
+
+export function publicationVersion({
+  pdfHash,
+  annexes = [],
+  documentRevision = null,
+  pdfAnnexPending,
+}) {
+  return {
+    pdf: pdfHash,
+    annexes: [...new Set(annexes.map(({ pdfHash: hash }) => hash))].sort(),
+    revision: documentRevision,
+    ...(pdfAnnexPending && { annexPending: true }),
+  };
+}
+
+export function automaticRentSection(sheet, parsed) {
+  if (parsed.hasFootnotes !== false) return undefined;
+  const source = new URL(sheet.pdfUrl);
+  if (source.protocol !== 'https:' || source.username || source.password) return undefined;
+  const confirmed = new Map();
+  const conflicts = new Set();
+  for (const unit of parsed.housingUnits ?? []) {
+    if (
+      !unit.group ||
+      !unit.address ||
+      !unit.unit ||
+      !unit.sheet ||
+      !Number.isSafeInteger(unit.row)
+    )
+      continue;
+    const label = [unit.group, unit.address, unit.building, unit.unit].filter(Boolean).join(' · ');
+    for (const {
+      qualifier,
+      depositKrw,
+      monthlyRentKrw,
+      explicitWon,
+      explicitScope,
+    } of unit.rents) {
+      if (
+        !explicitWon ||
+        !explicitScope ||
+        !/^(?:신혼부부(?:[·ㆍ・/]한부모가족)?|한부모가족|예비신혼부부)\s*[·ㆍ・]?\s*기본\s*임대조건$/u.test(
+          qualifier ?? '',
+        ) ||
+        ![depositKrw, monthlyRentKrw].every((value) => Number.isSafeInteger(value) && value >= 0)
+      )
+        continue;
+      const key = JSON.stringify([label, qualifier]);
+      const cells = [label, qualifier, amount(depositKrw), amount(monthlyRentKrw)];
+      if (confirmed.has(key) && JSON.stringify(confirmed.get(key).cells) !== JSON.stringify(cells))
+        conflicts.add(key);
+      confirmed.set(key, {
+        cells,
+        source: {
+          href: source.href,
+          label: `${unit.sheet} (행 ${unit.row})`,
+          documentHash: sheet.pdfHash,
+        },
+      });
+    }
+  }
+  const rows = [...confirmed].filter(([key]) => !conflicts.has(key)).map(([, row]) => row);
+  return rows.length
+    ? {
+        title: '별첨의 기본 임대조건',
+        headers: ['공급 주택', '적용 대상·조건', '보증금', '월세'],
+        partial: true,
+        rows,
+      }
+    : undefined;
 }
 
 export function mergePublishedDetail(previous, detail, unresolvedFields) {

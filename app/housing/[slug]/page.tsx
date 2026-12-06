@@ -33,11 +33,11 @@ import {
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
 import { getMyhomeNotice } from '@/entities/housing-notices/api/getMyhomeNotice';
 import { getMyhomeNoticeDetails } from '@/entities/housing-notices/api/getMyhomeNoticeDetails';
+import { readPublishedHousingDetail } from '@/entities/housing-notices/api/readPublishedHousingDetail';
 import {
   ApplicationStatus,
   getApplicationStatus,
 } from '@/entities/housing-notices/lib/getApplicationStatus';
-import { getPublishedHousingDetail } from '@/entities/housing-notices/lib/getPublishedHousingDetail';
 import {
   getPublicHousingGuide,
   getReviewedHousingRoutes,
@@ -79,7 +79,11 @@ export async function generateMetadata({
           .filter(Boolean)
           .join(' · ');
 
-  return pageMetadata(housingNoticePath(notice.slug), notice.title, description);
+  return pageMetadata(
+    housingNoticePath(result.current?.recruitmentId ?? notice.slug),
+    notice.title,
+    description,
+  );
 }
 
 export default async function Page({ params, searchParams }: PageProps<'/housing/[slug]'>) {
@@ -89,7 +93,7 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
 
   const saveControl = (
     <Suspense>
-      <NoticeSaveControl slug={slug} />
+      <NoticeSaveControl slug={result.notice.slug} relatedSlugs={result.relatedSlugs} />
     </Suspense>
   );
   const benefitControl = (
@@ -112,10 +116,11 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
     </details>
   );
   const publicGuide = getPublicHousingGuide(result.current);
-  const publishedDetail = getPublishedHousingDetail(result.current);
   const matchControl = (
     <>
-      {publishedDetail && <PublishedHousingDetails detail={publishedDetail} />}
+      <Suspense>
+        <NoticePublication notice={result.current} />
+      </Suspense>
       {result.notice.kind === MyhomeKind.RENT && publicGuide && (
         <HousingPublicGuide guide={publicGuide} />
       )}
@@ -146,6 +151,15 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
       matchControl={matchControl}
     />
   );
+}
+
+async function NoticePublication({
+  notice,
+}: {
+  notice: Parameters<typeof readPublishedHousingDetail>[0];
+}) {
+  const detail = await readPublishedHousingDetail(notice);
+  return detail ? <PublishedHousingDetails detail={detail} /> : null;
 }
 
 async function NoticeListReturn({
@@ -275,14 +289,14 @@ async function NoticeBenefits({ result, searchParams }: NoticeBenefitsProps) {
   );
 }
 
-async function NoticeSaveControl({ slug }: { slug: string }) {
+async function NoticeSaveControl({ slug, relatedSlugs }: { slug: string; relatedSlugs: string[] }) {
   const account = await getCurrentAccount();
   const saved = account ? await getSavedHousingNotices(account.id).catch(() => null) : [];
   if (!saved) return <p role="status">관심 공고를 불러오지 못했어요.</p>;
   return (
     <SaveNoticeButton
       slug={slug}
-      saved={saved.some((notice) => notice.notice_slug === slug)}
+      saved={saved.some((notice) => relatedSlugs.includes(notice.notice_slug))}
       signedIn={Boolean(account)}
     />
   );

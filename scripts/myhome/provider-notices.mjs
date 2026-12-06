@@ -414,11 +414,13 @@ export function sameRecruitment(first, second) {
 export function mergeNotices(previous, myhome, official) {
   const catalog = new Map(previous.map((notice) => [notice.slug, notice]));
   const identities = new Map();
+  const aliasOwners = new Map();
   const index = (notice) => {
     for (const id of noticeIds(notice)) {
       if (!identities.has(id)) identities.set(id, new Set());
       identities.get(id).add(notice.slug);
     }
+    for (const alias of notice.aliases ?? []) aliasOwners.set(alias.slug, notice.slug);
   };
   for (const notice of previous) index(notice);
   const matches = (notice) =>
@@ -441,7 +443,14 @@ export function mergeNotices(previous, myhome, official) {
       : existingOfficial && sameRecruitment(item, existingOfficial)
         ? existingOfficial
         : undefined;
-    const slug = catalog.has(item.slug) ? item.slug : (equivalent?.slug ?? item.slug);
+    const alias = catalog.get(aliasOwners.get(item.slug));
+    const aliasOwner =
+      alias && (id ? noticeIds(alias).includes(id) : sameRecruitment(alias, item))
+        ? alias
+        : undefined;
+    const slug = catalog.has(item.slug)
+      ? item.slug
+      : (aliasOwner?.slug ?? equivalent?.slug ?? item.slug);
     const old = catalog.get(slug);
     const oldId = identity(old?.officialUrl);
     const sameIdentity = !id || id === oldId || id === identity(old?.detailUrl);
@@ -475,7 +484,10 @@ export function mergeNotices(previous, myhome, official) {
       /정정|취소/.test(base.title + base.noticeStatus) &&
       (old?.title !== base.title || old?.noticeStatus !== base.noticeStatus);
     const sameVersion = sameUrl && !changedCorrection;
-    const pdfStatus = /(?:취소공고|공고\s*취소)/.test(base.title + base.noticeStatus)
+    const aliases = new Map((old?.aliases ?? []).map((alias) => [alias.slug, alias]));
+    if (item.slug !== slug)
+      aliases.set(item.slug, { slug: item.slug, officialUrl: item.officialUrl ?? null });
+    const pdfStatus = /(?:취소\s*공고|공고\s*취소)/.test(base.title + base.noticeStatus)
       ? 'cancelled'
       : documentProvider(base.officialUrl)
         ? 'pending'
@@ -484,6 +496,11 @@ export function mergeNotices(previous, myhome, official) {
     catalog.set(slug, {
       ...(sameVersion ? old : {}),
       ...base,
+      ...(aliases.size && { aliases: [...aliases.values()] }),
+      ...(old?.recruitmentId && { recruitmentId: old.recruitmentId }),
+      ...(changedCorrection
+        ? { documentRevision: JSON.stringify([base.officialUrl, base.title, base.noticeStatus]) }
+        : old?.documentRevision && { documentRevision: old.documentRevision }),
       pdfStatus:
         pdfStatus === 'cancelled' || previousStatus === 'manual'
           ? pdfStatus
@@ -498,7 +515,16 @@ export function mergeNotices(previous, myhome, official) {
       !notice.officialSource &&
       matches(notice).find((other) => other.officialSource && sameRecruitment(notice, other));
     if (primary) return { ...notice, duplicateOf: primary.slug };
-    return notice.duplicateOf ? { ...notice, duplicateOf: undefined } : notice;
+    const current = notice.duplicateOf ? { ...notice, duplicateOf: undefined } : notice;
+    return current;
   });
+  const bySlug = new Map(merged.map((notice) => [notice.slug, notice]));
+  for (const notice of merged) {
+    const owner = bySlug.get(notice.duplicateOf);
+    if (!owner) continue;
+    const aliases = new Map((owner.aliases ?? []).map((alias) => [alias.slug, alias]));
+    aliases.set(notice.slug, { slug: notice.slug, officialUrl: notice.officialUrl ?? null });
+    owner.aliases = [...aliases.values()];
+  }
   return { notices: merged, touched };
 }

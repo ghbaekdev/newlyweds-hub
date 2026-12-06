@@ -20,6 +20,7 @@ import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseh
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
 import { getMyhomeNoticeDetails } from '@/entities/housing-notices/api/getMyhomeNoticeDetails';
 import { getReviewedHousingRoutes } from '@/entities/housing-notices/lib/getReviewedHousingRoutes';
+import { indexHousingRecruitments } from '@/entities/housing-notices/lib/indexHousingRecruitments';
 import {
   matchHousingRoutes,
   MatchStatus,
@@ -46,7 +47,7 @@ export const metadata = pageMetadata(
 );
 
 export default async function Page({ searchParams }: PageProps<'/housing'>) {
-  const catalog = await getMyhomeCatalog().catch(() => null);
+  const catalog = await getMyhomeCatalog(true).catch(() => null);
   const samples = getMyhomeNoticeDetails();
   const notices =
     catalog?.notices
@@ -55,6 +56,7 @@ export default async function Page({ searchParams }: PageProps<'/housing'>) {
         const summary = toMyhomeNoticeSummary(item);
         if (
           item.pdfStatus !== MyhomePdfStatus.PARSED ||
+          item.documentRevision ||
           item.pdfHash !== samplePdfHashes[item.slug]
         )
           return summary;
@@ -97,6 +99,7 @@ async function HousingAccountList({
       ])
     : [[], null];
   const savedRegions = household?.desired_regions ?? [];
+  const recruitments = indexHousingRecruitments(catalog?.notices ?? []);
   const [now, query] = await Promise.all([getRequestTime(), searchParams]);
   const desired = resolveHousingRegions(query.region, savedRegions);
   const budgetInput = await readHousingBudgetSession(account?.id);
@@ -190,7 +193,9 @@ async function HousingAccountList({
       effectiveBudget={effectiveBudget}
       profileUnavailable={Boolean(account) && household === undefined}
       signedIn={Boolean(account)}
-      savedSlugs={saved?.map((notice) => notice.notice_slug)}
+      savedSlugs={saved?.map(
+        ({ notice_slug }) => recruitments.get(notice_slug)?.slug ?? notice_slug,
+      )}
     />
   );
 }

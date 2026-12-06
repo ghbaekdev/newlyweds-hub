@@ -7,10 +7,17 @@ import { createServerSupabase } from '@/shared/lib/supabase/serverClient';
 
 import type { MyhomeCatalog } from '../model/myhomeCatalog';
 
-export async function getMyhomeCatalog(): Promise<MyhomeCatalog | null> {
+export async function getMyhomeCatalog(fresh = false): Promise<MyhomeCatalog | null> {
+  return fresh ? readCatalog() : readCachedCatalog();
+}
+
+async function readCachedCatalog() {
   'use cache';
   cacheLife('minutes');
+  return readCatalog();
+}
 
+async function readCatalog(): Promise<MyhomeCatalog | null> {
   let local: MyhomeCatalog | null = null;
   const dir = process.env.MYHOME_DATA_DIR || '.cache/myhome';
   try {
@@ -36,6 +43,5 @@ export async function getMyhomeCatalog(): Promise<MyhomeCatalog | null> {
   }
 
   const published = data?.snapshot;
-  if (local && (!published || local.fetchedAt >= published.fetchedAt)) return local;
-  return published ?? null;
+  return published ?? (local && { ...local, verificationUnavailable: true });
 }

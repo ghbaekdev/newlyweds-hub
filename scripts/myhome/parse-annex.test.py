@@ -9,6 +9,21 @@ extract = runpy.run_path(str(Path(__file__).with_name("parse-annex.py")))["extra
 
 
 class AnnexInventoryTest(unittest.TestCase):
+    def test_rows_after_an_unknown_table_boundary_cannot_inherit_automatic_scope(self):
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.append([None, None, None, None, "신혼부부"])
+        sheet.append([None, None, None, None, "기본 임대조건"])
+        sheet.append(["주택군", "주소", "동", "호", "임대보증금(원)", "월임대료(원)"])
+        sheet.append(["A", "도로 1", "1", "101", 3000000, 0])
+        sheet.append([None])
+        sheet.append(["B", "도로 2", "2", "102", 4000000, 500000])
+        with tempfile.TemporaryDirectory() as directory:
+            name = Path(directory) / "inventory.xlsx"
+            workbook.save(name)
+            units = extract(name)["housingUnits"]
+        self.assertEqual([unit["rents"][0]["explicitScope"] for unit in units], [True, False])
+
     def test_keeps_two_price_groups_and_distinguishes_unknown_from_zero(self):
         workbook = Workbook()
         sheet = workbook.active

@@ -27,7 +27,7 @@ test('SH and GH use the shared PDF and spreadsheet cache with their official att
     return hash;
   };
   const pdfHash = await store(pdf, { textPages: 1, sections });
-  const sheetHash = await store(xlsx, { schemaVersion: 3 });
+  const sheetHash = await store(xlsx, { schemaVersion: 4 });
   const sh = 'https://www.i-sh.co.kr/view.do?seq=313225';
   const shPdf =
     'https://www.i-sh.co.kr/main/com/file/innoFD.do?brdId=GS0401&seq=313225&fileTp=A&fileSeq=1';
@@ -180,14 +180,19 @@ test('publishing preserves old notices and merges successful sources when GH is 
         `<table><tr><td class="cont"><p>접수기간 : 2099.01.02 ~ 2099.01.03</p></td></tr></table>`,
       );
     if (url.hostname.endsWith('.gh.or.kr')) return new Response(null, { status: 503 });
-    assert.equal(url.pathname, '/rest/v1/myhome_catalog');
     if (options.method === 'GET') {
+      assert.equal(url.pathname, '/rest/v1/myhome_catalog');
       if (failRead) return Response.json({ message: 'Access denied' }, { status: 403 });
-      return Response.json([{ snapshot: previous }]);
+      return Response.json([
+        { snapshot: previous, write_revision: '11111111-1111-4111-8111-111111111111' },
+      ]);
     }
     assert.equal(options.method, 'POST');
-    published = JSON.parse(options.body).snapshot;
-    return new Response(null, { status: 201 });
+    assert.equal(url.pathname, '/rest/v1/rpc/replace_myhome_catalog');
+    const body = JSON.parse(options.body);
+    assert.equal(body.expected_revision, '11111111-1111-4111-8111-111111111111');
+    published = body.next_snapshot;
+    return Response.json('22222222-2222-4222-8222-222222222222');
   });
 
   await sync(directory, 0, true, []);
@@ -266,4 +271,68 @@ test('LH lists housing annexes from the same official notice without confusing t
       format: 'xlsx',
     },
   ]);
+});
+
+test('official LH correction is recorded when the corrected PDF cannot be fetched', async (t) => {
+  const original = 'https://apply.lh.or.kr/detail?panId=1';
+  const corrected = 'https://apply.lh.or.kr/detail?panId=2&panKdCd=02';
+  t.mock.method(globalThis, 'fetch', async (input) => {
+    const url = new URL(input);
+    if (url.searchParams.has('fileid')) return new Response('', { status: 404 });
+    return new Response(
+      url.searchParams.get('panId') === '1'
+        ? "<script>var currPanId = '2'; var currPanKdCd = '02';</script>"
+        : '<a href="javascript:fileDownLoad(\'300\');">정정 모집공고문.pdf</a>',
+    );
+  });
+  const result = await syncDocument({ officialUrl: original }, '/tmp');
+  assert.equal(result.pdfStatus, 'correction_pending');
+  assert.equal(result.resolvedOfficialUrl, corrected);
+  assert.equal(result.pdfHash, null);
+});
+
+test('an already verified document survives a temporary fetch failure', async () => {
+  const { recordDocumentFailure } = await import('./sync.mjs');
+  const notice = { slug: 'rent-1', pdfStatus: 'parsed', pdfHash: 'previous', endsOn: '2026-12-08' };
+  recordDocumentFailure(notice, '2026-12-06T01:00:00Z');
+  assert.equal(notice.pdfStatus, 'parsed');
+  assert.equal(notice.pdfHash, 'previous');
+  assert.equal(notice.documentFailedAt, '2026-12-06T01:00:00Z');
+});
+
+test('the original LH page cannot undo a previously verified correction link', async (t) => {
+  const original = 'https://apply.lh.or.kr/detail?panId=1';
+  const corrected = 'https://apply.lh.or.kr/detail?panId=2&panKdCd=02';
+  t.mock.method(globalThis, 'fetch', async (input) => {
+    if (String(input) === original)
+      return new Response('<a href="javascript:fileDownLoad(\'100\');">모집공고문.pdf</a>');
+    assert.equal(String(input), corrected);
+    return new Response('', { status: 503 });
+  });
+  const result = await syncDocument(
+    {
+      officialUrl: original,
+      resolvedOfficialUrl: corrected,
+      documentRevision: 'lh:2',
+    },
+    tmpdir(),
+  );
+  assert.equal(result.resolvedOfficialUrl, corrected);
+  assert.equal(result.pdfStatus, 'correction_pending');
+});
+
+test('reads the official Myhome attachment identifier and ignores off-domain files', async () => {
+  const { discoverBoardPdf } = await import('./provider-documents.mjs');
+  const result = discoverBoardPdf(
+    'https://m.myhome.go.kr/details?pblancId=10',
+    `<table><tr><th>공고문</th><td>
+      <a href="javascript:fnDownFile('file123', '1')">세부사항 안내문.pdf</a>
+      <a href="https://example.com/모집공고문.pdf">외부 모집공고.pdf</a>
+    </td></tr></table>`,
+    'myhome',
+  );
+  assert.equal(
+    result.pdfUrl,
+    'https://m.myhome.go.kr/hws/com/fms/cvplFileDownload.do?atchFileId=file123&fileSn=1',
+  );
 });

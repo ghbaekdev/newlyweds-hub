@@ -15,6 +15,7 @@ import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseh
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
 import { getMyhomeNoticeDetails } from '@/entities/housing-notices/api/getMyhomeNoticeDetails';
 import { getApplicationStatus } from '@/entities/housing-notices/lib/getApplicationStatus';
+import { indexHousingRecruitments } from '@/entities/housing-notices/lib/indexHousingRecruitments';
 import { myhomePdfLabels, MyhomePdfStatus } from '@/entities/housing-notices/model/myhomeCatalog';
 import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
 
@@ -27,15 +28,20 @@ export default async function AccountPage() {
     getAccountProfile(account.id),
     getHouseholdProfile(account.id),
     getSavedHousingNotices(account.id),
-    getMyhomeCatalog(),
+    getMyhomeCatalog(true),
     getHouseholdConditionDraft<ConditionDraft>(account.id),
   ]);
 
   const snapshot = catalog.status === 'fulfilled' ? catalog.value : undefined;
   const savedNotices = saved.status === 'fulfilled' ? saved.value : undefined;
   const now = savedNotices?.length ? await requestTime() : 0;
-  const savedRows = savedNotices?.map((notice) => {
-    const current = snapshot?.notices.find((item) => item.slug === notice.notice_slug);
+  const recruitments = indexHousingRecruitments(snapshot?.notices ?? []);
+  const seen = new Set<string>();
+  const savedRows = savedNotices?.flatMap((notice) => {
+    const current = recruitments.get(notice.notice_slug);
+    const slug = current?.slug ?? notice.notice_slug;
+    if (seen.has(slug)) return [];
+    seen.add(slug);
     const sample =
       snapshot === null
         ? getMyhomeNoticeDetails().find((item) => item.slug === notice.notice_slug)
@@ -58,13 +64,16 @@ export default async function AccountPage() {
                 now,
               )
             : '현재 상태 확인 불가';
-    return {
-      ...notice,
-      title: current?.title ?? sample?.title ?? notice.title,
-      location: current?.regions.join(', ') || notice.location,
-      status,
-      hasDetail: Boolean(current || sample),
-    };
+    return [
+      {
+        ...notice,
+        notice_slug: slug,
+        title: current?.title ?? sample?.title ?? notice.title,
+        location: current?.regions.join(', ') || notice.location,
+        status,
+        hasDetail: Boolean(current || sample),
+      },
+    ];
   });
 
   return (

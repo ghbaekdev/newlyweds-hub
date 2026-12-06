@@ -4,6 +4,7 @@ const documentOrigins = {
   lh: ['https://apply.lh.or.kr'],
   sh: ['https://www.i-sh.co.kr', 'https://i-sh.co.kr'],
   gh: ['https://www.gh.or.kr', 'https://gh.or.kr', 'https://apply.gh.or.kr'],
+  myhome: ['https://www.myhome.go.kr', 'https://myhome.go.kr', 'https://m.myhome.go.kr'],
 };
 
 export function documentProvider(value) {
@@ -83,8 +84,13 @@ function linkedFiles($, page, provider) {
     .flatMap((link) => {
       const anchor = $(link);
       const href = anchor.attr('href');
-      if (!URL.canParse(href, page)) return [];
-      const url = new URL(href, page);
+      const myhomeFile =
+        provider === 'myhome' &&
+        href.match(/^javascript:fnDownFile\(['"](\w+)['"],\s*['"](\d+)['"]\)\s*;?$/u);
+      if (!myhomeFile && !URL.canParse(href, page)) return [];
+      const url = new URL(myhomeFile ? '/hws/com/fms/cvplFileDownload.do' : href, page);
+      if (myhomeFile)
+        url.search = new URLSearchParams({ atchFileId: myhomeFile[1], fileSn: myhomeFile[2] });
       if (!allowedAddress(url, provider, true)) return [];
       const ghBoard =
         url.pathname === page.pathname &&
@@ -97,6 +103,7 @@ function linkedFiles($, page, provider) {
         url.searchParams.get('pbancNo') === page.searchParams.get('pbancNo') &&
         Boolean(page.searchParams.get('pbancNo'));
       if (
+        !myhomeFile &&
         !/\.(?:pdf|xlsx)$/i.test(url.pathname) &&
         !(provider === 'gh' && (ghBoard || ghApplication))
       )
@@ -105,7 +112,15 @@ function linkedFiles($, page, provider) {
         .replace(/\s+/g, ' ')
         .replace(/\s*\(\s*[\d,]+(?:\.\d+)?\s*(?:byte|[kmg]b)\s*\)\s*$/i, '')
         .trim();
-      return [{ title, url }];
+      return [
+        {
+          title,
+          url,
+          officialBody: Boolean(
+            myhomeFile && /공고문/u.test(anchor.closest('tr').find('th').first().text()),
+          ),
+        },
+      ];
     });
 }
 
@@ -117,24 +132,45 @@ export function discoverBoardPdf(value, html, provider) {
     ...linkedFiles($, page, provider),
   ];
   const files = [...new Map(rawFiles.map((file) => [file.url.href, file])).values()].flatMap(
-    ({ title, url }) => {
+    ({ title, url, officialBody }) => {
       const format = (title.match(/\.(pdf|xlsx)$/i) ??
         url.pathname.match(/\.(pdf|xlsx)$/i))?.[1]?.toLowerCase();
-      return format ? [{ title, pdfUrl: url.href, format }] : [];
+      return format ? [{ title, pdfUrl: url.href, format, officialBody }] : [];
     },
   );
   const housingList = /주택[\s_]*(?:내역|목록|리스트|현황)|임대[\s_]*조건/u;
-  const annexes = files
-    .filter(({ title }) => housingList.test(title))
-    .map(({ title, pdfUrl, format }) => ({ title, pdfUrl, ...(format === 'xlsx' && { format }) }));
   const main = files.filter(
-    ({ title, format }) =>
+    ({ title, format, officialBody }) =>
       format === 'pdf' &&
-      /모집[\s_]*공고|공고문/.test(title) &&
+      (officialBody || /모집[\s_]*공고|공고문/.test(title)) &&
       !housingList.test(title) &&
       !/요약|서식|작성[\s_]*예시|신청[\s_]*안내/.test(title),
   );
   const corrected = main.filter(({ title }) => /정정|수정/.test(title));
   const candidates = corrected.length ? corrected : main;
-  return { pdfUrl: candidates.length === 1 ? candidates[0].pdfUrl : null, annexes };
+  const originals = main.filter((file) => !corrected.includes(file));
+  const annexes = files.flatMap((file) => {
+    const { title, pdfUrl, format } = file;
+    if (corrected.length === 1 && originals.includes(file))
+      return [{ title: '정정 전 공식 공고문', pdfUrl }];
+    if (
+      candidates.includes(file) ||
+      (!/별첨|붙임|서식|양식/u.test(title) && !housingList.test(title))
+    )
+      return [];
+    return [{ title, pdfUrl, ...(format === 'xlsx' && { format }) }];
+  });
+  return {
+    pdfUrl: candidates.length === 1 ? candidates[0].pdfUrl : null,
+    annexes,
+    ...(corrected.length
+      ? {
+          revisionLabel: corrected
+            .map(({ title }) => title.normalize('NFKC'))
+            .sort()
+            .join('|'),
+          missingOriginal: originals.length === 0,
+        }
+      : {}),
+  };
 }

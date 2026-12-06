@@ -6,7 +6,11 @@ type PublishedSection = {
   title: string;
   partial?: boolean;
   headers: string[];
-  rows: { cells: string[]; source: { href: string; label: string }; application?: boolean }[];
+  rows: {
+    cells: string[];
+    source: { href: string; label: string; documentHash?: string };
+    application?: boolean;
+  }[];
 };
 
 export type PublishedHousingDetail = {

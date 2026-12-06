@@ -52,10 +52,10 @@ MYHOME_PYTHON=.cache/myhome-venv/bin/python node --env-file=.env.local scripts/m
 - 기본 실행은 SH·GH·LH의 신규·재확인 대상 PDF를 합쳐 최대 10건 처리한다. `MYHOME_PARSE_LIMIT=0`은 PDF 처리 없이 목록과 게시판 접수 일정을 갱신한다. `--notice=rent-21590`처럼 ID를 지정하면 해당 공고의 PDF를 즉시 재확인한다.
 - 세 기관의 공식 공고에서 본문 PDF와 공급주택목록·임대조건 PDF/XLSX 별첨을 찾아 같은 파서로 처리한다. 마이홈 공고도 이들 기관의 공식 원문을 가리키면 포함한다. PDF를 확보하지 못하거나 텍스트가 없어도 목록과 공식 공고 링크는 표시한다.
 - 같은 SHA-256의 원본 PDF와 추출 결과는 한 번만 저장하고 이후 재사용한다. 정정공고 링크를 따라가고 실패한 원문 확인은 재시도 대상에 남긴다.
-- 운영 DB에 `20261122000100_myhome_catalog.sql`을 적용한다. `--publish`는 이전에 게시된 목록과 로컬 목록을 이어받아 화면 표시용 목록 및 추출 표 일부를 Supabase에 게시한다.
+- 운영 DB에 `20261122000100_myhome_catalog.sql`과 `20261206000000_housing_detail_publication.sql`을 적용한다. `--publish`는 기존 카탈로그와 로컬 목록을 이어받아 화면용 목록을 Supabase에 게시한다. 검증 대상 추출물은 운영 저장 경로에서 관리한다.
 - SH·GH·LH 신규 상세 주소의 관심 공고 저장을 위해 운영 DB에 `20261129000000_saved_housing_notice_sources.sql`을 적용한다.
 - GitHub 저장소의 **Settings → Secrets and variables → Actions**에 `DATA_GO_KR_SERVICE_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`를 저장소 시크릿으로 등록한다. Supabase 설정은 Vercel 운영 배포가 조회하는 프로젝트와 일치해야 한다.
-- 기본 브랜치의 **Sync Myhome notices** 작업은 매일 오전 7시 23분(한국 시간)에 예약된다. 첫 게시나 수동 갱신은 **Actions → Sync Myhome notices → Run workflow**에서 실행한다. 운영 게시 작업은 이 워크플로에서만 실행한다.
+- 기본 브랜치의 **Sync Myhome notices** 작업은 매일 오전 7시 23분(한국 시간)에 예약된다. 첫 목록 게시와 전체 갱신은 **Actions → Sync Myhome notices → Run workflow**에서 실행한다. 당일 특정 공고의 정정을 재확인할 때는 운영 환경에서 `node --env-file=.env.local scripts/myhome/sync.mjs --publish --notice=공고ID`를 사용한다.
 - GitHub 러너에서 PDF 원본과 전체 텍스트는 실행 중에만 보관한다. 별도 작업자에서 파일을 보관하려면 영속 디스크를 `MYHOME_DATA_DIR`로 지정한다.
 - 강제 종료로 `sync.lock`이 남으면 실행 중인 동기화 작업이 없는 것을 확인한 다음 해당 빈 디렉터리를 제거한다.
 
@@ -150,10 +150,20 @@ Sol은 재검토로 표시된 필드만 처리한다. 그 결과의 검토 파�
 
 ## 원문 검토 결과를 공고 상세에 연결
 
-구조화 배치는 단지 개요, 공급 물량, 대상별 임대조건·계약금·잔금, 자격·소득·자산, 단계별 일정, 신청 서류·방법을 같은 후보 파일에 만든다. 검토에서 일부 행만 승인할 때는 승인 필드에 교정한 `rows`와 `partial: true`를 지정한다.
+구조화 배치는 단지 개요, 공급 물량, 대상별 임대조건·계약금·잔금, 자격·소득·자산·선정 기준, 단계별 일정, 신청 서류·방법을 후보로 만든다. 신혼 관련 분양 자료의 분양가와 납부 일정을 검토할 때는 `--structured --include-sales`를 사용한다. 일부 행만 승인할 때는 승인한 `rows`와 `partial: true`를 지정한다. 정정본은 원공고와 정정문을 대조한 뒤 검토 JSON에 `"correctionReviewed": true`를 적는다. 확보하지 못한 별첨의 영향을 받지 않는 항목은 검토 결정에 `"independentOfMissingAnnex": true`를 지정해 먼저 승인할 수 있다. 공급 물량과 비용은 별첨이 확보될 때까지 대기한다.
 
 ```bash
-node scripts/myhome/extract-matching.mjs publish-detail "$job"
+node --env-file=.env.local scripts/myhome/extract-matching.mjs review "$job" luna review.json --publish
+node --env-file=.env.local scripts/myhome/extract-matching.mjs publish-detail "$job" --publish
+node --env-file=.env.local scripts/myhome/extract-matching.mjs publication-status --publish
 ```
 
-이 명령은 검토 기록과 현재 PDF·별첨 버전을 재확인한 뒤 화면용 데이터를 `entities/housing-notices/data/published-details.json`에 기록한다. 새 공고마다 화면 코드를 추가할 필요가 없다. 같은 버전의 별도 검토 작업에서 승인한 항목은 유지되며, 이번 검토에서 거절 또는 보류된 항목의 이전 공개 행은 제거한다. 카탈로그의 PDF나 별첨 버전이 다르면 화면에 게시본을 연결하지 않는다. 운영 반영에는 갱신한 데이터가 포함된 서비스 배포와 해당 문서 버전의 카탈로그가 필요하다.
+위 명령은 현재 카탈로그 버전과 승인 내역을 확인한 뒤 승인된 값과 근거를 Supabase에 기록한다. 앱은 다음 상세 요청부터 승인된 항목을 읽는다. `batch`에 `--publish`를 붙이면 후보와 보류·실패를 운영 저장소에도 기록한다. 비용은 원 단위와 신혼 공급 범위가 명시된 동일 XLSX 행을 기계적으로 검증할 수 있을 때 부분 공개할 수 있다.
+
+첫 배포에서 마이그레이션을 적용하고 목록을 동기화한 뒤 기존 승인 자료를 이관한다.
+
+```bash
+node --env-file=.env.local scripts/myhome/extract-matching.mjs seed-published-details --publish
+```
+
+이관은 카탈로그의 공식 PDF와 별첨 버전이 일치하는 게시본을 대상으로 한다. 일치하지 않는 건은 `stale`, 이미 게시한 건은 `existing`으로 기록된다.

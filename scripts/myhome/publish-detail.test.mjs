@@ -44,3 +44,83 @@ test('promotion replaces the current fields, discards rejected fields, and isola
     overview: 4,
   });
 });
+
+test('publication identity survives renamed and reordered annexes but changes on an official revision', async () => {
+  const { publicationVersion } = await import('./publish-detail.mjs');
+  const base = {
+    pdfHash: 'a'.repeat(64),
+    annexes: [
+      { pdfHash: 'c'.repeat(64), pdfUrl: 'https://example.org/c.xlsx' },
+      { pdfHash: 'b'.repeat(64), pdfUrl: 'https://example.org/b.pdf' },
+    ],
+  };
+  assert.deepEqual(publicationVersion(base), {
+    pdf: 'a'.repeat(64),
+    revision: null,
+    annexes: ['b'.repeat(64), 'c'.repeat(64)],
+  });
+  assert.deepEqual(
+    publicationVersion({
+      ...base,
+      annexes: [...base.annexes]
+        .reverse()
+        .map((item) => ({ ...item, pdfUrl: 'https://example.org/new' })),
+    }),
+    publicationVersion(base),
+  );
+  assert.equal(
+    publicationVersion({ ...base, documentRevision: 'correction-2' }).revision,
+    'correction-2',
+  );
+});
+
+test('publishes only explicitly scoped, won-denominated XLSX pairs without conflicting rows', async () => {
+  const { automaticRentSection } = await import('./publish-detail.mjs');
+  const sheet = { pdfUrl: 'https://example.org/notice.xlsx', pdfHash: 'd'.repeat(64) };
+  const rent = {
+    depositKrw: 13000000,
+    monthlyRentKrw: 0,
+    qualifier: '신혼부부 · 기본 임대조건',
+    explicitWon: true,
+    explicitScope: true,
+  };
+  const row = {
+    sheet: '공급 목록',
+    row: 12,
+    group: 'A-1',
+    address: '월암동',
+    unit: '55A',
+    rents: [rent],
+  };
+  const approved = automaticRentSection(sheet, { housingUnits: [row], hasFootnotes: false });
+  assert.deepEqual(approved.rows[0].cells, [
+    'A-1 · 월암동 · 55A',
+    rent.qualifier,
+    '13,000,000원',
+    '0원',
+  ]);
+  assert.equal(approved.rows[0].source.label, '공급 목록 (행 12)');
+  assert.equal(automaticRentSection(sheet, { housingUnits: [row], hasFootnotes: true }), undefined);
+  assert.equal(
+    automaticRentSection(sheet, {
+      housingUnits: [row, { ...row, row: 13, rents: [{ ...rent, depositKrw: 14000000 }] }],
+      hasFootnotes: false,
+    }),
+    undefined,
+  );
+  assert.equal(
+    automaticRentSection(sheet, {
+      housingUnits: [
+        {
+          ...row,
+          rents: [
+            { ...rent, explicitWon: false },
+            { ...rent, explicitScope: false },
+          ],
+        },
+      ],
+      hasFootnotes: false,
+    }),
+    undefined,
+  );
+});

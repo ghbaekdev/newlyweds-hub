@@ -6,7 +6,13 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { discoverMatching, sameAnnexes } from './discover-matching.mjs';
-import { mergePublishedDetail, toPublishedDetail } from './publish-detail.mjs';
+import {
+  createPublicationClient,
+  publicationStatus,
+  publishDetail,
+  recordDetailWork,
+} from './publication-store.mjs';
+import { mergePublishedDetail, rowIdentity, toPublishedDetail } from './publish-detail.mjs';
 import { isStructuredField, structuredMatchingFields } from './structured-matching.mjs';
 
 const version = 1;
@@ -237,6 +243,12 @@ function citedDay(evidence, iso) {
 }
 
 function validateStructuredRow(field, item, page) {
+  if (field === 'saleTerms') {
+    ensure(
+      item.priceKrw > 0 && sourceListsAmount(item.evidence, item.priceKrw),
+      '분양가와 단위를 해당 주택형의 원문 근거에서 확인해 주세요.',
+    );
+  }
   if (field === 'supply') {
     ensure(
       item.quantity > 0 && sourceListsAmount(item.evidence, item.quantity),
@@ -324,29 +336,6 @@ function validateStructuredRow(field, item, page) {
       );
     }
   }
-}
-
-function rowIdentity(field, item) {
-  if (field === 'overview') return [item.label, item.value];
-  if (field === 'supply') return [item.unit, item.audience];
-  if (field === 'rentTerms') return [item.unit, item.audience, item.condition];
-  if (field === 'documents') return [item.audience, item.label, item.condition];
-  if (field === 'instructions') return [item.category, item.audience, item.label];
-  if (field === 'rent') return [item.unit, item.condition];
-  if (field === 'schedule') return [item.label];
-  if (field === 'qualification') return [item.householdType, item.category, item.condition];
-  if (field === 'incomeLimits')
-    return [
-      item.householdType,
-      item.employment,
-      item.householdSize,
-      item.eligibleChildren,
-      item.limitPercent,
-      item.qualifier,
-    ];
-  if (field === 'assetLimits') return [item.householdType, item.eligibleChildren, item.qualifier];
-  if (field === 'stages') return [item.stage, item.label, item.channel];
-  return [item.condition];
 }
 
 export function validateResult(input, output, { allowEmpty = false } = {}) {
@@ -461,7 +450,9 @@ export function assertCurrentVersion(job, notice) {
   ensure(
     notice.slug === job.slug &&
       notice.pdfHash === job.pdfHash &&
-      notice.pdfUrl === job.pdfUrl &&
+      (notice.documentRevision ?? null) === (job.documentRevision ?? null) &&
+      Boolean(notice.pdfAnnexPending) === Boolean(job.pdfAnnexPending) &&
+      !notice.pdfOriginalPending &&
       !notice.duplicateOf &&
       ['parsed', 'no_text'].includes(notice.pdfStatus),
     '정정 또는 원문 변경으로 작업이 보류됐어요. 새 버전으로 준비해 주세요.',
@@ -503,6 +494,8 @@ export async function prepare(directory, slug, scope, expectedHash, indexedPages
       input.routeNotes,
       ...(input.imagePages ? [input.imagePages] : []),
       ...(input.full ? [input.fullVersion, input.sources] : []),
+      ...(notice.documentRevision ? [notice.documentRevision] : []),
+      ...(notice.pdfAnnexPending ? ['annexPending'] : []),
     ]),
   ).slice(0, 16);
   const jobDir = path.join(directory, 'matching', slug, notice.pdfHash, `v${version}-${key}`);
@@ -512,6 +505,8 @@ export async function prepare(directory, slug, scope, expectedHash, indexedPages
     title: notice.title,
     pdfHash: notice.pdfHash,
     pdfUrl: notice.pdfUrl,
+    ...(notice.documentRevision && { documentRevision: notice.documentRevision }),
+    ...(notice.pdfAnnexPending && { pdfAnnexPending: true }),
     version,
     pageCount: parsed.pageCount,
     input,
@@ -548,6 +543,8 @@ function promptFor(job, input) {
 - assetLimits는 가구유형·자녀 가산별 총자산과 자동차가액 한도를 원 단위로 기록한다. 원문에 없는 한도는 null로 둔다.
 - overview는 단지명·주소·입주 예정처럼 값 한 가지를 한 행에 넣는다. supply는 주택형과 공급대상을 함께 적고, 동일 주택을 우선·일반으로 나눈 경우 모집합계와 부분합계를 중복 저장하지 않는다. 면적은 단위까지 원문대로 적는다.
 - rentTerms는 주택형과 공급대상 및 기본/전환 구분마다 별도 행으로 기록한다. 금액은 같은 행 또는 명시적으로 연결된 표에서 가져온다. 계약금·잔금은 원문에 직접 있는 경우만 적는다. 근거에 원 단위 숫자 또는 천원·만원 단위가 드러나야 한다. 전환한도와 전환 후 최종 보증금을 구분한다.
+- saleTerms는 단지와 주택형, 공급대상에 적용되는 분양가를 원 단위로 기록하고, 확인된 계약금·중도금·잔금 납부 일정을 적는다. 층이나 옵션별로 분양가가 다르면 unit에 그 구분을 포함한다.
+- selection은 신청 자격과 구분해 선정 대상별 우선순위와 배점을 적는다. 동점 기준과 예외가 있으면 같은 적용 범위에서 확인한다.
 - documents는 제출 대상·서류명·제출 조건을 한 건씩 기록한다. instructions는 신청 방법·접수처, 중복신청 등 제한, 거주·입주 조건을 분류한다. 의무·예외·선택 여부를 원문대로 유지한다.
 - stages는 공고, 신청, 서류심사 대상 발표, 서류 제출, 검증·소명, 결과 발표, 계약, 입주를 별도 단계로 나눈다. 신청·제출·계약 채널에 따라 일정이 다르면 별도 행을 만든다. 같은 단계와 채널에 날짜 요약과 시각이 포함된 상세표가 모두 있으면 상세표의 행 하나만 남긴다. 날짜는 YYYY-MM-DD, 시각까지 명시되면 YYYY-MM-DDTHH:mm:00+09:00으로 쓴다. 날짜와 시각 근거를 dateEvidence, timeEvidence에 각각 쓰며 떨어진 구절은 원문 순서대로 ' … '로 이어 쓴다. evidence는 해당 쪽에서 짧게 연속으로 나타나는 날짜 또는 원문이다. 값이 없는 칸은 null, 계약 후 N일이나 개별 안내는 relativeRule에 적는다.`
       : ''
@@ -1019,9 +1016,10 @@ export function validateReview(job, candidate, review, stage) {
       names.every((field) => Object.hasOwn(review.fields, field)),
     '검토자와 각 추출 항목의 검토 결과가 필요해요.',
   );
-  for (const [field, { status, reason, pages, imagePages, rows, partial }] of Object.entries(
-    review.fields,
-  )) {
+  for (const [
+    field,
+    { status, reason, pages, imagePages, rows, partial, independentOfMissingAnnex },
+  ] of Object.entries(review.fields)) {
     ensure(
       ['accepted', 'rejected', 'retry'].includes(status) &&
         typeof reason === 'string' &&
@@ -1047,6 +1045,16 @@ export function validateReview(job, candidate, review, stage) {
         '원문으로 교정한 행은 승인 시에만 추가할 수 있어요.',
       );
     if (status === 'accepted') {
+      ensure(
+        !job.documentRevision || review.correctionReviewed === true,
+        '공식 원공고와 정정문을 대조한 후 correctionReviewed에 true를 지정해 주세요.',
+      );
+      ensure(
+        !job.pdfAnnexPending ||
+          (independentOfMissingAnnex === true &&
+            !['supply', 'rent', 'rentTerms', 'saleTerms'].includes(field)),
+        '별첨 확보 후 검토하거나 별첨이 적용되지 않는 항목에 independentOfMissingAnnex를 지정해 주세요.',
+      );
       ensure(
         rows !== undefined ||
           (!candidate.rejected?.[field] &&
@@ -1091,6 +1099,7 @@ async function reviewCandidate(directory, jobDir, stage, file) {
     candidateHash: digest(bytes),
     reviewedAt: new Date().toISOString(),
   });
+  return { job, candidate };
 }
 
 async function approve(directory, jobDir) {
@@ -1118,6 +1127,7 @@ async function approve(directory, jobDir) {
           candidateHash: review.candidateHash,
           correctedByReviewer: decision.rows !== undefined,
           ...(decision.partial && { partial: true }),
+          ...(decision.independentOfMissingAnnex && { independentOfMissingAnnex: true }),
         };
       }
     }
@@ -1127,6 +1137,8 @@ async function approve(directory, jobDir) {
       slug: job.slug,
       pdfHash: job.pdfHash,
       pdfUrl: job.pdfUrl,
+      ...(job.documentRevision && { documentRevision: job.documentRevision }),
+      ...(job.pdfAnnexPending && { pdfAnnexPending: true }),
       version: job.version,
       ...(job.input.sources
         ? { sources: job.input.sources, sourceLocations: sourceLocations(job.input) }
@@ -1142,10 +1154,35 @@ async function approve(directory, jobDir) {
 }
 
 async function start() {
-  const [command, first, second, third] = process.argv.slice(2);
+  const [command, first, second, third] = process.argv
+    .slice(2)
+    .filter((arg) => arg !== '--publish');
+  const registry = fileURLToPath(
+    new URL('../../entities/housing-notices/data/published-details.json', import.meta.url),
+  );
   const directory = path.resolve(process.env.MYHOME_DATA_DIR || '.cache/myhome');
+  const client = process.argv.includes('--publish') ? createPublicationClient() : undefined;
+  if (command === 'publication-status') {
+    ensure(client, '사용법: publication-status --publish');
+    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date());
+    console.log(JSON.stringify(await publicationStatus(client, today)));
+    return;
+  }
+  if (command === 'seed-published-details') {
+    ensure(client, '사용법: seed-published-details --publish');
+    const results = [];
+    for (const [slug, detail] of Object.entries(await json(registry))) {
+      const status = await publishDetail(client, slug, detail, {
+        initialImport: true,
+        review: { origin: 'previously-reviewed-registry' },
+      });
+      results.push({ slug, status });
+    }
+    console.log(JSON.stringify(results));
+    return;
+  }
   if (command === 'discover' || command === 'batch') {
-    const options = process.argv.slice(3);
+    const options = process.argv.slice(3).filter((arg) => arg !== '--publish');
     const structured = options.includes('--structured');
     const includeLegacy = options.includes('--with-legacy');
     const limitOption = options.find((option) => option.startsWith('--limit='));
@@ -1154,15 +1191,21 @@ async function start() {
     ensure(
       options.every(
         (option) =>
-          ['--include-closed', '--ocr', '--full', '--structured', '--with-legacy'].includes(
-            option,
-          ) || /^--limit=\d+$|^--notice=[\da-z-]+$/.test(option),
+          [
+            '--include-closed',
+            '--include-sales',
+            '--ocr',
+            '--full',
+            '--structured',
+            '--with-legacy',
+          ].includes(option) || /^--limit=\d+$|^--notice=[\da-z-]+$/.test(option),
       ) &&
         (!includeLegacy || structured) &&
+        (!options.includes('--include-sales') || structured) &&
         Number.isSafeInteger(limit) &&
         limit >= 1 &&
         limit <= 20,
-      '사용법: discover|batch [--limit=1~20] [--notice=공고ID] [--include-closed] [--ocr] [--full] [--structured [--with-legacy]]',
+      '사용법: discover|batch [--limit=1~20] [--notice=공고ID] [--include-closed] [--ocr] [--full] [--structured [--with-legacy] [--include-sales]]',
     );
     const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date());
     const discover = () =>
@@ -1170,6 +1213,7 @@ async function start() {
         limit,
         today,
         includeClosed: options.includes('--include-closed'),
+        includeSales: options.includes('--include-sales'),
         ocr: options.includes('--ocr'),
         full: command === 'batch' || options.includes('--full') || structured,
         structured,
@@ -1178,17 +1222,31 @@ async function start() {
         version,
         prepare,
       });
+    const discoverAndRecord = async () => {
+      const output = await discover();
+      if (client)
+        for (const hold of output.held)
+          await recordDetailWork(
+            client,
+            `${hold.slug}/${hold.pdfHash ?? 'pending'}/${hold.reason}`,
+            hold.slug,
+            'held',
+            hold,
+          );
+      return output;
+    };
     if (command === 'discover') {
-      console.log(JSON.stringify(await discover(), null, 2));
+      console.log(JSON.stringify(await discoverAndRecord(), null, 2));
       return;
     }
     await withLock(path.join(directory, 'matching-batch.lock'), async () => {
-      const output = await discover();
+      const output = await discoverAndRecord();
       const results = [];
       for (const job of output.jobs) {
         try {
           const candidate = await run(directory, job.jobDir, 'luna');
-          const { output: rows, rejected, annexInventory } = await json(candidate);
+          const result = await json(candidate);
+          const { output: rows, rejected, annexInventory } = result;
           results.push({
             slug: job.slug,
             candidate,
@@ -1200,7 +1258,23 @@ async function start() {
               ]),
             ],
           });
+          if (client)
+            await recordDetailWork(
+              client,
+              path.relative(directory, job.jobDir),
+              job.slug,
+              'candidate',
+              result,
+            );
         } catch (error) {
+          if (client)
+            await recordDetailWork(
+              client,
+              path.relative(directory, job.jobDir),
+              job.slug,
+              'failed',
+              { reason: error.message },
+            );
           results.push({ slug: job.slug, error: error.message });
         }
       }
@@ -1229,15 +1303,45 @@ async function start() {
     console.log(target);
   } else if (command === 'review') {
     ensure(second && third, '사용법: extract-matching.mjs review 작업디렉터리 luna|sol 검토.json');
-    await reviewCandidate(directory, first, second, third);
+    const { job, candidate } = await reviewCandidate(directory, first, second, third);
+    if (client)
+      await recordDetailWork(client, path.relative(directory, first), job.slug, 'review', {
+        job,
+        candidate,
+        review: await json(path.join(first, `${second}-review.json`)),
+      });
   } else if (command === 'approve') {
     console.log(await approve(directory, first));
   } else if (command === 'publish-detail') {
     const approved = await json(await approve(directory, first));
     const detail = toPublishedDetail(approved);
-    const registry = fileURLToPath(
-      new URL('../../entities/housing-notices/data/published-details.json', import.meta.url),
-    );
+    if (client) {
+      const status = await publishDetail(client, approved.slug, detail, {
+        documentRevision: approved.documentRevision,
+        pdfAnnexPending: approved.pdfAnnexPending,
+        review: {
+          workId: path.relative(directory, first),
+          version: approved.version,
+          reviews: approved.reviews,
+          unresolvedFields: approved.unresolvedFields,
+          fields: approved.fields,
+        },
+      });
+      ensure(status !== 'held', '공식 별첨의 영향을 받는 항목은 게시할 수 없어요.');
+      ensure(
+        status === 'published',
+        '게시 카탈로그가 변경됐어요. 최신 공고를 수집하고 다시 검토해 주세요.',
+      );
+      console.log(
+        JSON.stringify({
+          slug: approved.slug,
+          status,
+          published: Object.keys(detail.sections),
+          held: approved.unresolvedFields,
+        }),
+      );
+      return;
+    }
     await withLock(`${registry}.lock`, async () => {
       assertCurrentVersion(approved, await currentNotice(directory, approved.slug));
       const records = await json(registry);
@@ -1251,7 +1355,7 @@ async function start() {
     console.log(registry);
   } else {
     throw new Error(
-      '지원하는 명령은 discover, batch, prepare, run, recheck, review, approve, approved, publish-detail이에요.',
+      '지원하는 명령은 discover, batch, prepare, run, recheck, review, approve, approved, publish-detail, seed-published-details, publication-status예요.',
     );
   }
 }

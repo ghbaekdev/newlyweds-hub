@@ -43,6 +43,9 @@ export type HousingCostOption = {
 export type MyhomeCatalogItem = {
   slug: string;
   duplicateOf?: string;
+  recruitmentId?: string;
+  aliases?: { slug: string; officialUrl: string | null }[];
+  documentRevision?: string;
   kind: MyhomeKind;
   title: string;
   supplier: string;
@@ -59,6 +62,7 @@ export type MyhomeCatalogItem = {
   pdfHash?: string | null;
   pdfAnnexes?: { pdfUrl: string; pdfHash: string; format?: string }[];
   pdfAnnexPending?: boolean;
+  pdfOriginalPending?: boolean;
   housingCostOptions?: HousingCostOption[];
   extracted?: { label: string; headers: string[]; rows: string[][]; sourcePage: number }[] | null;
 };

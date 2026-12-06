@@ -4,7 +4,7 @@ const optionalText = { type: ['string', 'null'] };
 const optionalInteger = { type: ['integer', 'null'] };
 const choice = (...values) => ({ type: 'string', enum: values });
 const context = { routeIds: { type: 'array', items: text }, page: integer, evidence: text };
-export const structuredInputVersion = 3;
+export const structuredInputVersion = 4;
 
 export function isStructuredField(field) {
   return Object.hasOwn(structuredMatchingFields, field);
@@ -96,6 +96,13 @@ function publicDetailFields() {
       balanceKrw: optionalInteger,
       ...context,
     },
+    saleTerms: {
+      ...unit,
+      priceKrw: integer,
+      paymentSchedule: optionalText,
+      ...context,
+    },
+    selection: { audience: text, label: text, condition: text, ...context },
     documents: { audience: text, label: text, condition: optionalText, ...context },
     instructions: {
       category: choice('application', 'restriction', 'tenancy'),

@@ -27,6 +27,7 @@ import {
   housingViewKeys,
 } from '../lib/housingSearchParams';
 import { filterHousingNotices, HousingFilter } from '../lib/personalizeNotices';
+import { HousingSort, sortHousingMatches } from '../lib/sortHousingMatches';
 import NoticeLinkIndicator from './NoticeLinkIndicator';
 
 const kindLabels = {
@@ -134,7 +135,7 @@ export default function HousingNoticeList({
       filters[key] = value;
     }
   }
-  const visible = filterHousingNotices(useMyConditions && personalized ? personalized : notices, {
+  const filtered = filterHousingNotices(useMyConditions && personalized ? personalized : notices, {
     ...filters,
     region: filters.region === allHousingRegions ? undefined : filters.region,
     query,
@@ -143,6 +144,9 @@ export default function HousingNoticeList({
       (showIneligible || match?.status !== MatchStatus.INELIGIBLE) &&
       (!assessment || match?.status === assessment),
   );
+  const sort =
+    params.get('sort') === HousingSort.DEADLINE ? HousingSort.DEADLINE : HousingSort.CONDITIONS;
+  const visible = useMyConditions ? sortHousingMatches(filtered, sort) : filtered;
   const hasFilters = useMyConditions || Boolean(query) || Object.values(filters).some(Boolean);
 
   return (
@@ -219,6 +223,19 @@ export default function HousingNoticeList({
                 }
               />
               미충족 공고도 보기
+            </Label>
+          )}
+          {useMyConditions && (
+            <Label className="text-hub-muted grid gap-1 font-semibold">
+              정렬
+              <Select
+                aria-label="맞춤 공고 정렬"
+                value={sort}
+                onValueChange={(value) => changeFilter('sort', value)}
+              >
+                <SelectItem value={HousingSort.CONDITIONS}>조건순</SelectItem>
+                <SelectItem value={HousingSort.DEADLINE}>마감순</SelectItem>
+              </Select>
             </Label>
           )}
           {useMyConditions && (
@@ -322,6 +339,15 @@ export default function HousingNoticeList({
         )}
         <ul className="hub-results empty:hidden">
           {visible.map((notice) => {
+            const detailQuery = new URLSearchParams(returnQuery);
+            if (useMyConditions) {
+              detailQuery.set('conditions', 'on');
+              if (notice.match?.routeId && notice.match.version) {
+                detailQuery.set('route', notice.match.routeId);
+                detailQuery.set('version', notice.match.version);
+                if (notice.match.option) detailQuery.set('option', notice.match.option.id);
+              }
+            }
             const periods = notice.applicationPeriods;
             const catalog = notice.catalogPeriod;
             return (
@@ -333,7 +359,7 @@ export default function HousingNoticeList({
                 )}
               >
                 <Link
-                  href={`/housing/${notice.slug}${returnQuery.size ? `?${returnQuery}` : ''}${notice.match && useMyConditions ? '#housing-match' : ''}`}
+                  href={`/housing/${notice.slug}${detailQuery.size ? `?${detailQuery}` : ''}${notice.match && useMyConditions ? '#housing-match' : ''}`}
                   prefetch={false}
                   className="group flex min-w-0 items-start justify-between gap-3 px-4 py-3.5 focus-visible:-outline-offset-2 sm:px-5"
                 >
@@ -398,6 +424,9 @@ export default function HousingNoticeList({
                     {notice.match && notice.match.status !== MatchStatus.CLOSED && (
                       <div className="border-hub-line text-hub-muted mt-1 space-y-1 border-l-2 pl-3 text-sm lg:col-span-2">
                         <p className="text-hub-accent font-semibold">{notice.match.status}</p>
+                        {notice.match.routeLabel && !notice.match.option && (
+                          <p>{notice.match.routeLabel}</p>
+                        )}
                         {notice.match.option && (
                           <p>
                             {notice.match.status === MatchStatus.UNKNOWN && '임대조건 후보 · '}

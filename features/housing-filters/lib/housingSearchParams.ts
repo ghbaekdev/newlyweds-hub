@@ -10,6 +10,7 @@ export const housingFilterKeys = [
 export const housingViewKeys = [
   ...housingFilterKeys,
   'conditions',
+  'sort',
   'assessment',
   'includeIneligible',
 ] as const;

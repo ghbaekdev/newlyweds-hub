@@ -67,7 +67,7 @@ export function parseHousingBudget(
   return { budget, invalid: false } as const;
 }
 
-function matchBudget(option: HousingRentOption, budget: HousingBudget) {
+export function matchHousingBudget(option: HousingRentOption, budget: HousingBudget) {
   const checks = [
     [budget.deposit, option.depositKrw],
     [budget.monthlyRent, option.monthlyRentKrw],
@@ -114,7 +114,9 @@ export function matchHousingRoutes(
         !approximate &&
         route.costsComplete &&
         route.options.length > 0 &&
-        route.options.every((option) => matchBudget(option, budget) === MatchStatus.INELIGIBLE),
+        route.options.every(
+          (option) => matchHousingBudget(option, budget) === MatchStatus.INELIGIBLE,
+        ),
     )
   )
     return { status: MatchStatus.INELIGIBLE, reasons: [budgetExceeded] };
@@ -122,7 +124,7 @@ export function matchHousingRoutes(
   const failures = new Set<string>();
   const alternatives: NonNullable<HousingMatch['alternatives']> = [];
   let match: HousingMatch | undefined;
-  let preview: Pick<HousingMatch, 'route' | 'option'> | undefined;
+  let preview: Pick<HousingMatch, 'route' | 'option' | 'applicationStatus'> | undefined;
   for (const { route, applicationStatus, approximate } of active) {
     if (approximate) reasons.add('신청 경로의 공급 지역을 확인해야 해요.');
     const failed = route.conditions.filter(({ status }) => status === MatchStatus.INELIGIBLE);
@@ -130,7 +132,10 @@ export function matchHousingRoutes(
       for (const { label } of failed) failures.add(label);
       continue;
     }
-    const costs = route.options.map((option) => ({ option, status: matchBudget(option, budget) }));
+    const costs = route.options.map((option) => ({
+      option,
+      status: matchHousingBudget(option, budget),
+    }));
     const eligibleCosts = costs.filter(({ status }) => status === MatchStatus.ELIGIBLE);
     const affordable = eligibleCosts[0]?.option;
     const costUnknown =
@@ -150,7 +155,7 @@ export function matchHousingRoutes(
       reasons.add('신청 경로의 접수 일정을 확인해야 해요.');
     if (pending.length)
       reasons.add(`자격 추가 확인 필요 · ${pending.map(({ label }) => label).join(', ')}`);
-    if (!preview && affordable && !approximate) preview = { route, option: affordable };
+    if (!preview && !approximate) preview = { route, option: affordable, applicationStatus };
     if (
       !approximate &&
       !costUnknown &&

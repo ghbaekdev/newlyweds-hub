@@ -16,7 +16,12 @@ import MyPageTabs from './MyPageTabs';
 
 type MyPageViewProps = {
   draftVersion?: string | null;
-  saved?: (SavedHousingNotice & { status: string; hasDetail: boolean })[];
+  saved?: (SavedHousingNotice & {
+    status: string;
+    detailHref?: string;
+    correction?: string;
+    changes: { label: string; before: string; after: string }[];
+  })[];
   displayName: string | null | undefined;
   household: HouseholdProfile | null | undefined;
 };
@@ -95,11 +100,8 @@ export default function MyPageView({
                         className="flex items-center justify-between gap-3 py-4 first:pt-0 last:pb-0"
                       >
                         <div className="min-w-0 space-y-1">
-                          {notice.hasDetail ? (
-                            <Link
-                              className="font-semibold underline"
-                              href={`/housing/${notice.notice_slug}`}
-                            >
+                          {notice.detailHref ? (
+                            <Link className="font-semibold underline" href={notice.detailHref}>
                               {notice.title}
                             </Link>
                           ) : (
@@ -107,7 +109,27 @@ export default function MyPageView({
                           )}
                           <p className="text-hub-muted text-sm">
                             공공{notice.kind} · {notice.location} · {notice.status}
+                            {notice.correction && ` · ${notice.correction}`}
                           </p>
+                          {notice.changes.length > 0 && (
+                            <ul className="text-sm">
+                              {notice.changes.map(({ label, before, after }) => (
+                                <li key={`${label}-${before}-${after}`}>
+                                  {label} {before} → {after}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          {notice.official_url &&
+                            URL.canParse(notice.official_url) &&
+                            new URL(notice.official_url).protocol === 'https:' && (
+                              <a
+                                className="text-hub-accent text-sm underline"
+                                href={notice.official_url}
+                              >
+                                공식 공고 보기
+                              </a>
+                            )}
                         </div>
                         <SaveNoticeButton slug={notice.notice_slug} saved signedIn compact />
                       </li>

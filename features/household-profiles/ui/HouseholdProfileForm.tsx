@@ -164,11 +164,7 @@ export default function HouseholdProfileForm({
             />
           </div>
         )}
-        <h1
-          ref={heading}
-          tabIndex={-1}
-          className="text-2xl leading-tight font-extrabold tracking-tight text-balance sm:text-4xl"
-        >
+        <h1 ref={heading} tabIndex={-1} className="hub-page-heading text-balance">
           {preview || step === reviewStep
             ? '적용할 조건을 확인해 주세요'
             : conditionQuestions[step].title}

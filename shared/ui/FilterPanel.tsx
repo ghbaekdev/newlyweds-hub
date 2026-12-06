@@ -1,37 +1,68 @@
-import { ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import Card from '@/shared/ui/Card';
+import { cn } from '@/shared/lib/cn';
 import Collapsible, { CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/Collapsible';
 
-type Props = { children: ReactNode; hasConditions: boolean };
+type Props = {
+  children: ReactNode;
+  primaryFilters: ReactNode;
+  hasConditions?: boolean;
+  activeCount?: number;
+  reset?: ReactNode;
+};
 
-export default function FilterPanel({ children, hasConditions }: Props) {
+export default function FilterPanel({
+  children,
+  primaryFilters,
+  hasConditions,
+  activeCount,
+  reset,
+}: Props) {
+  const compact = activeCount !== undefined;
+
   return (
-    <Collapsible asChild>
-      <Card className="hub-panel hub-catalog-filters min-w-0 self-start">
-        <h2 className="border-hub-line hidden items-center gap-2 border-b px-4 py-3.5 font-bold md:flex">
-          <SlidersHorizontal size={17} aria-hidden="true" className="text-hub-accent" /> 검색 조건
-        </h2>
-        <CollapsibleTrigger className="group flex min-h-12 w-full cursor-pointer items-center justify-between px-4 font-bold md:hidden">
-          <span className="flex items-center gap-2">
-            <SlidersHorizontal size={17} aria-hidden="true" className="text-hub-accent" />
-            검색 조건
-            {hasConditions && <span className="text-hub-accent text-xs">적용 중</span>}
-          </span>
+    <Collapsible className="min-w-0">
+      <div
+        className={cn(
+          'flex flex-wrap',
+          compact ? 'items-center gap-1.5 sm:gap-2' : 'items-end gap-x-4 gap-y-2',
+        )}
+      >
+        {primaryFilters}
+        <CollapsibleTrigger
+          className={cn(
+            'group focus-visible:outline-ring inline-flex min-h-11 cursor-pointer items-center rounded-md text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2',
+            compact
+              ? 'text-hub-muted hover:bg-hub-filter-surface data-[state=open]:bg-hub-filter-surface gap-1 px-1.5 sm:gap-1.5 sm:px-2.5'
+              : 'border-hub-control hover:bg-hub-row-hover gap-2 border px-3',
+          )}
+        >
+          상세 필터
+          {compact && activeCount > 0 && (
+            <span className="text-hub-filter-blue">
+              <span aria-hidden="true">{activeCount}</span>
+              <span className="sr-only">{activeCount}개 적용</span>
+            </span>
+          )}
+          {!compact && hasConditions && <span className="text-hub-accent text-xs">적용 중</span>}
           <ChevronDown
-            size={18}
+            size={compact ? 12 : 16}
             aria-hidden="true"
-            className="text-hub-accent group-data-[state=open]:rotate-180 motion-safe:transition-transform"
+            className="text-hub-muted group-data-[state=open]:rotate-180"
           />
         </CollapsibleTrigger>
-        <CollapsibleContent
-          forceMount
-          className="px-4 pb-4 data-[state=closed]:hidden md:pt-3 md:data-[state=closed]:block"
-        >
-          {children}
-        </CollapsibleContent>
-      </Card>
+      </div>
+      <CollapsibleContent
+        forceMount
+        className={cn(
+          'border-hub-line data-[state=closed]:hidden',
+          compact ? 'mt-3 border-t pt-4' : 'mt-4 border-y py-4',
+        )}
+      >
+        {children}
+        {reset && <div className={compact ? 'mt-1' : 'mt-3'}>{reset}</div>}
+      </CollapsibleContent>
     </Collapsible>
   );
 }

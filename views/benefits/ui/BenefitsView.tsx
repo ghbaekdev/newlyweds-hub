@@ -1,4 +1,3 @@
-import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
@@ -13,10 +12,7 @@ export default function BenefitsView({ children }: Props) {
   return (
     <main className="hub-page">
       <div className="hub-container hub-page-content">
-        <PageHeading
-          title="지원 혜택"
-          description="거주 지역과 혼인 상태에 맞는 주거비·결혼·건강 지원을 찾아보세요."
-        >
+        <PageHeading title="지원 혜택">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Button
               asChild
@@ -29,9 +25,9 @@ export default function BenefitsView({ children }: Props) {
             </Button>
             <Link
               href="/benefits/raw"
-              className="text-hub-accent inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold hover:underline"
+              className="hub-source-link inline-flex min-h-11 items-center text-sm"
             >
-              보조금24 원본 탐색 <ArrowRight size={16} aria-hidden="true" />
+              보조금24 원본 탐색
             </Link>
           </div>
         </PageHeading>

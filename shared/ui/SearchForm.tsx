@@ -4,6 +4,7 @@ import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 
+import { cn } from '@/shared/lib/cn';
 import { parseSearchQuery } from '@/shared/lib/parseSearchQuery';
 
 import Button from './Button';
@@ -14,11 +15,18 @@ type Props = {
   destinations: readonly [Destination, ...Destination[]];
   query?: string;
   className?: string;
+  appearance?: 'default' | 'soft';
 };
 
-export default function SearchForm({ destinations, query = '', className }: Props) {
+export default function SearchForm({
+  destinations,
+  query = '',
+  className,
+  appearance = 'default',
+}: Props) {
   const router = useRouter();
   const [destination, setDestination] = useState(destinations[0]);
+  const soft = appearance === 'soft';
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -57,12 +65,23 @@ export default function SearchForm({ destinations, query = '', className }: Prop
           ))}
         </fieldset>
       )}
-      <div className="border-hub-control flex min-w-0 border bg-white">
-        <div className="relative min-w-0 flex-1">
+      <div
+        className={cn(
+          'flex min-w-0',
+          soft ? 'gap-2' : 'border-hub-control rounded-md border bg-white',
+        )}
+      >
+        <div
+          className={cn(
+            'relative min-w-0 flex-1',
+            soft &&
+              'bg-hub-filter-surface focus-within:outline-hub-filter-blue rounded-lg focus-within:outline-2 focus-within:outline-offset-2',
+          )}
+        >
           <Search
             size={20}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-3.5 my-auto"
+            className="text-hub-muted pointer-events-none absolute inset-y-0 left-3.5 my-auto"
           />
           <Input
             onKeyDown={(event) => {
@@ -75,13 +94,21 @@ export default function SearchForm({ destinations, query = '', className }: Prop
             defaultValue={query}
             aria-label={destination.label}
             placeholder={destination.label}
-            className="h-full min-h-12 w-full px-3 pl-10 focus-visible:-outline-offset-2"
+            className={cn(
+              'h-full min-h-12 w-full px-3 pl-10 focus-visible:-outline-offset-2',
+              soft && 'placeholder:text-hub-muted focus-visible:outline-none',
+            )}
           />
         </div>
         <Button
           type="submit"
-          variant="primary"
-          className="min-h-12 cursor-pointer px-5 font-bold sm:px-8"
+          variant={soft ? 'default' : 'primary'}
+          className={cn(
+            'min-h-12 cursor-pointer font-semibold',
+            soft
+              ? 'bg-hub-filter-blue-surface text-hub-filter-blue hover:bg-hub-filter-blue-hover rounded-lg px-4 sm:px-6'
+              : 'rounded-r-[5px] px-5 sm:px-7',
+          )}
         >
           검색
         </Button>

@@ -59,12 +59,10 @@ export default function HousingMatchDetails({
       className="border-hub-line scroll-mt-4 border-t pt-6"
       aria-labelledby="housing-match-title"
     >
-      <h2 id="housing-match-title" className="text-2xl font-bold">
+      <h2 id="housing-match-title" className="text-xl font-bold">
         신청 자격과 예산
       </h2>
-      <p className="bg-hub-soft text-hub-accent mt-3 inline-block rounded-md px-2.5 py-1.5 text-sm font-semibold">
-        {match.status}
-      </p>
+      <p className="mt-3 text-sm font-semibold">{match.status}</p>
       {correctionNotice}
       {invalidBudget && (
         <p role="alert" className="mt-2 text-sm text-red-700">
@@ -73,15 +71,19 @@ export default function HousingMatchDetails({
       )}
       <p className="text-hub-muted mt-1 text-sm">자격 기준일 {reviewed.asOf}</p>
       {route && (
-        <div className="bg-hub-row-hover mt-4 grid max-w-3xl gap-1.5 rounded-xl p-4 text-sm sm:p-5">
+        <div className="border-hub-line mt-4 grid gap-2 border-y py-4 text-sm">
           <p className="font-semibold">
             {match.status === MatchStatus.UNKNOWN && '확인 중인 신청 경로 · '}
             {route.label} · {route.region.replace('|', ' ')}
           </p>
-          <p>
-            {eligibility}
-            {budgetStatus && ` · ${budgetLabel}`}
-          </p>
+          <dl className="text-hub-muted mb-2 grid grid-cols-[4rem_minmax(0,1fr)] gap-y-1">
+            <dt className="font-semibold">자격</dt>
+            <dd>{eligibility}</dd>
+            <dt className="font-semibold">예산</dt>
+            <dd>{budgetLabel}</dd>
+            <dt className="font-semibold">접수</dt>
+            <dd>{match.applicationStatus ?? '접수 일정 확인 필요'}</dd>
+          </dl>
           <ul className="grid gap-1">
             {route.conditions.map(({ label, page, status }) => (
               <li key={label}>
@@ -92,7 +94,6 @@ export default function HousingMatchDetails({
               </li>
             ))}
           </ul>
-          {match.applicationStatus && <p>{match.applicationStatus}</p>}
           <p>
             {route.period.opensOn} {route.period.opensAt} ~ {route.period.closesOn}{' '}
             {route.period.closesAt}
@@ -174,7 +175,7 @@ export default function HousingMatchDetails({
         </Link>
       )}
       {match.status !== MatchStatus.CLOSED && (
-        <form action={action} className="hub-panel mt-4 grid max-w-3xl gap-3 p-4 sm:p-5">
+        <form action={action} className="border-hub-line mt-4 grid gap-3 border-t pt-4">
           <input type="hidden" name="matchVersion" value={reviewed.version} />
           <input type="hidden" name="returnQuery" value={returnQuery} />
           <Label className="flex min-h-11 items-start gap-2 text-sm">

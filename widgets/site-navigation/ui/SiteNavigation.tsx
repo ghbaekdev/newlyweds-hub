@@ -1,4 +1,3 @@
-import { HouseHeart } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
 
@@ -16,7 +15,7 @@ const links = [
 ] as const;
 
 const linkClass =
-  'text-hub-muted hover:text-hub-accent aria-[current]:text-hub-accent relative flex min-h-11 items-center px-3 text-sm font-semibold motion-safe:transition-colors sm:min-h-16 sm:px-4';
+  'text-hub-muted hover:bg-hub-row-hover aria-[current]:text-hub-accent relative flex min-h-11 items-center px-2.5 text-sm font-semibold sm:min-h-16 sm:px-4';
 
 export default function SiteNavigation() {
   return (
@@ -26,9 +25,6 @@ export default function SiteNavigation() {
           href="/"
           className="text-hub-ink flex min-h-13 items-center gap-2.5 text-base font-extrabold tracking-tight sm:text-lg"
         >
-          <span className="bg-hub-accent grid size-8 shrink-0 place-items-center rounded-lg text-white">
-            <HouseHeart aria-hidden="true" size={19} />
-          </span>
           신혼부부 지원 허브
         </Link>
         <nav

@@ -19,7 +19,9 @@ type SelectProps = {
   name?: string;
   disabled?: boolean;
   className?: string;
-  appearance?: 'hub' | 'custom';
+  appearance?: 'hub' | 'custom' | 'filter';
+  triggerLabel?: string;
+  highlighted?: boolean;
   'aria-label': string;
 };
 
@@ -32,6 +34,8 @@ export default function Select({
   disabled,
   className,
   appearance = 'hub',
+  triggerLabel,
+  highlighted,
   'aria-label': accessibleName,
 }: SelectProps) {
   const selected = Children.toArray(children).find(
@@ -51,15 +55,25 @@ export default function Select({
       <SelectPrimitive.Trigger
         data-slot="select-trigger"
         aria-label={accessibleName}
+        title={
+          triggerLabel && typeof selected?.props.children === 'string'
+            ? selected.props.children
+            : undefined
+        }
         className={cn(
           'focus-visible:outline-ring flex items-center justify-between gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed',
           appearance === 'hub' && 'hub-field',
+          appearance === 'filter' &&
+            'bg-hub-filter-surface hover:bg-hub-filter-hover min-h-11 max-w-full gap-1 rounded-[7px] px-2 text-base font-semibold sm:gap-2 sm:px-3 sm:text-sm [&_svg]:size-2.5 sm:[&_svg]:size-3',
+          appearance === 'filter' &&
+            highlighted &&
+            'bg-hub-filter-blue-surface text-hub-filter-blue hover:bg-hub-filter-blue-hover',
           className,
         )}
       >
         <span className="min-w-0 truncate">
           <SelectPrimitive.Value data-slot="select-value">
-            {selected?.props.children}
+            {triggerLabel ?? selected?.props.children}
           </SelectPrimitive.Value>
         </span>
         <SelectPrimitive.Icon asChild>
@@ -72,7 +86,7 @@ export default function Select({
           position="popper"
           align="start"
           sideOffset={4}
-          className="border-hub-line text-hub-ink z-50 max-h-(--radix-select-content-available-height) max-w-(--radix-select-content-available-width) min-w-(--radix-select-trigger-width) overflow-hidden rounded-md border bg-white shadow-md"
+          className="border-hub-line text-hub-ink z-50 max-h-(--radix-select-content-available-height) max-w-(--radix-select-content-available-width) min-w-(--radix-select-trigger-width) overflow-hidden rounded-md border bg-white"
         >
           <SelectPrimitive.ScrollUpButton className="flex justify-center py-1">
             <ChevronUpIcon aria-hidden="true" className="size-4" />

@@ -32,7 +32,7 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
               onOpenChange={(open) => {
                 if (!open) setNotices((current) => current.filter((notice) => notice.id !== id));
               }}
-              className="border-hub-line text-hub-ink flex items-center gap-3 rounded-xl border bg-white p-3 shadow-lg"
+              className="border-hub-line text-hub-ink flex items-center gap-3 rounded-md border bg-white p-3"
             >
               <span
                 className={

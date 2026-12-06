@@ -1,6 +1,5 @@
 'use client';
 
-import * as m from 'motion/react-m';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -27,10 +26,9 @@ export default function NavigationLink({ href, label, className, prefetch }: Nav
         className={className}
       >
         {(current || active) && (
-          <m.span
-            layoutId="site-navigation-active"
+          <span
             aria-hidden="true"
-            className="bg-hub-accent pointer-events-none absolute inset-x-2 bottom-0 h-0.5 rounded-full"
+            className="bg-hub-accent pointer-events-none absolute inset-x-2 bottom-0 h-0.5"
           />
         )}
         <span className="relative">{label}</span>

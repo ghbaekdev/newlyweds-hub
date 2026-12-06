@@ -1,4 +1,3 @@
-import { Bookmark } from 'lucide-react';
 import Link from 'next/link';
 
 import AppliedConditionGroups from '@/widgets/household-conditions/ui/AppliedConditionGroups';
@@ -34,7 +33,7 @@ export default function MyPageView({
 }: MyPageViewProps) {
   return (
     <main className="hub-page">
-      <div className="hub-container hub-page-content max-w-4xl">
+      <div className="hub-reading hub-page-content">
         <PageHeading
           title="마이페이지"
           description="가구 조건과 희망 지역을 관리하고 저장한 공고를 확인하세요."
@@ -43,7 +42,7 @@ export default function MyPageView({
           savedCount={saved?.length}
           account={
             <>
-              <section className="hub-panel p-4 sm:p-6">
+              <section className="py-2">
                 <h2 className="text-lg font-semibold">내 정보</h2>
                 <dl className="mt-3 flex gap-4 text-sm">
                   <dt className="text-hub-muted">연결된 로그인 수단</dt>
@@ -59,11 +58,14 @@ export default function MyPageView({
                   )}
                 </div>
               </section>
-              <section id="household-conditions" className="hub-panel scroll-mt-6 p-4 sm:p-6">
+              <section
+                id="household-conditions"
+                className="border-hub-line scroll-mt-6 border-t pt-6"
+              >
                 <h2 className="text-lg font-semibold">내 조건</h2>
                 <AppliedConditionGroups household={household} draftVersion={draftVersion} />
               </section>
-              <section className="hub-panel p-4 sm:p-6">
+              <section className="border-hub-line border-t pt-6">
                 <h2 className="text-lg font-semibold">계정 관리</h2>
                 <form method="post" action="/auth/sign-out" className="mt-4">
                   <Button
@@ -77,12 +79,11 @@ export default function MyPageView({
             </>
           }
           savedNotices={
-            <section className="hub-panel p-4 sm:p-6">
+            <section className="py-2">
               {saved === undefined ? (
                 <p role="status">관심 공고를 불러오지 못했어요.</p>
               ) : saved.length === 0 ? (
                 <div className="grid justify-items-center gap-2 py-9 text-center">
-                  <Bookmark size={22} aria-hidden="true" className="text-hub-accent" />
                   <h2 className="text-base font-semibold">저장한 공고가 없어요</h2>
                   <Link
                     href="/housing"
@@ -123,10 +124,7 @@ export default function MyPageView({
                           {notice.official_url &&
                             URL.canParse(notice.official_url) &&
                             new URL(notice.official_url).protocol === 'https:' && (
-                              <a
-                                className="text-hub-accent text-sm underline"
-                                href={notice.official_url}
-                              >
+                              <a className="hub-source-link text-sm" href={notice.official_url}>
                                 공식 공고 보기
                               </a>
                             )}

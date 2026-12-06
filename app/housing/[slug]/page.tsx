@@ -17,6 +17,7 @@ import {
   housingSearchParams,
   resolveHousingRegions,
 } from '@/features/housing-filters/lib/housingSearchParams';
+import { withApplicationStatus } from '@/features/housing-filters/lib/personalizeNotices';
 import { confirmHousingMatch } from '@/features/housing-filters/model/confirmHousingMatch';
 import { readHousingBudgetSession } from '@/features/housing-filters/model/housingBudgetSession';
 import { getHousingMatchAnswers } from '@/features/housing-filters/model/housingMatchAnswers';
@@ -103,7 +104,7 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
   const benefitControl = (
     <details className="group border-hub-line border-t pt-6">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-        <h2 className="text-2xl font-bold tracking-tight">이 주택과 함께 볼 주거비 지원</h2>
+        <h2 className="text-xl font-bold tracking-tight">이 주택과 함께 볼 주거비 지원</h2>
         <ChevronDown aria-hidden="true" className="size-5 shrink-0 group-open:rotate-180" />
       </summary>
       <div id="housing-cost-support" className="scroll-mt-4 pt-3">
@@ -121,6 +122,11 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
   );
   const publicGuide = getPublicHousingGuide(result.current);
   const matchControl = (
+    <Suspense>
+      <NoticeMatch result={result} searchParams={searchParams} />
+    </Suspense>
+  );
+  const publicationControl = (
     <>
       <Suspense>
         <NoticePublication notice={result.current} />
@@ -128,10 +134,12 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
       {result.notice.kind === MyhomeKind.RENT && publicGuide && (
         <HousingPublicGuide guide={publicGuide} />
       )}
-      <Suspense>
-        <NoticeMatch result={result} searchParams={searchParams} />
-      </Suspense>
     </>
+  );
+  const applicationStatus = (
+    <Suspense fallback={ApplicationStatus.UNKNOWN}>
+      <NoticeApplicationStatus result={result} />
+    </Suspense>
   );
   const backLink = (
     <Suspense fallback={<NoticeListLink />}>
@@ -145,6 +153,8 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
       saveControl={saveControl}
       benefitControl={benefitControl}
       matchControl={matchControl}
+      publicationControl={publicationControl}
+      applicationStatus={applicationStatus}
     />
   ) : (
     <HousingNoticeCatalogView
@@ -153,6 +163,8 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
       saveControl={saveControl}
       benefitControl={benefitControl}
       matchControl={matchControl}
+      publicationControl={publicationControl}
+      applicationStatus={applicationStatus}
     />
   );
 }
@@ -165,9 +177,10 @@ async function NoticePublication({ notice }: NoticePublicationProps) {
   if (!notice || notice.pdfStatus === MyhomePdfStatus.CANCELLED) return null;
   const detail = await readPublishedHousingDetail(notice);
   if (detail) return <PublishedHousingDetails detail={detail} />;
+  const official = notice.resolvedOfficialUrl ?? notice.officialUrl;
   return (
     <section className="border-hub-line border-t pt-6" aria-labelledby="published-details">
-      <h2 id="published-details" className="text-2xl font-bold">
+      <h2 id="published-details" className="text-xl font-bold">
         공고 상세
       </h2>
       <p className="text-hub-muted mt-2 text-sm">
@@ -175,6 +188,11 @@ async function NoticePublication({ notice }: NoticePublicationProps) {
           ? '정정공고의 최신 내용을 확인하고 있어요.'
           : '공식 원문에서 상세 정보를 확인하고 있어요.'}
       </p>
+      {official && (
+        <a href={official} className="hub-source-link inline-flex min-h-11 items-center text-sm">
+          공식 원문에서 신청 조건 확인하기
+        </a>
+      )}
     </section>
   );
 }
@@ -197,7 +215,7 @@ function NoticeListLink({
   return (
     <Link
       href={href}
-      className="text-hub-accent inline-flex min-h-11 items-center gap-2 text-sm font-semibold hover:underline"
+      className="hub-source-link inline-flex min-h-11 items-center gap-2 text-sm font-semibold"
     >
       <ArrowLeft size={16} aria-hidden="true" /> 공고 목록
     </Link>
@@ -208,6 +226,13 @@ type NoticeBenefitsProps = {
   result: NonNullable<Awaited<ReturnType<typeof getMyhomeNotice>>>;
   searchParams: PageProps<'/housing/[slug]'>['searchParams'];
 };
+
+async function NoticeApplicationStatus({ result }: Pick<NoticeBenefitsProps, 'result'>) {
+  const now = await requestTime();
+  if (result.source === 'catalog') return getApplicationStatus(result.notice, now);
+
+  return withApplicationStatus(result.notice, now).applicationStatus;
+}
 
 async function NoticeMatch({ result, searchParams }: NoticeBenefitsProps) {
   const [account, query, now] = await Promise.all([

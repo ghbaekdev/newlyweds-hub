@@ -1018,7 +1018,17 @@ export function validateReview(job, candidate, review, stage) {
   );
   for (const [
     field,
-    { status, reason, pages, imagePages, rows, partial, independentOfMissingAnnex },
+    {
+      status,
+      reason,
+      pages,
+      imagePages,
+      rows,
+      partial,
+      independentOfMissingAnnex,
+      comparisonScopes,
+      routeCorrections,
+    },
   ] of Object.entries(review.fields)) {
     ensure(
       ['accepted', 'rejected', 'retry'].includes(status) &&
@@ -1065,6 +1075,57 @@ export function validateReview(job, candidate, review, stage) {
       validateResult(
         { ...job.input, fields: { [field]: scope } },
         { [field]: rows ?? candidate.output[field], unresolved: [] },
+      );
+    }
+    if (routeCorrections !== undefined) {
+      const acceptedRows = rows ?? candidate.output[field] ?? [];
+      ensure(
+        status === 'accepted' &&
+          job.documentRevision &&
+          review.correctionReviewed === true &&
+          ['schedule', 'stages'].includes(field) &&
+          Array.isArray(routeCorrections) &&
+          routeCorrections.length === acceptedRows.length &&
+          routeCorrections.every(
+            (link, index) =>
+              link === null ||
+              (link?.from &&
+                /^[a-f0-9]{64}$/.test(link.from.version) &&
+                link.from.version !== job.pdfHash &&
+                typeof link.from.route === 'string' &&
+                link.from.route.trim() &&
+                typeof link.to?.route === 'string' &&
+                job.input.routes.includes(link.to.route) &&
+                (field === 'schedule'
+                  ? acceptedRows[index].routeIds.includes(link.to.route)
+                  : acceptedRows[index].stage === 'application') &&
+                (link.from.option === undefined
+                  ? link.to.option === undefined
+                  : typeof link.from.option === 'string' &&
+                    link.from.option.trim() &&
+                    typeof link.to.option === 'string' &&
+                    link.to.option.trim())),
+          ),
+        '공식 정정으로 대응이 확인된 신청 경로를 행별로 지정해 주세요.',
+      );
+    }
+    if (comparisonScopes !== undefined) {
+      const acceptedRows = rows ?? candidate.output[field] ?? [];
+      ensure(
+        status === 'accepted' &&
+          ['schedule', 'stages', 'rentTerms'].includes(field) &&
+          Array.isArray(comparisonScopes) &&
+          comparisonScopes.length === acceptedRows.length &&
+          comparisonScopes.every(
+            (scope) =>
+              scope === null ||
+              (typeof scope.key === 'string' &&
+                scope.key.trim() &&
+                (scope.appliesTo === 'recruitment' ||
+                  (job.input.routes ?? []).includes(scope.appliesTo)) &&
+                (scope.appliesTo !== 'recruitment' || field !== 'rentTerms')),
+          ),
+        '항목마다 원문에서 확인한 비교 범위 또는 null을 지정해 주세요.',
       );
     }
     if (pages !== undefined)
@@ -1126,6 +1187,8 @@ async function approve(directory, jobDir) {
           reason: decision.reason,
           candidateHash: review.candidateHash,
           correctedByReviewer: decision.rows !== undefined,
+          ...(decision.routeCorrections && { routeCorrections: decision.routeCorrections }),
+          ...(decision.comparisonScopes && { comparisonScopes: decision.comparisonScopes }),
           ...(decision.partial && { partial: true }),
           ...(decision.independentOfMissingAnnex && { independentOfMissingAnnex: true }),
         };

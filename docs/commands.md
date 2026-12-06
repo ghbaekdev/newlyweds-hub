@@ -140,6 +140,10 @@ node scripts/myhome/extract-matching.mjs approve "$job"
 node scripts/myhome/extract-matching.mjs approved "$job"
 ```
 
+관심 공고의 정정 전후를 비교하려면 `schedule`, `stages`, `rentTerms`의 승인 결정에 `comparisonScopes`를 입력할 수 있다. 승인 행과 같은 순서로 `null` 또는 `{"appliesTo":"recruitment","key":"전체-인터넷접수"}`를 입력한다. 공고 전체에 적용된다고 원문에서 확인한 일정에는 `recruitment`를 쓰고, 특정 경로에 적용되는 행에는 검토 작업의 경로 ID를 쓴다. `key`는 단지·주택형·공급 구분·신청 경로·접수 방식의 적용 범위가 같은 행에만 재사용한다.
+
+정정 문서에서 이전 신청 경로를 이어갈 수 있으면 `schedule`이나 `stages`의 승인 결정에 행 순서대로 `routeCorrections`를 기록한다. 공식 원공고와 정정문으로 대응 관계를 확인한 접수 행에는 `from`에 이전 PDF의 `version`(PDF SHA-256)과 `route`를 넣고, `to`에 현재 `route`를 넣는다. 특정 임대 옵션까지 대응이 확인된 경우 양쪽의 `option`을 함께 지정한다. 공급이 취소된 옵션과 대응을 확인할 수 없는 행에는 `null`을 넣는다.
+
 Sol은 재검토로 표시된 필드만 처리한다. 그 결과의 검토 파일에는 Sol에 보낸 필드만 포함한다. Sol 재시도가 필요 없는 공고는 Luna 검토 뒤 바로 승인할 수 있다. 승인 파일은 현재 PDF 버전을 확인한 검토본을 제공하며 서비스 반영은 기존 공고별 검토 데이터 경로를 따른다. 정정·취소된 작업의 승인 파일은 현재 버전으로 열리지 않는다.
 
 강제 종료로 작업의 `luna.lock` 또는 `sol.lock`이 남으면 해당 단계가 실행 중인지 Orca 터미널에서 먼저 확인한다. 실행이 끝난 뒤 남은 빈 잠금 디렉터리를 제거하면 같은 작업을 다시 시작할 수 있다.

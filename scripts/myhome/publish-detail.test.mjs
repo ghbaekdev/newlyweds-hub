@@ -124,3 +124,30 @@ test('publishes only explicitly scoped, won-denominated XLSX pairs without confl
     undefined,
   );
 });
+
+test('publishes comparable deadlines only for explicitly reviewed scopes', () => {
+  const row = {
+    stage: 'application',
+    label: '인터넷 청약',
+    channel: 'LH 청약플러스',
+    startsAt: '2026-12-08T10:00:00+09:00',
+    endsAt: '2026-12-10T16:00:00+09:00',
+    page: 10,
+  };
+  const approved = {
+    pdfUrl: 'https://apply.lh.or.kr/official.pdf',
+    fields: { stages: [row, { ...row, channel: '현장' }] },
+    reviews: {
+      stages: { comparisonScopes: [{ appliesTo: 'recruitment', key: 'online' }, null] },
+    },
+  };
+  const [online, inPerson] = toPublishedDetail(approved).sections.stages.rows;
+  assert.deepEqual(
+    online.comparisons.map(({ label, value }) => [label, value]),
+    [
+      ['접수 시작', '2026-12-08 10:00'],
+      ['접수 마감', '2026-12-10 16:00'],
+    ],
+  );
+  assert.equal(inPerson.comparisons, undefined);
+});

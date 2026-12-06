@@ -73,7 +73,12 @@ export type MyhomeNoticeSummary = Pick<
   regions?: string[];
   cancelled?: boolean;
   matchedLocation?: string;
-  match?: Pick<HousingMatch, 'status' | 'reasons' | 'option'> & { routeLabel?: string };
+  deadline?: number;
+  match?: Pick<HousingMatch, 'status' | 'reasons' | 'option'> & {
+    routeLabel?: string;
+    routeId?: string;
+    version?: string;
+  };
   applicationStatus?: (typeof ApplicationStatus)[keyof typeof ApplicationStatus];
   supplier?: string;
   supplyType?: string;

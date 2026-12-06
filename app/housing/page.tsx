@@ -19,6 +19,7 @@ import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
 import { getMyhomeNoticeDetails } from '@/entities/housing-notices/api/getMyhomeNoticeDetails';
+import { getRouteApplicationStatus } from '@/entities/housing-notices/lib/getApplicationStatus';
 import { getReviewedHousingRoutes } from '@/entities/housing-notices/lib/getReviewedHousingRoutes';
 import { indexHousingRecruitments } from '@/entities/housing-notices/lib/indexHousingRecruitments';
 import {
@@ -157,25 +158,26 @@ async function HousingAccountList({
             const result = matchHousingRoutes(reviewed.routes, desired, effectiveBudget, now, true);
             return {
               ...notice,
-              applicationStatus: result.applicationStatus ?? notice.applicationStatus,
-              applicationPeriods:
-                result.route && result.status === MatchStatus.ELIGIBLE
-                  ? [result.route.period]
-                  : notice.applicationPeriods,
+              applicationStatus: result.route
+                ? getRouteApplicationStatus(result.route.period, now)
+                : (result.applicationStatus ?? notice.applicationStatus),
+              applicationPeriods: result.route ? [result.route.period] : notice.applicationPeriods,
+              deadline: result.route?.period.closesOn
+                ? Date.parse(
+                    `${result.route.period.closesOn}T${result.route.period.closesAt || '23:59'}:00+09:00`,
+                  )
+                : undefined,
               match: {
                 status: result.status,
                 reasons: result.reasons,
                 option: result.option,
                 routeLabel: result.route?.label,
+                routeId: result.route?.id,
+                version: reviewed.version,
               },
             };
           })
           .filter((notice) => notice !== null)
-          .sort(
-            (a, b) =>
-              Number(b.match?.status === MatchStatus.ELIGIBLE) -
-              Number(a.match?.status === MatchStatus.ELIGIBLE),
-          )
       : undefined;
   const profileParams = housingSearchParams({
     get: (key) => (typeof query[key] === 'string' ? query[key] : null),

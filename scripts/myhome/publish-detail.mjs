@@ -141,6 +141,29 @@ export function rowIdentity(field, item) {
   return [item.condition];
 }
 
+function comparisonValues(field, row, scope) {
+  if (!scope) return [];
+  const identity = JSON.stringify([field, scope.key, rowIdentity(field, row)]);
+  const entries =
+    field === 'rentTerms'
+      ? [
+          ['보증금', row.depositKrw],
+          ['월세', row.monthlyRentKrw],
+          ['계약금', row.contractKrw],
+          ['잔금', row.balanceKrw],
+        ].flatMap(([label, value]) => (Number.isSafeInteger(value) ? [[label, amount(value)]] : []))
+      : [
+          ['접수 시작', field === 'schedule' ? row.opensAt : row.startsAt],
+          ['접수 마감', field === 'schedule' ? row.closesAt : row.endsAt],
+        ].flatMap(([label, value]) => (value ? [[label, time(value)]] : []));
+  return entries.map(([label, value]) => ({
+    appliesTo: scope.appliesTo,
+    scope: identity,
+    label,
+    value,
+  }));
+}
+
 export function toPublishedDetail(approved) {
   const { pdfHash, pdfUrl, fields, reviews } = approved;
   const annexes = (approved.sources ?? []).slice(1).map(({ pdfUrl, pdfHash, format }) => ({
@@ -152,7 +175,7 @@ export function toPublishedDetail(approved) {
   const published = Object.fromEntries(
     Object.entries(sections).flatMap(([key, [title, headers, format]]) => {
       if (!Object.hasOwn(reviews, key) || !fields[key]?.length) return [];
-      const rows = fields[key].map((row) => {
+      const rows = fields[key].map((row, index) => {
         const location = approved.sourceLocations
           ? approved.sourceLocations[row.page]
           : { url: pdfUrl, page: row.page };
@@ -162,7 +185,16 @@ export function toPublishedDetail(approved) {
         if (source.protocol !== 'https:' || source.username || source.password)
           throw new Error(`${key} 항목의 원문 주소를 확인해 주세요.`);
         if (location.page) source.hash = `page=${location.page}`;
+        const comparisons =
+          key !== 'stages' || row.stage === 'application'
+            ? comparisonValues(key, row, reviews[key].comparisonScopes?.[index])
+            : [];
+        const correction = reviews[key].routeCorrections?.[index];
         return {
+          ...(correction && {
+            routeCorrection: { from: correction.from, to: { ...correction.to, version: pdfHash } },
+          }),
+          ...(comparisons.length && { comparisons }),
           ...(row.routeIds && {
             id: createHash('sha256')
               .update(JSON.stringify([rowIdentity(key, row), [...row.routeIds].sort()]))

@@ -49,12 +49,20 @@ async function ConditionsContent({ searchParams }: Props) {
     get: (key) => (typeof params[key] === 'string' ? params[key] : null),
   });
   const fromHousing = params.from === 'housing';
+  const notice =
+    fromHousing &&
+    typeof params.notice === 'string' &&
+    /^(rent|sale|sh|gh|lh|gh-apply-[0-9]+)-[0-9]+$/.test(params.notice)
+      ? params.notice
+      : undefined;
+  const housingPath = notice ? `/housing/${notice}` : '/housing';
   const item =
     typeof params.item === 'string' && /^\d{1,2}$/.test(params.item)
       ? Number(params.item)
       : undefined;
   const editParams = new URLSearchParams(filters);
   if (fromHousing) editParams.set('from', 'housing');
+  if (notice) editParams.set('notice', notice);
   if (item !== undefined) editParams.set('item', String(item));
   const editPath = `/my-page/conditions${editParams.size ? `?${editParams}` : ''}`;
   if (!account) redirect(loginPath(editPath));
@@ -66,8 +74,9 @@ async function ConditionsContent({ searchParams }: Props) {
   }
   const returnSearch = filters.size ? `?${filters}` : '';
   filters.delete('conditions');
+  if (notice) filters.set('conditions', 'on');
   const afterSave = fromHousing
-    ? `/housing${filters.size ? `?${filters}` : ''}#my-conditions`
+    ? `${housingPath}${filters.size ? `?${filters}` : ''}${notice ? '#housing-match' : '#my-conditions'}`
     : '/my-page#household-conditions';
   const editItem =
     item !== undefined && item < reviewStep && conditionSteps(profile).includes(item)
@@ -78,9 +87,9 @@ async function ConditionsContent({ searchParams }: Props) {
       {fromHousing && (
         <Link
           className="text-hub-accent inline-flex min-h-11 items-center text-sm underline"
-          href={`/housing${returnSearch}`}
+          href={`${housingPath}${returnSearch}`}
         >
-          공고 목록으로
+          {notice ? '공고 상세로' : '공고 목록으로'}
         </Link>
       )}
       <HouseholdProfileForm

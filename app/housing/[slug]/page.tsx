@@ -13,6 +13,7 @@ import HousingPublicGuide from '@/widgets/housing-notice-details/ui/HousingPubli
 import PublishedHousingDetails from '@/widgets/housing-notice-details/ui/PublishedHousingDetails';
 
 import {
+  housingConditionPath,
   housingSearchParams,
   resolveHousingRegions,
 } from '@/features/housing-filters/lib/housingSearchParams';
@@ -37,17 +38,20 @@ import { readPublishedHousingDetail } from '@/entities/housing-notices/api/readP
 import {
   ApplicationStatus,
   getApplicationStatus,
+  getRouteApplicationStatus,
 } from '@/entities/housing-notices/lib/getApplicationStatus';
 import {
   getPublicHousingGuide,
   getReviewedHousingRoutes,
 } from '@/entities/housing-notices/lib/getReviewedHousingRoutes';
 import {
+  matchHousingBudget,
   matchHousingRoutes,
   MatchStatus,
   parseHousingBudget,
   savedHousingBudget,
 } from '@/entities/housing-notices/lib/matchHousingRoutes';
+import { resolveCorrectedHousingSelection } from '@/entities/housing-notices/lib/resolveCorrectedHousingSelection';
 import { MyhomePdfStatus } from '@/entities/housing-notices/model/myhomeCatalog';
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
 import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
@@ -93,7 +97,7 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
 
   const saveControl = (
     <Suspense>
-      <NoticeSaveControl slug={result.notice.slug} relatedSlugs={result.relatedSlugs} />
+      <NoticeSaveControl result={result} searchParams={searchParams} />
     </Suspense>
   );
   const benefitControl = (
@@ -198,12 +202,66 @@ async function NoticeMatch({ result, searchParams }: NoticeBenefitsProps) {
     searchParams,
     requestTime(),
   ]);
-  if (!account || query.conditions === 'off') return null;
+  if (!account || query.conditions !== 'on') return null;
   const profile = await getHouseholdProfile(account.id).catch(() => null);
   if (!profile) return null;
   const answers = (await getHousingMatchAnswers(account.id, profile))(result.notice.slug);
   const desired = resolveHousingRegions(query.region, profile.desired_regions);
   const reviewed = getReviewedHousingRoutes(result.current, profile, answers, desired);
+  const requestedRoute = typeof query.route === 'string' ? query.route : undefined;
+  const request =
+    requestedRoute && typeof query.version === 'string'
+      ? {
+          route: requestedRoute,
+          version: query.version,
+          option: typeof query.option === 'string' ? query.option : undefined,
+        }
+      : undefined;
+  const correction =
+    request && result.current?.documentRevision && request.version !== result.current.pdfHash
+      ? resolveCorrectedHousingSelection(await readPublishedHousingDetail(result.current), request)
+      : undefined;
+  const selection = correction?.to ?? request;
+  const selectedRoute =
+    selection?.version === reviewed?.version
+      ? reviewed?.routes.find(({ id }) => id === selection?.route)
+      : undefined;
+  const selectedOption = selectedRoute?.options.find(({ id }) => id === selection?.option);
+  const correctionNotice = correction && (
+    <p role="status" className="mt-2 text-sm">
+      정정공고에서 신청 경로 또는 옵션이 변경됐어요.{' '}
+      <a className="text-hub-accent underline" href={correction.source.href}>
+        변경 근거 · {correction.source.label}
+      </a>
+    </p>
+  );
+  if (correction && (!selectedRoute || (selection?.option && !selectedOption))) {
+    return (
+      <section id="housing-match" className="border-hub-line scroll-mt-4 border-t pt-6">
+        <h2 className="text-2xl font-bold">정정된 신청 경로</h2>
+        {correctionNotice}
+        <p className="mt-2 text-sm">{correction.cells.filter(Boolean).join(' · ')}</p>
+      </section>
+    );
+  }
+  if (requestedRoute && (!selectedRoute || (selection?.option && !selectedOption))) {
+    const official =
+      result.source === 'catalog'
+        ? (result.notice.resolvedOfficialUrl ?? result.notice.officialUrl)
+        : result.notice.source.supplierNoticeUrl;
+    const source = result.current?.pdfUrl ?? official;
+    return (
+      <section id="housing-match" className="border-hub-line scroll-mt-4 border-t pt-6">
+        <h2 className="text-2xl font-bold">신청 자격과 예산</h2>
+        <p className="mt-2 text-sm">이전에 본 조건을 다시 확인해 주세요.</p>
+        {source && (
+          <a className="text-hub-accent underline" href={source}>
+            최신 공식 원문 보기
+          </a>
+        )}
+      </section>
+    );
+  }
   if (!reviewed) {
     const period = result.current && {
       startsOn: result.current.startsOn,
@@ -230,21 +288,55 @@ async function NoticeMatch({ result, searchParams }: NoticeBenefitsProps) {
   const { invalid } = parseHousingBudget(budgetInput);
   const savedBudget = savedHousingBudget(profile.housing_conditions);
   const effectiveBudget = parseHousingBudget(budgetInput, savedBudget).budget;
-  const assessed = matchHousingRoutes(reviewed.routes, desired, effectiveBudget, now, true);
+  const assessed = matchHousingRoutes(
+    selectedRoute
+      ? [{ ...selectedRoute, options: selectedOption ? [selectedOption] : selectedRoute.options }]
+      : reviewed.routes,
+    desired,
+    effectiveBudget,
+    now,
+    true,
+  );
+  const compared = selectedRoute
+    ? reviewed.routes.flatMap((route) =>
+        route.options
+          .filter((option) => route.id !== selectedRoute.id || option.id !== selectedOption?.id)
+          .map((option) => ({ route, option })),
+      )
+    : assessed.alternatives;
+  const filters = housingSearchParams({
+    get: (key) => (typeof query[key] === 'string' ? query[key] : null),
+  });
+  const conditionPath = new URL(housingConditionPath(filters), 'https://local.invalid');
+  conditionPath.searchParams.set('notice', result.notice.slug);
+  const scopedMatch = selectedRoute
+    ? {
+        ...assessed,
+        route: selectedRoute,
+        option: selectedOption ?? assessed.option,
+        applicationStatus: getRouteApplicationStatus(selectedRoute.period, now),
+        alternatives: compared,
+      }
+    : assessed;
   const match =
     invalid && assessed.status !== MatchStatus.CLOSED
-      ? { status: MatchStatus.UNKNOWN, reasons: [] }
-      : assessed;
-  if (match.status === MatchStatus.CLOSED) return null;
+      ? { ...scopedMatch, status: MatchStatus.UNKNOWN, reasons: [] }
+      : scopedMatch;
+  if (match.status === MatchStatus.CLOSED && !selectedRoute) return null;
   return (
     <HousingMatchDetails
       reviewed={reviewed}
+      correctionNotice={correctionNotice}
       answers={answers}
       match={match}
-      returnQuery={housingSearchParams({
-        get: (key) => (typeof query[key] === 'string' ? query[key] : null),
-      }).toString()}
+      returnQuery={filters.toString()}
+      conditionPath={conditionPath.pathname + conditionPath.search}
       invalidBudget={invalid}
+      budgetStatus={
+        !invalid && match.option && Object.keys(effectiveBudget).length
+          ? matchHousingBudget(match.option, effectiveBudget)
+          : undefined
+      }
       action={confirmHousingMatch.bind(null, result.notice.slug)}
     />
   );
@@ -289,13 +381,27 @@ async function NoticeBenefits({ result, searchParams }: NoticeBenefitsProps) {
   );
 }
 
-async function NoticeSaveControl({ slug, relatedSlugs }: { slug: string; relatedSlugs: string[] }) {
+async function NoticeSaveControl({ result, searchParams }: NoticeBenefitsProps) {
+  const { slug } = result.notice;
+  const { relatedSlugs } = result;
+  const query = await searchParams;
+  const reviewed = getReviewedHousingRoutes(result.current, undefined);
+  const route =
+    query.version === reviewed?.version
+      ? reviewed?.routes.find(({ id }) => id === query.route)
+      : undefined;
+  const option = route?.options.find(({ id }) => id === query.option)?.id;
   const account = await getCurrentAccount();
   const saved = account ? await getSavedHousingNotices(account.id).catch(() => null) : [];
   if (!saved) return <p role="status">관심 공고를 불러오지 못했어요.</p>;
   return (
     <SaveNoticeButton
       slug={slug}
+      selection={
+        reviewed && route && (!query.option || option)
+          ? { route: route.id, option, version: reviewed.version }
+          : undefined
+      }
       saved={saved.some((notice) => relatedSlugs.includes(notice.notice_slug))}
       signedIn={Boolean(account)}
     />

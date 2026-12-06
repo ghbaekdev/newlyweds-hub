@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 
 import type { getReviewedHousingRoutes } from '@/entities/housing-notices/lib/getReviewedHousingRoutes';
 import { type HousingMatch, MatchStatus } from '@/entities/housing-notices/lib/matchHousingRoutes';
@@ -11,6 +12,9 @@ type Props = {
   answers: Record<string, string | undefined>;
   returnQuery: string;
   invalidBudget: boolean;
+  conditionPath: string;
+  correctionNotice?: ReactNode;
+  budgetStatus?: MatchStatus;
   match: HousingMatch;
   reviewed: NonNullable<ReturnType<typeof getReviewedHousingRoutes>>;
 };
@@ -20,10 +24,24 @@ export default function HousingMatchDetails({
   answers,
   returnQuery,
   invalidBudget,
+  conditionPath,
+  correctionNotice,
+  budgetStatus,
   match,
   reviewed,
 }: Props) {
   const { option, route, alternatives } = match;
+  const eligibility = route?.conditions.some(({ status }) => status === MatchStatus.INELIGIBLE)
+    ? '입력한 자격 조건 미충족'
+    : route?.conditions.some(({ status }) => status === MatchStatus.UNKNOWN)
+      ? '자격 추가 확인 필요'
+      : '입력한 자격 조건 충족';
+  const budgetLabel =
+    budgetStatus === MatchStatus.INELIGIBLE
+      ? '예산 초과'
+      : budgetStatus === MatchStatus.ELIGIBLE
+        ? '임대 예산 충족'
+        : '예산 추가 확인 필요';
   const conditions = new Map(
     reviewed.routes.flatMap(({ conditions }) =>
       conditions.map((condition) => [condition.key, condition] as const),
@@ -47,6 +65,7 @@ export default function HousingMatchDetails({
       <p className="bg-hub-soft text-hub-accent mt-3 inline-block rounded-md px-2.5 py-1.5 text-sm font-semibold">
         {match.status}
       </p>
+      {correctionNotice}
       {invalidBudget && (
         <p role="alert" className="mt-2 text-sm text-red-700">
           예산을 확인하려면 목록에서 원 단위의 0 이상 정수를 입력해 주세요.
@@ -59,6 +78,21 @@ export default function HousingMatchDetails({
             {match.status === MatchStatus.UNKNOWN && '확인 중인 신청 경로 · '}
             {route.label} · {route.region.replace('|', ' ')}
           </p>
+          <p>
+            {eligibility}
+            {budgetStatus && ` · ${budgetLabel}`}
+          </p>
+          <ul className="grid gap-1">
+            {route.conditions.map(({ label, page, status }) => (
+              <li key={label}>
+                <a className="underline" href={`${reviewed.pdfUrl}#page=${page}`}>
+                  {label}
+                </a>{' '}
+                · {status}
+              </li>
+            ))}
+          </ul>
+          {match.applicationStatus && <p>{match.applicationStatus}</p>}
           <p>
             {route.period.opensOn} {route.period.opensAt} ~ {route.period.closesOn}{' '}
             {route.period.closesAt}
@@ -97,9 +131,7 @@ export default function HousingMatchDetails({
       )}
       {!!alternatives?.length && (
         <details className="border-hub-line mt-4 border-t pt-3 text-sm">
-          <summary className="w-fit cursor-pointer font-semibold">
-            다른 매칭 임대조건 {alternatives.length}건
-          </summary>
+          <summary className="w-fit cursor-pointer font-semibold">다른 신청 경로 보기</summary>
           <ul className="divide-hub-line mt-2 divide-y">
             {alternatives.map(({ route, option }) => (
               <li key={`${route.id}-${option.id}`} className="grid gap-1 py-2">
@@ -135,6 +167,11 @@ export default function HousingMatchDetails({
             <li key={reason}>{reason}</li>
           ))}
         </ul>
+      )}
+      {match.status === MatchStatus.UNKNOWN && (
+        <Link className="text-hub-accent mt-3 inline-block underline" href={conditionPath}>
+          내 조건 수정
+        </Link>
       )}
       {match.status !== MatchStatus.CLOSED && (
         <form action={action} className="hub-panel mt-4 grid max-w-3xl gap-3 p-4 sm:p-5">

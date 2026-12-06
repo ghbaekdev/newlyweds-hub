@@ -306,7 +306,7 @@ function isTarget(notice, today, includeClosed, includeSales) {
   );
 }
 
-async function fullDocument(directory, notice, parsed, ocr, onOcrError) {
+export async function fullDocument(directory, notice, parsed, ocr, onOcrError) {
   const documents = [
     { title: notice.title, pdfHash: notice.pdfHash, pdfUrl: notice.pdfUrl },
     ...(notice.pdfAnnexes ?? []),

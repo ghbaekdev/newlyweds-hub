@@ -225,7 +225,7 @@ export function publicationVersion({
   };
 }
 
-export function automaticRentSection(sheet, parsed) {
+export function automaticRentSection(sheet, parsed, { allScopes = false } = {}) {
   if (parsed.hasFootnotes !== false) return undefined;
   const source = new URL(sheet.pdfUrl);
   if (source.protocol !== 'https:' || source.username || source.password) return undefined;
@@ -251,16 +251,22 @@ export function automaticRentSection(sheet, parsed) {
       if (
         !explicitWon ||
         !explicitScope ||
-        !/^(?:신혼부부(?:[·ㆍ・/]한부모가족)?|한부모가족|예비신혼부부)\s*[·ㆍ・]?\s*기본\s*임대조건$/u.test(
-          qualifier ?? '',
-        ) ||
+        !(allScopes
+          ? Boolean(qualifier)
+          : /^(?:신혼부부(?:[·ㆍ・/]한부모가족)?|한부모가족|예비신혼부부)\s*[·ㆍ・]?\s*기본\s*임대조건$/u.test(
+              qualifier ?? '',
+            )) ||
         ![depositKrw, monthlyRentKrw].every((value) => Number.isSafeInteger(value) && value >= 0)
       )
         continue;
       const key = JSON.stringify([label, qualifier]);
       const cells = [label, qualifier, amount(depositKrw), amount(monthlyRentKrw)];
-      if (confirmed.has(key) && JSON.stringify(confirmed.get(key).cells) !== JSON.stringify(cells))
+      if (
+        confirmed.has(key) &&
+        (allScopes || JSON.stringify(confirmed.get(key).cells) !== JSON.stringify(cells))
+      ) {
         conflicts.add(key);
+      }
       confirmed.set(key, {
         cells,
         source: {
@@ -274,7 +280,7 @@ export function automaticRentSection(sheet, parsed) {
   const rows = [...confirmed].filter(([key]) => !conflicts.has(key)).map(([, row]) => row);
   return rows.length
     ? {
-        title: '별첨의 기본 임대조건',
+        title: allScopes ? '별첨의 주택별 임대조건' : '별첨의 기본 임대조건',
         headers: ['공급 주택', '적용 대상·조건', '보증금', '월세'],
         partial: true,
         rows,

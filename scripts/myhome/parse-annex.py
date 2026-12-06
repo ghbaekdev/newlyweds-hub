@@ -4,9 +4,11 @@ import json
 import math
 import re
 import sys
+from xml.etree.ElementTree import iterparse
 from zipfile import ZipFile
 
 from openpyxl import load_workbook
+from openpyxl.utils.cell import range_boundaries
 
 
 def clean(value):
@@ -19,6 +21,29 @@ def money(value):
         return None
     amount = int(text.replace(",", "").rstrip("원").split(".")[0])
     return amount if amount <= 9007199254740991 else None
+
+
+def merged_headers(filename, worksheet):
+    ranges = []
+    tag = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}mergeCell"
+    with ZipFile(filename) as archive, archive.open(worksheet._worksheet_path) as source:
+        for _, element in iterparse(source):
+            if element.tag == tag:
+                left, top, right, bottom = range_boundaries(element.attrib["ref"])
+                if top == bottom and left < right <= 100:
+                    ranges.append((top, left - 1, right - 1))
+            element.clear()
+    return ranges
+
+
+def header_values(ranges, number, values):
+    if not values:
+        return values
+    expanded = list(values)
+    for row, left, right in ranges:
+        if row == number and right < len(expanded) and expanded[left]:
+            expanded[left:right + 1] = [expanded[left]] * (right - left + 1)
+    return expanded
 
 
 def housing_columns(values, previous, parent):
@@ -47,14 +72,18 @@ def housing_columns(values, previous, parent):
     if not pairs:
         return None
     amounts = []
-    group = ""
     for i in pairs:
         qualifier = clean(previous[i]) if previous else ""
-        group = (clean(parent[i]) or group) if parent else ""
-        if group and qualifier in ("기본 임대조건", "임대료→보증금 최대전환시"):
-            qualifier = f"{group} · {qualifier}"
+        parent_group = clean(parent[i]) if parent else ""
+        if parent_group and qualifier in ("기본 임대조건", "임대료→보증금 최대전환시"):
+            qualifier = f"{parent_group} · {qualifier}"
         explicit_won = names[i].endswith("(원)") and names[i + 1].endswith("(원)")
-        explicit_scope = not group or bool(parent and clean(parent[i]))
+        matches_pair = all(not headers or not clean(headers[i + 1]) or
+                           clean(headers[i]) == clean(headers[i + 1])
+                           for headers in (parent, previous))
+        explicit_scope = matches_pair and bool(qualifier) and (bool(parent_group) or qualifier not in (
+            "기본 임대조건", "임대료→보증금 최대전환시",
+        ))
         amounts.append((i, qualifier or None, explicit_won, explicit_scope))
     return columns, amounts
 
@@ -100,6 +129,7 @@ def extract(filename):
                 continue
             if (sheet.max_row or 0) > 10000 or (sheet.max_column or 0) > 100:
                 raise ValueError("XLSX sheet exceeds the supported dimensions")
+            ranges = merged_headers(filename, sheet)
             headers = []
             batch = []
             layout = None
@@ -121,6 +151,7 @@ def extract(filename):
             for number, values in enumerate(sheet.iter_rows(values_only=True), 1):
                 if not any(value is not None for value in values):
                     contiguous = False
+                    previous = parent = None
                     continue
                 if any(re.match(r"^(?:※|\*|주\s*\d+\s*[.)])", clean(value)) for value in values):
                     has_footnotes = True
@@ -134,7 +165,7 @@ def extract(filename):
                         housing_units.append(unit)
                     else:
                         contiguous = False
-                parent, previous = previous, values
+                parent, previous = previous, header_values(ranges, number, values)
                 cells = [clean(value) for value in values]
                 text = f"행 {number}: " + " | ".join(cells).rstrip(" |")
                 if number <= 24 and not isinstance(values[0], (int, float)):
@@ -149,7 +180,7 @@ def extract(filename):
         workbook.close()
     if not pages:
         raise ValueError("XLSX contains no readable sheets")
-    return {"schemaVersion": 4, "pageCount": len(pages), "pages": pages, "housingUnits": housing_units, "hasFootnotes": has_footnotes}
+    return {"schemaVersion": 5, "pageCount": len(pages), "pages": pages, "housingUnits": housing_units, "hasFootnotes": has_footnotes}
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ import {
   changedConditionFields,
   conditionSteps,
   mergeConditionProfile,
+  readConditionGroup,
   readConditionStep,
   rebaseConditionDraft,
   skipConditionStep,
@@ -75,4 +76,44 @@ test('moving to a different province clears the previous district when the new d
   };
   const candidate = { applicant_residence_province: '경기도', applicant_residence_district: null };
   assert.deepEqual(changedConditionFields(candidate, base), candidate);
+});
+
+test('group submission saves region and zero budget together without reading other groups', () => {
+  const form = new FormData();
+  form.append('desired_regions', '서울특별시');
+  form.set('housing_conditions', '{"depositCapKrw":0,"totalAssetsKrw":-1}');
+  form.set('household_size', 'invalid');
+  assert.deepEqual(readConditionGroup([0, 1], form, regions, null), {
+    error: null,
+    patch: { desired_regions: ['서울특별시'], housing_conditions: { depositCapKrw: 0 } },
+  });
+});
+
+test('group submission reads marriage date using the status submitted on the same screen', () => {
+  const form = new FormData();
+  form.set('marriage_status', 'married');
+  form.set('marriage_registered_on', '2025-03-04');
+  form.set('household_size', '2');
+  form.set('housing_conditions', '{}');
+  const result = readConditionGroup([2, 3, 4, 5], form, regions, null);
+  assert.equal(result.error, null);
+  assert.equal(result.patch.marriage_registered_on, '2025-03-04');
+  assert.equal(result.patch.household_size, 2);
+});
+
+test('budget in 만원 round-trips exact won amounts and keeps a blank separate from zero', () => {
+  const form = new FormData();
+  form.set('housing_conditions', '{}');
+  form.set('depositCapManwon', '14000.0001');
+  form.set('monthlyRentCapManwon', '0');
+  assert.deepEqual(readConditionGroup([0, 1], form, regions, null), {
+    error: null,
+    patch: { housing_conditions: { depositCapKrw: 140000001, monthlyRentCapKrw: 0 } },
+  });
+  form.set('monthlyRentCapManwon', '');
+  assert.deepEqual(readConditionGroup([0, 1], form, regions, null).patch, {
+    housing_conditions: { depositCapKrw: 140000001 },
+  });
+  form.set('monthlyRentCapManwon', '0.00001');
+  assert.ok(readConditionGroup([0, 1], form, regions, null).error);
 });

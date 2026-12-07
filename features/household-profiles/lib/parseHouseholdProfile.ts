@@ -177,6 +177,10 @@ function optionalIncome(form: FormData, person: HouseholdPerson) {
       Number.MAX_SAFE_INTEGER,
     );
   }
+  return parseManwon(entry);
+}
+
+export function parseManwon(entry: FormDataEntryValue) {
   if (entry === '') return null;
   if (typeof entry !== 'string' || !/^\d+(?:\.\d{1,4})?$/.test(entry)) return undefined;
 

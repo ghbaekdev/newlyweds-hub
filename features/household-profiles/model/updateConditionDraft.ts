@@ -10,14 +10,14 @@ import { writeHouseholdConditionDraft } from '@/entities/household-profiles/api/
 import type { HouseholdProfile } from '@/entities/household-profiles/model/types';
 
 import {
-  changedConditionFields,
   type ConditionDraft,
+  conditionGroups,
   type ConditionPatch,
   conditionQuestions,
   conditionSteps,
   mergeConditionProfile,
   overlayConditionPatch,
-  readConditionStep,
+  readConditionGroup,
   rebaseConditionDraft,
   reviewStep,
   skipConditionStep,
@@ -93,17 +93,20 @@ export async function updateConditionDraft(request: Request, form: FormData): Pr
       updated = pending;
       draft = null;
     } else {
-      const available = conditionSteps(item ? applied : pending);
-      if (!conditionQuestions[step] || !available.includes(step))
-        return { error: '이전 질문의 답변을 확인해 주세요.' };
+      const group = conditionGroups.find(({ steps }) => steps[0] === step);
+      const steps: readonly number[] = item
+        ? conditionSteps(applied).filter(
+            (candidate) => candidate === step && candidate !== reviewStep,
+          )
+        : (group?.steps ?? []);
+      if (!steps.length) return { error: '이전 질문의 답변을 확인해 주세요.' };
       let change: ConditionPatch = {};
       if (intent !== 'skip') {
-        const question = conditionQuestions[step];
         const field = form.get('clearField');
-        if (
-          typeof field === 'string' &&
-          [...question.fields, ...question.housing].some((key) => key === field)
-        ) {
+        const question = steps
+          .map((index) => conditionQuestions[index])
+          .find(({ fields, housing }) => [...fields, ...housing].some((key) => key === field));
+        if (typeof field === 'string' && question) {
           const base = item ? applied : pending;
           if (
             (question.housing as readonly string[]).includes(field) &&
@@ -123,9 +126,9 @@ export async function updateConditionDraft(request: Request, form: FormData): Pr
         } else if (intent === 'clear' || field !== null) {
           return { error: '지울 답변을 다시 선택해 주세요.' };
         } else {
-          const parsed = readConditionStep(step, form, regions);
+          const parsed = readConditionGroup(steps, form, regions, item ? applied : pending);
           if (parsed.error != null) return { error: parsed.error };
-          change = changedConditionFields(parsed.patch, item ? applied : pending);
+          change = parsed.patch;
         }
       }
       if (item) {
@@ -139,13 +142,14 @@ export async function updateConditionDraft(request: Request, form: FormData): Pr
       } else {
         const patch =
           intent === 'skip'
-            ? skipConditionStep(appliedDraft, step)
+            ? steps.reduce(skipConditionStep, appliedDraft)
             : overlayConditionPatch(appliedDraft, change);
-        const nextProfile = mergeConditionProfile(applied, patch).profile;
         const nextStep =
           intent === 'clear'
             ? step
-            : (conditionSteps(nextProfile).find((candidate) => candidate > step) ?? reviewStep);
+            : intent === 'review'
+              ? reviewStep
+              : (conditionGroups.find(({ steps }) => steps[0] > step)?.steps[0] ?? reviewStep);
         draft = { patch, nextStep };
       }
     }

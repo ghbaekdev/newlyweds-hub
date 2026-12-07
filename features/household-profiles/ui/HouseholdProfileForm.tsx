@@ -16,6 +16,7 @@ import Select, { SelectItem } from '@/shared/ui/Select';
 
 import {
   type ConditionDraft,
+  conditionGroups,
   conditionQuestions,
   conditionSteps,
   mergeConditionProfile,
@@ -54,13 +55,21 @@ export default function HouseholdProfileForm({
   const [version, setVersion] = useState(initialVersion);
   const merged = mergeConditionProfile(applied, draft?.patch ?? {});
   const profile = item === undefined ? merged.profile : applied;
-  const availableSteps = conditionSteps(profile);
-  const [step, setStep] = useState(
-    () =>
+  const [step, setStep] = useState(() => {
+    const resume = initialDraft?.nextStep ?? 0;
+    return (
       item ??
-      availableSteps.find((candidate) => candidate >= (initialDraft?.nextStep ?? 0)) ??
-      reviewStep,
+      conditionGroups.find(({ steps }) => steps.some((question) => question >= resume))?.steps[0] ??
+      reviewStep
+    );
+  });
+  const groupIndex = conditionGroups.findIndex(({ steps }) => steps[0] === step);
+  const group = conditionGroups[groupIndex];
+  const questions: readonly number[] = item !== undefined ? [item] : (group?.steps ?? []);
+  const visibleQuestions = questions.filter((question) =>
+    conditionSteps(profile).includes(question),
   );
+  const [editingReview, setEditingReview] = useState(false);
   const [state, setState] = useState<Result | null>(null);
   const [pending, setPending] = useState(false);
   const [clearField, setClearField] = useState('');
@@ -84,7 +93,7 @@ export default function HouseholdProfileForm({
     if (!formRef.current || pending) return;
     if (intent === 'next' || intent === 'review' || (intent === 'previewItem' && !clearField)) {
       const invalid = formRef.current.querySelector<HTMLInputElement>(
-        `[data-step="${step}"] input:invalid`,
+        '[data-step]:not([hidden]) input:invalid',
       );
       if (invalid) {
         invalid.reportValidity();
@@ -118,6 +127,7 @@ export default function HouseholdProfileForm({
       setDraft(result.draft ?? null);
       setClearField('');
       if (intent === 'review') setReviewFrom(step);
+      setEditingReview(false);
       const next = intent === 'review' ? reviewStep : (result.draft?.nextStep ?? 0);
       if (next === step) requestAnimationFrame(() => heading.current?.focus());
       setStep(next);
@@ -137,13 +147,16 @@ export default function HouseholdProfileForm({
           : 'previewItem'
         : step === reviewStep
           ? 'apply'
-          : 'next',
+          : editingReview
+            ? 'review'
+            : 'next',
     );
   }
 
-  const entered = conditionSummary(profile, step).filter(
-    ({ value }) => value !== unenteredCondition,
-  );
+  const entered = visibleQuestions
+    .flatMap((question) => conditionSummary(profile, question))
+    .filter(({ value }) => value !== unenteredCondition);
+  const showStepActions = item === undefined && step !== reviewStep && !editingReview;
   const hasChanges = Object.keys(draft?.patch ?? {}).length > 0;
   return (
     <form ref={formRef} onSubmit={submit} noValidate className="mt-4">
@@ -152,38 +165,89 @@ export default function HouseholdProfileForm({
         className="grid gap-5"
       >
         {item === undefined && (
-          <div>
-            <p className="text-hub-muted mb-2 text-sm font-semibold">
-              {availableSteps.indexOf(step) + 1} / {availableSteps.length}
-            </p>
-            <progress
+          <div className="grid gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
+              {(step === reviewStep || groupIndex > 0 || editingReview) && (
+                <Button
+                  type="button"
+                  variant="reset"
+                  className="min-h-11 justify-self-start px-0"
+                  onClick={() => {
+                    focusStep.current = true;
+                    setState(null);
+                    setClearField('');
+                    const previous =
+                      step === reviewStep
+                        ? (reviewFrom ?? conditionGroups.at(-1)?.steps[0] ?? 0)
+                        : (conditionGroups[groupIndex - 1]?.steps[0] ?? 0);
+                    setStep(editingReview ? reviewStep : previous);
+                    setEditingReview(false);
+                  }}
+                >
+                  {editingReview ? '‹ 입력 내용 확인' : '‹ 이전'}
+                </Button>
+              )}
+              {showStepActions && (
+                <Button
+                  type="button"
+                  variant="reset"
+                  className="ml-auto rounded-md px-2 text-sm"
+                  onClick={() => void run('review')}
+                >
+                  입력한 조건 확인
+                </Button>
+              )}
+            </div>
+            <div
+              role="progressbar"
               aria-label="내 조건 입력 진행률"
-              value={availableSteps.indexOf(step) + 1}
-              max={availableSteps.length}
-              className="accent-hub-accent h-2 w-full overflow-hidden rounded-full"
-            />
+              aria-valuemin={0}
+              aria-valuenow={step === reviewStep ? conditionGroups.length + 1 : groupIndex + 1}
+              aria-valuemax={conditionGroups.length + 1}
+              className="bg-hub-line h-1 overflow-hidden rounded-full"
+            >
+              <div
+                className="bg-hub-accent h-full"
+                style={{
+                  width: `${(100 * (step === reviewStep ? conditionGroups.length + 1 : groupIndex + 1)) / (conditionGroups.length + 1)}%`,
+                }}
+              />
+            </div>
           </div>
         )}
-        <h1 ref={heading} tabIndex={-1} className="hub-page-heading text-balance">
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="text-[1.75rem] leading-tight font-bold text-balance"
+        >
           {preview || step === reviewStep
             ? '적용할 조건을 확인해 주세요'
-            : conditionQuestions[step].title}
+            : item === undefined
+              ? group?.title
+              : conditionQuestions[step].title}
         </h1>
         {item === undefined && step === 0 && (
           <p className="text-hub-muted text-sm">
             지역이나 예산 하나부터 적용할 수 있어요. 다음을 누르면 계정에 초안이 저장돼요.
           </p>
         )}
-        {[2, 3, 4, 6, 7, 9, 10].includes(step) && !preview && (
-          <p className="text-hub-muted text-sm">
-            이 답변은 맞춤 혜택과 주택 공고에서 함께 사용돼요.
-            {[9, 10].includes(step) &&
-              ' 실제 거주지는 공고의 자격이나 우선순위에 필요할 때 사용돼요.'}
-          </p>
+        {visibleQuestions.some((question) => [2, 3, 4, 6, 7, 9, 10].includes(question)) &&
+          !preview && (
+            <p className="text-hub-muted text-sm">
+              이 답변은 맞춤 혜택과 주택 공고에서 함께 사용돼요.
+              {[9, 10].includes(step) &&
+                ' 실제 거주지는 공고의 자격이나 우선순위에 필요할 때 사용돼요.'}
+            </p>
+          )}
+        {questions.length > 0 && (
+          <div hidden={Boolean(preview)}>
+            <ConditionQuestionFields
+              key={`${version}:${step}`}
+              profile={profile}
+              questions={questions}
+            />
+          </div>
         )}
-        <div hidden={Boolean(preview)}>
-          <ConditionQuestionFields key={version ?? 'initial'} profile={profile} step={step} />
-        </div>
         {!preview && entered.length > 0 && (
           <div className="border-hub-line grid gap-2 border-t pt-3 sm:flex sm:items-end">
             <Label className="grid gap-1 text-sm">
@@ -201,7 +265,7 @@ export default function HouseholdProfileForm({
               <Button
                 type="button"
                 variant="secondary"
-                className="min-h-11"
+                className="disabled:border-hub-line disabled:bg-hub-soft disabled:text-hub-muted min-h-11 shrink-0 rounded-md px-3 text-sm font-semibold enabled:cursor-pointer"
                 disabled={!clearField}
                 onClick={() => void run('clear')}
               >
@@ -212,12 +276,44 @@ export default function HouseholdProfileForm({
         )}
         {(preview || step === reviewStep) && (
           <>
-            <ConditionAnswers
-              profile={preview?.profile ?? merged.profile}
-              steps={item === undefined ? undefined : [item]}
-              changes={preview?.change ?? draft?.patch}
-              answeredOnly={!preview}
-            />
+            {item !== undefined ? (
+              <ConditionAnswers
+                profile={preview?.profile ?? merged.profile}
+                steps={[item]}
+                changes={preview?.change}
+              />
+            ) : (
+              conditionGroups.map(({ title, steps }) => (
+                <section key={title} className="border-hub-line grid gap-2 border-b pb-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <h2 className="font-semibold">{title}</h2>
+                    <Button
+                      type="button"
+                      variant="reset"
+                      aria-label={`${title} 수정`}
+                      className="min-h-11"
+                      onClick={() => {
+                        focusStep.current = true;
+                        setState(null);
+                        setEditingReview(true);
+                        setStep(steps[0]);
+                      }}
+                    >
+                      수정
+                    </Button>
+                  </div>
+                  <ConditionAnswers
+                    profile={merged.profile}
+                    steps={steps.filter((question) =>
+                      conditionSteps(merged.profile).includes(question),
+                    )}
+                    changes={draft?.patch}
+                    answeredOnly
+                    emptyLabel="입력한 조건 없음"
+                  />
+                </section>
+              ))
+            )}
             {(preview?.excluded ?? merged.excluded).length > 0 && (
               <p role="status" className="bg-hub-soft rounded-lg p-3 text-sm">
                 앞선 답변에 따라 적용에서 제외돼요.{' '}
@@ -247,27 +343,7 @@ export default function HouseholdProfileForm({
             {state.error}
           </p>
         )}
-        <div className="border-hub-line sticky bottom-0 flex flex-wrap items-center gap-2 border-t bg-white pt-3 pb-4">
-          {item === undefined && availableSteps.indexOf(step) > 0 && (
-            <Button
-              type="button"
-              variant="secondary"
-              className="min-h-11"
-              onClick={() => {
-                focusStep.current = true;
-                setState(null);
-                setClearField('');
-                setStep(
-                  step === reviewStep && reviewFrom !== undefined
-                    ? reviewFrom
-                    : availableSteps[availableSteps.indexOf(step) - 1],
-                );
-                setReviewFrom(undefined);
-              }}
-            >
-              이전
-            </Button>
-          )}
+        <div className="border-hub-line grid gap-1 border-t bg-white pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {preview && (
             <Button
               type="button"
@@ -278,46 +354,40 @@ export default function HouseholdProfileForm({
               다시 편집
             </Button>
           )}
-          <Button
-            type="submit"
-            variant="primary"
-            className="min-h-11"
-            disabled={step === reviewStep && !hasChanges}
-          >
-            {pending
-              ? '저장 중…'
-              : preview
-                ? '변경사항 적용'
-                : item !== undefined
-                  ? clearField
-                    ? '삭제 내용 확인'
-                    : '변경사항 확인'
-                  : step === reviewStep
-                    ? afterSave.startsWith('/housing')
-                      ? '저장하고 맞춤 공고 보기'
-                      : '저장하고 마이페이지로'
-                    : '다음'}
-          </Button>
-          {item === undefined && step !== reviewStep && (
-            <>
+          <div className="flex items-center gap-3">
+            {showStepActions && (
               <Button
                 type="button"
-                variant="reset"
-                className="min-h-11"
+                variant="secondary"
+                className="min-h-12 shrink-0 rounded-xl px-4 text-sm font-semibold enabled:cursor-pointer"
                 onClick={() => void run('skip')}
               >
                 나중에
               </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                className="min-h-11"
-                onClick={() => void run('review')}
-              >
-                지금까지 입력 확인
-              </Button>
-            </>
-          )}
+            )}
+            <Button
+              type="submit"
+              variant="primary"
+              className="min-h-12 w-full rounded-xl font-semibold"
+              disabled={step === reviewStep && !hasChanges}
+            >
+              {pending
+                ? '저장 중…'
+                : preview
+                  ? '변경사항 적용'
+                  : item !== undefined
+                    ? clearField
+                      ? '삭제 내용 확인'
+                      : '변경사항 확인'
+                    : step === reviewStep
+                      ? afterSave.startsWith('/housing')
+                        ? '저장하고 맞춤 공고 보기'
+                        : '저장하고 마이페이지로'
+                      : editingReview
+                        ? '수정 내용 확인'
+                        : '다음'}
+            </Button>
+          </div>
           {pending && (
             <p role="status" className="sr-only">
               조건 저장 중
@@ -346,29 +416,23 @@ export default function HouseholdProfileForm({
 
 function ConditionQuestionFields({
   profile,
-  step,
+  questions,
 }: {
   profile: HouseholdProfile | null;
-  step: number;
+  questions: readonly number[];
 }) {
   const [marriageStatus, setMarriageStatus] = useState<string>(profile?.marriage_status ?? '');
-  const [registeredOn, setRegisteredOn] = useState(profile?.marriage_registered_on ?? '');
   const [householdSize, setHouseholdSize] = useState(String(profile?.household_size ?? ''));
   const hasPartner =
     marriageStatus === MarriageStatusChoice.MARRIED ||
     marriageStatus === MarriageStatusChoice.PROSPECTIVE;
 
   return (
-    <div className="grid gap-3">
-      {step === 1 && (
-        <p className="text-hub-muted text-sm">
-          예산을 모르면 비워두세요. 비용을 0원으로 제한하려면 숫자 0을 입력하세요.
-        </p>
-      )}
-      <div data-step={0} hidden={step !== 0}>
+    <div className="grid gap-5">
+      <div data-step={0} hidden={!questions.includes(0)}>
         <DesiredRegionFields initialRegions={profile?.desired_regions ?? []} />
       </div>
-      <div data-step={2} hidden={step !== 2} className="grid gap-3 [&[hidden]]:hidden">
+      <div data-step={2} hidden={!questions.includes(2)} className="grid gap-3 [&[hidden]]:hidden">
         <Label className="grid gap-1.5 text-sm font-medium">
           혼인 상태
           <Select
@@ -384,20 +448,20 @@ function ConditionQuestionFields({
           </Select>
         </Label>
       </div>
-      <div data-step={3} hidden={step !== 3}>
-        {marriageStatus === MarriageStatusChoice.MARRIED && (
-          <Label className="grid gap-1.5 text-sm font-medium">
-            혼인신고일
-            <Input
-              name="marriage_registered_on"
-              type="date"
-              value={registeredOn}
-              onChange={(event) => setRegisteredOn(event.target.value)}
-            />
-          </Label>
-        )}
+      <div
+        data-step={3}
+        hidden={!questions.includes(3) || marriageStatus !== MarriageStatusChoice.MARRIED}
+      >
+        <Label className="grid gap-1.5 text-sm font-medium">
+          혼인신고일
+          <Input
+            name="marriage_registered_on"
+            type="date"
+            defaultValue={profile?.marriage_registered_on ?? ''}
+          />
+        </Label>
       </div>
-      <div data-step={4} hidden={step !== 4}>
+      <div data-step={4} hidden={!questions.includes(4)}>
         <Label className="grid gap-1.5 text-sm font-medium">
           가구원 수 (명)
           <Input
@@ -410,7 +474,7 @@ function ConditionQuestionFields({
           />
         </Label>
       </div>
-      <div data-step={6} hidden={step !== 6}>
+      <div data-step={6} hidden={!questions.includes(6)}>
         <HouseholdPersonFields
           person="applicant"
           label="신청자"
@@ -418,7 +482,7 @@ function ConditionQuestionFields({
           section="finances"
         />
       </div>
-      <fieldset data-step={7} hidden={step !== 7} disabled={!hasPartner}>
+      <fieldset data-step={7} hidden={!questions.includes(7) || !hasPartner} disabled={!hasPartner}>
         <HouseholdPersonFields
           person="partner"
           label="배우자 또는 결혼 예정자"
@@ -426,7 +490,7 @@ function ConditionQuestionFields({
           section="finances"
         />
       </fieldset>
-      <div data-step={9} hidden={step !== 9}>
+      <div data-step={9} hidden={!questions.includes(9)}>
         <HouseholdPersonFields
           person="applicant"
           label="신청자 거주지"
@@ -434,7 +498,11 @@ function ConditionQuestionFields({
           section="residence"
         />
       </div>
-      <fieldset data-step={10} hidden={step !== 10} disabled={!hasPartner}>
+      <fieldset
+        data-step={10}
+        hidden={!questions.includes(10) || !hasPartner}
+        disabled={!hasPartner}
+      >
         <HouseholdPersonFields
           person="partner"
           label="배우자 또는 결혼 예정자 거주지"
@@ -442,7 +510,7 @@ function ConditionQuestionFields({
           section="residence"
         />
       </fieldset>
-      <HousingConditionFields initial={profile?.housing_conditions} step={step} />
+      <HousingConditionFields initial={profile?.housing_conditions} questions={questions} />
     </div>
   );
 }

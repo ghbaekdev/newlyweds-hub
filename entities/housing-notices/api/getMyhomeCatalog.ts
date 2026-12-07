@@ -1,4 +1,4 @@
-import { cacheLife } from 'next/cache';
+import { cacheLife, io } from 'next/cache';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import 'server-only';
@@ -18,6 +18,7 @@ async function readCachedCatalog() {
 }
 
 async function readCatalog(): Promise<MyhomeCatalog | null> {
+  await io();
   let local: MyhomeCatalog | null = null;
   const dir = process.env.MYHOME_DATA_DIR || '.cache/myhome';
   try {

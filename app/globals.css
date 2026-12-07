@@ -72,6 +72,11 @@ body {
   @apply flex flex-wrap items-baseline gap-2 py-3 text-xl font-bold tracking-tight;
 }
 
+@utility hub-result-title {
+  @apply text-base leading-snug font-semibold sm:text-lg;
+  text-wrap: balance;
+}
+
 @utility hub-field {
   @apply border-hub-control text-hub-ink disabled:bg-hub-row-hover disabled:text-hub-muted min-h-11 w-full min-w-0 rounded-md border bg-white px-3 text-base;
 }

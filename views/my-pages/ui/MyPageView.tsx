@@ -43,7 +43,7 @@ export default function MyPageView({
           account={
             <>
               <section className="py-2">
-                <h2 className="text-lg font-semibold">내 정보</h2>
+                <h2 className="text-xl font-semibold">내 정보</h2>
                 <dl className="mt-3 flex gap-4 text-sm">
                   <dt className="text-hub-muted">연결된 로그인 수단</dt>
                   <dd className="font-semibold">카카오</dd>
@@ -62,11 +62,11 @@ export default function MyPageView({
                 id="household-conditions"
                 className="border-hub-line scroll-mt-6 border-t pt-6"
               >
-                <h2 className="text-lg font-semibold">내 조건</h2>
+                <h2 className="text-xl font-semibold">내 조건</h2>
                 <AppliedConditionGroups household={household} draftVersion={draftVersion} />
               </section>
               <section className="border-hub-line border-t pt-6">
-                <h2 className="text-lg font-semibold">계정 관리</h2>
+                <h2 className="text-xl font-semibold">계정 관리</h2>
                 <form method="post" action="/auth/sign-out" className="mt-4">
                   <Button
                     type="submit"
@@ -87,7 +87,7 @@ export default function MyPageView({
                   <h2 className="text-base font-semibold">저장한 공고가 없어요</h2>
                   <Link
                     href="/housing"
-                    className="text-hub-accent mt-3 inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+                    className="hub-source-link mt-3 inline-flex min-h-11 items-center font-semibold"
                   >
                     주택 공고 둘러보기
                   </Link>

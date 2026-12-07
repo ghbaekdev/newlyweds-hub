@@ -40,7 +40,7 @@ export default function SaveAccountProfileForm({ displayName }: SaveAccountProfi
   );
 
   return (
-    <form action={formAction} className="mt-5">
+    <form action={formAction} className="max-w-md">
       <Label htmlFor={nameId} className="text-sm font-semibold">
         표시 이름 <span className="text-hub-muted font-normal">(선택)</span>
       </Label>

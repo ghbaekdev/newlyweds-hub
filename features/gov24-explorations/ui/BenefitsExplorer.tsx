@@ -72,7 +72,7 @@ export default function BenefitsExplorer() {
       <div className="hub-container hub-page-content">
         <Link
           href="/benefits"
-          className="text-hub-accent -mt-2 mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold hover:underline"
+          className="text-hub-muted -mt-2 mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold hover:underline"
         >
           <ArrowLeft size={16} aria-hidden="true" /> 지원 혜택
         </Link>
@@ -80,8 +80,7 @@ export default function BenefitsExplorer() {
           <Button
             onClick={retry}
             disabled={loading}
-            variant="secondary"
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-semibold disabled:cursor-wait disabled:opacity-75"
+            className="hover:bg-hub-row-hover inline-flex min-h-11 items-center gap-2 rounded-md px-2 text-sm font-semibold disabled:cursor-wait disabled:opacity-75"
           >
             <RefreshCw
               size={16}
@@ -107,8 +106,7 @@ export default function BenefitsExplorer() {
 
         {loading && !data && (
           <div className="space-y-5">
-            <LoadingSkeleton label="보조금24 서비스 목록을 불러오는 중이에요." variant="stats" />
-            <LoadingSkeleton variant="page" />
+            <LoadingSkeleton label="보조금24 서비스 목록을 불러오는 중이에요." variant="catalog" />
           </div>
         )}
 
@@ -121,51 +119,50 @@ export default function BenefitsExplorer() {
                   ? `검색 결과 ${filtered.length}건`
                   : ''}
             </p>
-            <section
-              aria-label="원본 서비스 검색"
-              className="mb-5 flex flex-wrap items-center gap-2"
-            >
+            <section aria-label="원본 서비스 검색" className="mb-5 grid gap-2">
               <CatalogSearch
                 label="서비스명·기관·대상 검색"
                 value={query}
                 onValueChange={setQuery}
                 placeholder="서비스명·기관·대상 검색 (예: 서울, 전세)"
-                className="mb-2 basis-full"
+                className="hub-catalog-search mb-2"
               />
-              {data.stats.byKeyword.map(([k, n]) => {
-                const on = activeKeywords.has(k);
-                return (
-                  <Button
-                    key={k}
-                    aria-pressed={on}
-                    onClick={() => setKeywordOverrides((current) => ({ ...current, [k]: !on }))}
-                    className={`min-h-11 rounded-md px-3 py-1 text-sm ${
-                      on
-                        ? 'bg-hub-filter-blue-surface text-hub-filter-blue hover:bg-hub-filter-blue-hover'
-                        : 'bg-hub-filter-surface text-hub-muted hover:bg-hub-filter-hover'
-                    }`}
-                  >
-                    {k} <span className="opacity-75">{n}</span>
-                  </Button>
-                );
-              })}
-              <Select
-                className="w-fit max-w-full"
-                aria-label="소관기관유형"
-                appearance="filter"
-                highlighted={Boolean(orgType)}
-                value={orgType}
-                onValueChange={setOrgType}
-              >
-                <SelectItem value="">소관기관유형 전체</SelectItem>
-                {data.stats.byOrgType
-                  .filter(([k]) => k !== '(없음)')
-                  .map(([k]) => (
-                    <SelectItem key={k} value={k}>
-                      {k}
-                    </SelectItem>
-                  ))}
-              </Select>
+              <div className="flex flex-wrap items-center gap-2">
+                {data.stats.byKeyword.map(([k, n]) => {
+                  const on = activeKeywords.has(k);
+                  return (
+                    <Button
+                      key={k}
+                      aria-pressed={on}
+                      onClick={() => setKeywordOverrides((current) => ({ ...current, [k]: !on }))}
+                      className={`min-h-11 rounded-md px-3 py-1 text-sm ${
+                        on
+                          ? 'bg-hub-filter-surface text-hub-ink hover:bg-hub-filter-hover font-semibold'
+                          : 'text-hub-muted hover:bg-hub-row-hover'
+                      }`}
+                    >
+                      {k} <span className="text-hub-muted tabular-nums">{n}</span>
+                    </Button>
+                  );
+                })}
+                <Select
+                  className="w-fit max-w-full"
+                  aria-label="소관기관유형"
+                  appearance="filter"
+                  highlighted={Boolean(orgType)}
+                  value={orgType}
+                  onValueChange={setOrgType}
+                >
+                  <SelectItem value="">소관기관유형 전체</SelectItem>
+                  {data.stats.byOrgType
+                    .filter(([k]) => k !== '(없음)')
+                    .map(([k]) => (
+                      <SelectItem key={k} value={k}>
+                        {k}
+                      </SelectItem>
+                    ))}
+                </Select>
+              </div>
             </section>
 
             <section aria-labelledby="raw-results">
@@ -176,11 +173,11 @@ export default function BenefitsExplorer() {
                     {filtered.length.toLocaleString('ko-KR')}건
                   </span>
                 </h2>
-                <p className="text-hub-muted text-xs font-medium tracking-normal">
+                <p className="text-hub-muted text-sm font-normal tracking-normal">
                   캐시 시각 {new Date(data.fetchedAt).toLocaleString('ko-KR')} · 조회수 순
                 </p>
               </div>
-              <details className="border-hub-line border-t">
+              <details>
                 <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">
                   매칭 통계 자세히
                 </summary>
@@ -243,46 +240,38 @@ function ServiceRow({
 }) {
   const panelId = useId();
   return (
-    <li className="p-2 sm:p-3">
+    <li>
       <Button
-        className="group hover:bg-hub-row-hover min-h-11 w-full cursor-pointer rounded-lg p-2 text-left"
+        className="group hover:bg-hub-row-hover grid min-h-11 w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 py-4 text-left focus-visible:-outline-offset-2"
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={panelId}
       >
-        <span className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-semibold">{i.name}</span>
-          <span className="text-hub-muted text-xs">
-            {i.org} · {i.orgType} · {i.field} · {i.supportType}
+        <span className="grid min-w-0 gap-1">
+          <strong className="hub-result-title">{i.name}</strong>
+          <span className="text-hub-muted text-sm">
+            {[i.org, i.orgType, i.field, i.supportType].filter(Boolean).join(' · ')}
           </span>
-          <ChevronDown
-            size={18}
-            aria-hidden="true"
-            className="text-hub-accent ml-auto self-center group-aria-expanded:rotate-180 motion-safe:transition-transform"
-          />
+          {i.keywords.length > 0 && (
+            <span className="text-hub-muted text-sm">매칭 키워드 {i.keywords.join(' · ')}</span>
+          )}
         </span>
-        <span className="mt-1 flex flex-wrap gap-1">
-          {i.keywords.map((k) => (
-            <span key={k} className="bg-hub-soft text-hub-accent rounded px-1.5 text-xs">
-              {k}
-            </span>
-          ))}
-        </span>
-        <span className="text-hub-muted mt-2 grid gap-1 text-sm">
+        <ChevronDown
+          size={18}
+          aria-hidden="true"
+          className="text-hub-muted mt-1 group-aria-expanded:rotate-180 motion-safe:transition-transform"
+        />
+        <span className="text-hub-muted col-start-1 grid gap-1 text-sm leading-relaxed">
           {i.hits.slice(0, 2).map((h, idx) => (
             <span key={idx}>
-              <span className="text-hub-muted mr-1 text-xs">[{h.field}]</span>
+              <span className="text-hub-ink mr-2 font-medium">{h.field}</span>
               <Highlight text={h.snippet} />
             </span>
           ))}
         </span>
       </Button>
       <div id={panelId} hidden={!open}>
-        {open && (
-          <div>
-            <ServiceDetail id={i.id} url={i.url} />
-          </div>
-        )}
+        {open && <ServiceDetail id={i.id} url={i.url} />}
       </div>
     </li>
   );
@@ -305,7 +294,7 @@ function Breakdown({ title, rows }: { title: string; rows: [string, number][] })
         {rows.slice(0, 6).map(([k, n]) => (
           <li key={k} className="flex justify-between gap-2">
             <span className="truncate">{k}</span>
-            <span className="text-zinc-500 tabular-nums">{n}</span>
+            <span className="text-hub-muted tabular-nums">{n}</span>
           </li>
         ))}
       </ul>
@@ -319,7 +308,7 @@ function Highlight({ text }: { text: string }) {
     <>
       {text.split(HL).map((part, i) =>
         i % 2 === 1 ? (
-          <mark key={i} className="rounded bg-yellow-200 px-0.5">
+          <mark key={i} className="text-hub-ink bg-transparent font-semibold">
             {part}
           </mark>
         ) : (
@@ -358,35 +347,23 @@ function ServiceDetail({ id, url }: { id: string; url: string }) {
   if (!d) return <LoadingSkeleton className="mt-3" label="서비스 상세를 불러오는 중이에요." />;
 
   const { conditions } = d;
+  const conditionLabels = [
+    conditions.ageFrom != null || conditions.ageTo != null
+      ? `연령 ${conditions.ageFrom ?? ''}~${conditions.ageTo ?? ''}`
+      : null,
+    ...conditions.flags.map(({ label }) => label),
+  ].filter(Boolean);
   return (
-    <div className="bg-hub-row-hover mt-3 space-y-3 rounded-md p-3 text-sm">
+    <div className="max-w-3xl space-y-4 pb-6 text-sm leading-relaxed">
       <div>
-        <div className="text-hub-muted mb-1 text-xs font-medium">지원조건 (supportConditions)</div>
-        <div className="flex flex-wrap gap-1">
-          {(conditions.ageFrom != null || conditions.ageTo != null) && (
-            <span className="border-hub-line rounded border px-1.5 text-xs">
-              연령 {String(conditions.ageFrom ?? '')}~{String(conditions.ageTo ?? '')}
-            </span>
-          )}
-          {conditions.flags.map((f) => (
-            <span
-              key={f.code}
-              className="border-hub-line rounded border px-1.5 text-xs"
-              title={f.code}
-            >
-              {f.label}
-            </span>
-          ))}
-          {conditions.flags.length === 0 && (
-            <span className="text-hub-muted text-xs">표시된 조건 없음</span>
-          )}
-        </div>
+        <p className="font-semibold">지원 조건</p>
+        <p className="text-hub-muted">{conditionLabels.join(' · ') || '표시된 조건 없음'}</p>
       </div>
       {d.detail &&
         DETAIL_FIELDS.filter((f) => d.detail?.[f]).map((f) => (
           <div key={f}>
-            <div className="text-hub-muted text-xs font-medium">{f}</div>
-            <p className="whitespace-pre-line">
+            <div className="font-semibold">{f}</div>
+            <p className="text-hub-muted whitespace-pre-line">
               <Highlight text={d.detail![f]} />
             </p>
           </div>
@@ -396,7 +373,7 @@ function ServiceDetail({ id, url }: { id: string; url: string }) {
           href={url}
           target="_blank"
           rel="noreferrer"
-          className="text-hub-accent inline-block text-xs underline"
+          className="hub-source-link inline-flex min-h-11 items-center"
         >
           보조금24에서 보기
         </a>

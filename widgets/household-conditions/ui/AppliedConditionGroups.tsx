@@ -10,9 +10,10 @@ import DiscardConditionDraft from '@/features/household-profiles/ui/DiscardCondi
 
 import type { HouseholdProfile } from '@/entities/household-profiles/model/types';
 
-import Button from '@/shared/ui/Button';
-
 type Props = { household: HouseholdProfile | null | undefined; draftVersion?: string | null };
+
+const editLinkClass =
+  'bg-hub-filter-blue-surface text-hub-filter-blue hover:bg-hub-filter-blue-hover inline-flex min-h-11 items-center justify-self-start rounded-md px-4 text-sm font-semibold';
 
 export default function AppliedConditionGroups({ household, draftVersion }: Props) {
   if (household === undefined) {
@@ -24,21 +25,21 @@ export default function AppliedConditionGroups({ household, draftVersion }: Prop
   }
   const available = conditionSteps(household);
   return (
-    <div className="mt-4 grid gap-4">
+    <div className="mt-3 grid gap-6">
       {draftVersion ? (
-        <div className="border-hub-line grid gap-2 rounded-lg border p-3">
+        <div className="grid gap-2">
           <p className="font-semibold">작성 중인 초안이 있어요</p>
-          <div className="flex flex-wrap items-start gap-2">
-            <Button asChild variant="primary" className="min-h-11">
-              <Link href="/my-page/conditions">이어서 입력</Link>
-            </Button>
+          <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+            <Link href="/my-page/conditions" className={editLinkClass}>
+              이어서 입력
+            </Link>
             <DiscardConditionDraft key={draftVersion} version={draftVersion} />
           </div>
         </div>
       ) : (
-        <Button asChild variant="primary" className="min-h-11 justify-self-start">
-          <Link href="/my-page/conditions">{household ? '조건 전체 편집' : '내 조건 입력'}</Link>
-        </Button>
+        <Link href="/my-page/conditions" className={editLinkClass}>
+          {household ? '조건 전체 편집' : '내 조건 입력'}
+        </Link>
       )}
       {draftVersion === undefined && (
         <p role="status" className="text-hub-muted text-sm">
@@ -46,8 +47,8 @@ export default function AppliedConditionGroups({ household, draftVersion }: Prop
         </p>
       )}
       {conditionGroups.map(({ title, steps }) => (
-        <section key={title} className="border-hub-line rounded-lg border p-3 sm:p-4">
-          <h3 className="mb-3 font-semibold">{title}</h3>
+        <section key={title} className="border-hub-line border-t pt-4">
+          <h3 className="mb-1 text-base font-semibold">{title}</h3>
           <div className="grid gap-2">
             {steps
               .filter((step) => available.includes(step))
@@ -55,7 +56,7 @@ export default function AppliedConditionGroups({ household, draftVersion }: Prop
                 <div key={step}>
                   <Link
                     href={`/my-page/conditions?item=${step}`}
-                    className="text-hub-accent inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
+                    className="hub-source-link inline-flex min-h-11 items-center text-sm font-medium"
                   >
                     {conditionQuestions[step].label} 편집
                   </Link>

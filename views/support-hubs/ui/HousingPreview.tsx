@@ -24,9 +24,9 @@ export default function HousingPreview({ notices }: Props) {
             <Link
               href={`/housing/${notice.slug}`}
               prefetch={false}
-              className="hover:bg-hub-row-hover block px-2 py-4 focus-visible:-outline-offset-2"
+              className="hover:bg-hub-row-hover block py-4 focus-visible:-outline-offset-2"
             >
-              <h3 className="text-base leading-snug font-semibold sm:text-lg">{notice.title}</h3>
+              <h3 className="hub-result-title">{notice.title}</h3>
               <p className="text-hub-muted mt-1 text-sm">
                 {[notice.supplier, location, kind].filter(Boolean).join(' · ')}
               </p>
@@ -47,7 +47,7 @@ export default function HousingPreview({ notices }: Props) {
       })}
     </ul>
   ) : (
-    <p className="text-hub-muted px-4 py-4 text-sm sm:px-5">
+    <p className="text-hub-muted py-4 text-sm">
       {notices ? '표시할 주택 공고가 없습니다.' : '주택 공고를 불러오지 못했습니다.'}
     </p>
   );

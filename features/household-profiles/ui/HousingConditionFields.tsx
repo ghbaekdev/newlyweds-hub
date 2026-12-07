@@ -9,11 +9,12 @@ import Input from '@/shared/ui/Input';
 import Label from '@/shared/ui/Label';
 import Select, { SelectItem } from '@/shared/ui/Select';
 
-type Props = { initial?: HousingConditions | null; step: number };
+import { budgetInputNames } from '../lib/conditionDraft';
+import { formatIncomeManwon } from '../lib/parseHouseholdProfile';
+
+type Props = { initial?: HousingConditions | null; questions: readonly number[] };
 
 const amounts = {
-  depositCapKrw: '보증금 상한 (원)',
-  monthlyRentCapKrw: '월세 상한 (원)',
   assessedHouseholdIncomeKrw: '세대 합산 월평균소득 (원)',
   totalAssetsKrw: '세대 총자산 (원)',
   vehicleValueKrw: '자동차가액 (원)',
@@ -32,7 +33,7 @@ const answers = {
   hasHousingSubscription: '청약통장에 가입했나요?',
 } as const;
 
-export default function HousingConditionFields({ initial, step }: Props) {
+export default function HousingConditionFields({ initial, questions }: Props) {
   const [conditions, setConditions] = useState<HousingConditions>(initial ?? {});
   const children = conditions.children ?? [];
   const completedChildren = children.filter(({ bornOn, adoptedOn }) => bornOn || adoptedOn);
@@ -104,26 +105,40 @@ export default function HousingConditionFields({ initial, step }: Props) {
 
       <fieldset
         data-step={1}
-        hidden={step !== 1}
-        className="grid gap-3 sm:grid-cols-2 [&[hidden]]:hidden"
+        hidden={!questions.includes(1)}
+        className="grid gap-3 [&[hidden]]:hidden"
       >
-        <legend className="mb-2 font-semibold">원하는 집</legend>
-        {amount('depositCapKrw')}
-        {amount('monthlyRentCapKrw')}
+        <legend className="mb-2 font-semibold">임대 예산</legend>
+        <p className="text-hub-muted text-sm">
+          예산을 모르면 비워두세요. 비용을 0원으로 제한하려면 숫자 0을 입력하세요.
+        </p>
+        <Label className="grid gap-1 text-sm font-medium">
+          보증금 상한 (만원)
+          <Input
+            name={budgetInputNames.depositCapKrw}
+            inputMode="decimal"
+            defaultValue={formatIncomeManwon(initial?.depositCapKrw)}
+          />
+        </Label>
+        <Label className="grid gap-1 text-sm font-medium">
+          월세 상한 (만원)
+          <Input
+            name={budgetInputNames.monthlyRentCapKrw}
+            inputMode="decimal"
+            defaultValue={formatIncomeManwon(initial?.monthlyRentCapKrw)}
+          />
+        </Label>
       </fieldset>
       <fieldset
         data-step={5}
-        hidden={step !== 5}
-        className="grid gap-3 sm:grid-cols-2 [&[hidden]]:hidden"
+        hidden={!questions.includes(5)}
+        className="grid gap-3 [&[hidden]]:hidden"
       >
         <legend className="mb-2 font-semibold">우리 가구</legend>
         {answer('singleParent')}
         {answer('pregnant')}
         {children.map((child, index) => (
-          <fieldset
-            key={index}
-            className="border-hub-line grid gap-2 border p-3 sm:col-span-2 sm:grid-cols-2"
-          >
+          <fieldset key={index} className="border-hub-line grid gap-2 border p-3">
             <legend className="text-sm font-medium">자녀 {index + 1}</legend>
             {(['bornOn', 'adoptedOn'] as const).map((key) => (
               <Label key={key} className="grid gap-1 text-sm">
@@ -186,8 +201,8 @@ export default function HousingConditionFields({ initial, step }: Props) {
       </fieldset>
       <fieldset
         data-step={8}
-        hidden={step !== 8}
-        className="grid gap-3 sm:grid-cols-2 [&[hidden]]:hidden"
+        hidden={!questions.includes(8)}
+        className="grid gap-3 [&[hidden]]:hidden"
       >
         <legend className="mb-2 font-semibold">주택·소득·자산</legend>
         <Label className="grid gap-1 text-sm font-medium">
@@ -216,8 +231,8 @@ export default function HousingConditionFields({ initial, step }: Props) {
       </fieldset>
       <fieldset
         data-step={11}
-        hidden={step !== 11}
-        className="grid gap-3 sm:grid-cols-2 [&[hidden]]:hidden"
+        hidden={!questions.includes(11)}
+        className="grid gap-3 [&[hidden]]:hidden"
       >
         <legend className="mb-2 font-semibold">추가 조건</legend>
         {conditions.singleParent !== false && answer('supportedSingleParent')}

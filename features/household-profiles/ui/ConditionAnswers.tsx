@@ -6,6 +6,7 @@ type Props = {
   steps?: readonly number[];
   changes?: ConditionPatch;
   answeredOnly?: boolean;
+  emptyLabel?: string;
 };
 
 export default function ConditionAnswers({
@@ -13,6 +14,7 @@ export default function ConditionAnswers({
   steps = conditionSteps(profile),
   changes,
   answeredOnly,
+  emptyLabel,
 }: Props) {
   const answers = steps
     .filter((step) => step !== reviewStep)
@@ -24,7 +26,8 @@ export default function ConditionAnswers({
         changes?.clearHousing?.some((cleared) => cleared === key);
       return answeredOnly ? value !== unenteredCondition || changed : !changes || changed;
     });
-  if (!answers.length) return null;
+  if (!answers.length)
+    return emptyLabel ? <p className="text-hub-muted text-sm">{emptyLabel}</p> : null;
   return (
     <dl className="divide-hub-line bg-hub-soft divide-y rounded-lg px-4 text-sm">
       {answers.map(({ key, label, value }) => (

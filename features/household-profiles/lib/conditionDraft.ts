@@ -3,7 +3,11 @@ import type {
   HousingConditions,
 } from '@/entities/household-profiles/model/types';
 
-import { MarriageStatusChoice, parseHouseholdProfile } from './parseHouseholdProfile.ts';
+import {
+  MarriageStatusChoice,
+  parseHouseholdProfile,
+  parseManwon,
+} from './parseHouseholdProfile.ts';
 
 type HousingKey = keyof HousingConditions;
 type ProfileKey = Exclude<keyof HouseholdProfile, 'housing_conditions'>;
@@ -107,6 +111,11 @@ export const conditionQuestions = [
   fields: readonly ProfileKey[];
   housing: readonly HousingKey[];
 }[];
+
+export const budgetInputNames = {
+  depositCapKrw: 'depositCapManwon',
+  monthlyRentCapKrw: 'monthlyRentCapManwon',
+} as const;
 
 export const reviewStep = conditionQuestions.length;
 export const conditionGroups = [
@@ -295,6 +304,16 @@ export function readConditionStep(
       const raw = form.get('housing_conditions');
       if (typeof raw !== 'string' || raw.length > 6000) return { error };
       const housing = JSON.parse(raw);
+      if (step === 1) {
+        for (const [key, name] of Object.entries(budgetInputNames)) {
+          const input = form.get(name);
+          if (input === null) continue;
+          const amount = parseManwon(input);
+          if (amount === undefined) return { error: '임대 예산을 다시 확인해 주세요.' };
+          if (amount === null) delete housing[key];
+          else housing[key] = amount;
+        }
+      }
       if (housing.hasVehicle === false) delete housing.vehicleValueKrw;
       if (housing.hasHousingSubscription === false) delete housing.subscriptionPayments;
       scoped.set(
@@ -320,6 +339,22 @@ export function readConditionStep(
       ...(question.housing.length && { housing_conditions: parsed.data.housing_conditions }),
     } as ConditionPatch,
   };
+}
+
+export function readConditionGroup(
+  steps: readonly number[],
+  form: FormData,
+  regions: Record<string, readonly string[]>,
+  base: ConditionPatch | null,
+) {
+  let patch: ConditionPatch = {};
+  for (const step of steps) {
+    if (!conditionSteps({ ...base, ...patch }).includes(step)) continue;
+    const parsed = readConditionStep(step, form, regions);
+    if (parsed.error != null) return { error: parsed.error };
+    patch = overlayConditionPatch(patch, changedConditionFields(parsed.patch, base));
+  }
+  return { error: null, patch } as const;
 }
 
 export function changedConditionFields(

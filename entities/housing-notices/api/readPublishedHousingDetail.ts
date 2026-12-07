@@ -1,3 +1,4 @@
+import { io } from 'next/cache';
 import 'server-only';
 
 import { createServerSupabase } from '@/shared/lib/supabase/serverClient';
@@ -13,6 +14,7 @@ export async function readPublishedHousingDetail(notice: MyhomeCatalogItem | und
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
     return getPublishedHousingDetail(notice);
 
+  await io();
   const { data, error } = await createServerSupabase().rpc('read_myhome_detail', {
     notice_slug: notice.slug,
     expected_version: {

@@ -16,8 +16,8 @@ export default function BenefitsView({ children }: Props) {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Button
               asChild
-              variant="primary"
-              className="inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold"
+              variant="default"
+              className="bg-hub-filter-blue-surface text-hub-filter-blue hover:bg-hub-filter-blue-hover inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold"
             >
               <Link href={personalizedBenefitsPath} prefetch={false}>
                 우리 집에 맞는 혜택

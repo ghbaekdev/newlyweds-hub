@@ -20,10 +20,11 @@ type Props = {
   selection?: { route: string; option?: string; version: string };
 };
 
-const controlClass =
-  'border-hub-line inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
-
 export default function SaveNoticeButton({ slug, saved, signedIn, compact, selection }: Props) {
+  const controlClass = cn(
+    'inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+    !compact && 'border-hub-line border px-3',
+  );
   const toast = useToast();
   const [optimisticSaved, setOptimisticSaved] = useOptimistic(saved);
   const [, action, pending] = useActionState(async (_: null, form: FormData) => {

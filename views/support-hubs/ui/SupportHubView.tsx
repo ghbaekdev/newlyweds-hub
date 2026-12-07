@@ -35,7 +35,7 @@ export default function SupportHubView({ notices, benefits }: Props) {
           </Link>
         </header>
 
-        <div className="mt-6 grid items-start gap-8 lg:grid-cols-[1.2fr_1fr] lg:gap-12">
+        <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1.2fr_1fr] lg:gap-12">
           {sections.map(({ id, title, href, content }) => (
             <section key={id} aria-labelledby={`hub-${id}`} className="min-w-0">
               <div className="border-hub-line flex items-center justify-between gap-3 border-b">

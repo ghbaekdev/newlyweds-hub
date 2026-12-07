@@ -269,7 +269,7 @@ export default function HousingNoticeList({
           {budgetControl}
         </div>
       )}
-      <section className="hub-catalog-results mt-2 scroll-mt-4" aria-labelledby="notices-heading">
+      <section className="hub-catalog-results scroll-mt-4" aria-labelledby="notices-heading">
         <div className="flex flex-wrap items-center justify-between gap-x-4">
           <h2 id="notices-heading" className="hub-list-heading">
             공고 목록{' '}
@@ -367,19 +367,17 @@ export default function HousingNoticeList({
                 key={notice.slug}
                 className={cn(
                   'hover:bg-hub-row-hover focus-within:bg-hub-row-hover',
-                  savedSlugs && 'grid grid-cols-[minmax(0,1fr)_auto] items-center pr-2',
+                  savedSlugs && 'grid grid-cols-[minmax(0,1fr)_auto] items-start',
                 )}
               >
                 <Link
                   href={`/housing/${notice.slug}${detailQuery.size ? `?${detailQuery}` : ''}${notice.match && useMyConditions ? '#housing-match' : ''}`}
                   prefetch={false}
-                  className="block min-w-0 px-2 py-4 focus-visible:-outline-offset-2 sm:px-3"
+                  className="block min-w-0 py-4 focus-visible:-outline-offset-2"
                 >
                   <div className="grid min-w-0 flex-1 items-start gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(10rem,13rem)] lg:gap-x-5">
                     <div className="grid min-w-0 gap-1">
-                      <h3 className="text-base leading-snug font-semibold sm:text-lg">
-                        {notice.title}
-                      </h3>
+                      <h3 className="hub-result-title">{notice.title}</h3>
                       <p className="text-hub-muted text-sm">
                         {[notice.supplier, location, kindLabels[notice.kind], notice.supplyType]
                           .filter(Boolean)
@@ -406,7 +404,7 @@ export default function HousingNoticeList({
                       </span>
                     </div>
                     {notice.match && notice.match.status !== MatchStatus.CLOSED && (
-                      <div className="border-hub-line text-hub-muted mt-1 space-y-1 border-l-2 pl-3 text-sm lg:col-span-2">
+                      <div className="text-hub-muted mt-2 space-y-1 text-sm lg:col-span-2">
                         <p className="text-hub-ink font-semibold">{notice.match.status}</p>
                         {notice.match.routeLabel && !notice.match.option && (
                           <p>{notice.match.routeLabel}</p>
@@ -437,7 +435,7 @@ export default function HousingNoticeList({
                   </div>
                 </Link>
                 {savedSlugs && (
-                  <div className="pl-1">
+                  <div className="mt-1 pl-1">
                     <SaveNoticeButton
                       slug={notice.slug}
                       compact

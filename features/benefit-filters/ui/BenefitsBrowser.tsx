@@ -15,7 +15,6 @@ import {
 } from '@/entities/benefits/model/types';
 import type { Benefit, EligibilityScope as Scope } from '@/entities/benefits/model/types';
 
-import Badge from '@/shared/ui/Badge';
 import Button from '@/shared/ui/Button';
 import Checkbox from '@/shared/ui/Checkbox';
 import Collapsible, { CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/Collapsible';
@@ -277,7 +276,7 @@ export default function BenefitsBrowser({ benefits, regions, query = '' }: Props
           </span>
         </h2>
         {selectedLocal === 0 && (
-          <p className="mx-4 mb-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 sm:mx-5">
+          <p className="mb-3 text-sm text-amber-900">
             {sigungu}가 보조금24에 등록한 신혼부부 대상 자체 사업이 없습니다. 전국·{sido} 단위
             혜택만 보여 드려요. 시·구청 홈페이지에 따로 공고된 사업이 있을 수 있습니다.
           </p>
@@ -321,9 +320,9 @@ function BenefitRow({ benefit: b }: BenefitRowProps) {
   return (
     <li id={`benefit-${b.service_id}`} className="target:bg-hub-soft scroll-mt-4">
       <Collapsible className="group">
-        <CollapsibleTrigger className="hover:bg-hub-row-hover focus-visible:bg-hub-row-hover focus-visible:outline-ring group/trigger grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 px-2 py-4 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 motion-safe:transition-colors sm:px-3 lg:grid-cols-[minmax(0,1fr)_minmax(9rem,12rem)_auto] lg:gap-x-5">
+        <CollapsibleTrigger className="hover:bg-hub-row-hover focus-visible:bg-hub-row-hover focus-visible:outline-ring group/trigger grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 py-4 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 motion-safe:transition-colors lg:grid-cols-[minmax(0,1fr)_minmax(9rem,12rem)_auto] lg:gap-x-5">
           <span className="grid min-w-0 gap-1.5">
-            <strong className="text-base leading-snug font-semibold sm:text-lg">{b.name}</strong>
+            <strong className="hub-result-title">{b.name}</strong>
             <span className="text-hub-muted text-sm">
               {region || '지역 확인 필요'} · {CATEGORY[b.category] ?? b.category}
             </span>
@@ -341,33 +340,36 @@ function BenefitRow({ benefit: b }: BenefitRowProps) {
           />
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <div className="border-hub-line mx-2 mb-4 grid gap-4 border-t py-4 sm:mx-3">
-            {b.summary && <p className="text-hub-muted text-sm">{b.summary}</p>}
-            <div className="flex flex-wrap gap-1">
-              {b.marriage_max_years !== null && (
-                <Badge tone="accent">혼인 {b.marriage_max_years}년 이내</Badge>
-              )}
-              {b.prospective_allowed && <Badge tone="accent">예비부부 가능</Badge>}
-              {(b.age_min !== null || b.age_max !== null) && (
-                <Badge>
-                  {b.age_min ?? ''}~{b.age_max ?? ''}세{scope(b.eligibility.age?.scope ?? null)}
-                </Badge>
-              )}
-              {income && <Badge>{income}</Badge>}
-              {b.homeless_required && <Badge>무주택</Badge>}
-              {b.residency_required && (
-                <Badge>
-                  거주{b.residency_min_months ? ` ${b.residency_min_months}개월+` : ''}
-                  {scope(b.residency_scope)}
-                </Badge>
-              )}
-              {b.tags.map((t) => (
-                <Badge key={t}>{TAG[t] ?? t}</Badge>
-              ))}
-              {b.relevance === BenefitRelevance.INCLUDES && <Badge>신혼 포함 일반</Badge>}
-              {b.stale_suspect && <Badge tone="amber">정보 확인 필요</Badge>}
-            </div>
-            <dl className="text-hub-muted space-y-1.5 text-sm">
+          <div className="grid max-w-3xl gap-4 pb-6">
+            {b.summary && <p className="text-hub-muted leading-relaxed">{b.summary}</p>}
+            {b.stale_suspect && (
+              <p className="text-sm font-medium text-amber-900">정보 확인 필요</p>
+            )}
+            <dl className="text-hub-muted space-y-2 text-sm leading-relaxed">
+              <Row
+                k="지원 조건"
+                v={[
+                  b.marriage_max_years !== null && `혼인 ${b.marriage_max_years}년 이내`,
+                  b.prospective_allowed && '예비부부 가능',
+                  (b.age_min !== null || b.age_max !== null) &&
+                    `${b.age_min ?? ''}~${b.age_max ?? ''}세${scope(b.eligibility.age?.scope ?? null)}`,
+                  income,
+                  b.homeless_required && '무주택',
+                  b.residency_required &&
+                    `거주${b.residency_min_months ? ` ${b.residency_min_months}개월+` : ''}${scope(b.residency_scope)}`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              />
+              <Row
+                k="분류"
+                v={[
+                  ...b.tags.map((tag) => TAG[tag] ?? tag),
+                  b.relevance === BenefitRelevance.INCLUDES && '신혼 포함 일반',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              />
               <Row k="기관" v={b.org_name} />
               <Row k="금액" v={b.amount_text} />
               <Row k="거주" v={b.eligibility.residency?.text} />
@@ -419,7 +421,7 @@ function Row({ k, v }: RowProps) {
   if (!v) return null;
   return (
     <div className="flex gap-2">
-      <dt className="w-16 shrink-0 font-semibold">{k}</dt>
+      <dt className="text-hub-ink w-16 shrink-0 font-medium">{k}</dt>
       <dd>{v}</dd>
     </div>
   );

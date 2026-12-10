@@ -65,3 +65,43 @@ test('a claimed notice uses the fresh catalog and respects the previous worker r
   assert.equal(await readClaimedNotice(client, notice.slug, record, now), undefined);
   assert.deepEqual(await readClaimedNotice(client, notice.slug, record, now, true), notice);
 });
+
+test('a new table rule reopens only unresolved supported fields in a scheduled review', () => {
+  const notice = {
+    slug: 'rent-1',
+    kind: '매입임대',
+    pdfStatus: 'parsed',
+    pdfHash: 'a'.repeat(64),
+    pdfAnnexes: [{ format: 'xlsx', pdfHash: 'b'.repeat(64) }],
+  };
+  const version = { pdf: notice.pdfHash, revision: null, annexes: ['b'.repeat(64)] };
+  const record = {
+    version,
+    status: 'review',
+    nextAttempt: '2027-01-01',
+    fields: { spreadsheetRent: { status: 'review' }, overview: { status: 'published' } },
+  };
+  const now = Date.parse('2026-12-07');
+  assert.deepEqual(
+    selectDetailNotices([notice], new Map([[notice.slug, record]]), '2026-12-07', now),
+    [notice],
+  );
+  const unrelated = { ...notice, kind: '공공분양', pdfAnnexes: [] };
+  assert.deepEqual(
+    selectDetailNotices(
+      [unrelated],
+      new Map([
+        [
+          notice.slug,
+          {
+            ...record,
+            version: { ...version, annexes: [] },
+          },
+        ],
+      ]),
+      '2026-12-07',
+      now,
+    ),
+    [],
+  );
+});

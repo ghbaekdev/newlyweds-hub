@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -8,11 +8,49 @@ import test from 'node:test';
 import {
   consolidateLhCorrections,
   discoverLhPdf,
+  ensureDocumentCache,
   processPdf,
   sync,
   syncDocument,
 } from './sync.mjs';
 
+test('reparses a cached PDF page index and caches genuinely empty text pages', async (t) => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'myhome-page-index-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const source = Buffer.from('%PDF-fixture');
+  const documentHash = createHash('sha256').update(source).digest('hex');
+  const folder = path.join(directory, 'pdfs', documentHash);
+  const cache = path.join(folder, 'extracted.json');
+  await mkdir(folder, { recursive: true });
+  await writeFile(path.join(folder, 'original.pdf'), source);
+  const indexed = {
+    schemaVersion: 5,
+    documentHash,
+    status: 'page_index',
+    pages: [{ number: 1, text: '', status: 'parse_error' }],
+  };
+  await writeFile(cache, JSON.stringify(indexed));
+  const parsed = {
+    ...indexed,
+    status: 'parsed',
+    pages: [{ number: 1, text: '', status: 'ocr_needed' }],
+  };
+  const parser = path.join(directory, 'parser');
+  await writeFile(parser, `#!/bin/sh\ncat <<'EOF'\n${JSON.stringify(parsed)}\nEOF\n`, {
+    mode: 0o700,
+  });
+  const previous = process.env.MYHOME_PYTHON;
+  process.env.MYHOME_PYTHON = parser;
+  t.after(() => {
+    if (previous === undefined) delete process.env.MYHOME_PYTHON;
+    else process.env.MYHOME_PYTHON = previous;
+  });
+  const notice = { pdfHash: documentHash, officialUrl: 'https://www.myhome.go.kr/' };
+  await ensureDocumentCache(notice, directory);
+  assert.deepEqual(JSON.parse(await readFile(cache, 'utf8')), parsed);
+  await rm(parser);
+  await ensureDocumentCache(notice, directory);
+});
 test('SH and GH use the shared PDF and spreadsheet cache with their official attachment links', async (t) => {
   const directory = await mkdtemp(path.join(tmpdir(), 'myhome-sync-test-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
@@ -23,12 +61,15 @@ test('SH and GH use the shared PDF and spreadsheet cache with their official att
     const hash = createHash('sha256').update(bytes).digest('hex');
     const dir = path.join(directory, 'pdfs', hash);
     await mkdir(dir, { recursive: true });
-    await writeFile(path.join(dir, 'extracted.json'), JSON.stringify(result));
+    await writeFile(
+      path.join(dir, 'extracted.json'),
+      JSON.stringify({ ...result, documentHash: hash }),
+    );
     await writeFile(path.join(dir, `original.${type}`), bytes);
     return hash;
   };
   const pdfHash = await store(pdf, { textPages: 1, sections }, 'pdf');
-  const sheetHash = await store(xlsx, { schemaVersion: 5 }, 'xlsx');
+  const sheetHash = await store(xlsx, { schemaVersion: 6 }, 'xlsx');
   const sh = 'https://www.i-sh.co.kr/view.do?seq=313225';
   const shPdf =
     'https://www.i-sh.co.kr/main/com/file/innoFD.do?brdId=GS0401&seq=313225&fileTp=A&fileSeq=1';

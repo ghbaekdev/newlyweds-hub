@@ -2,15 +2,26 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 
 import { fullDocument } from './discover-matching.mjs';
 import { prepare, run, sourceLocations } from './extract-matching.mjs';
 import { createPublicationClient, publishDetail, recordDetailWork } from './publication-store.mjs';
-import { automaticRentSection, publicationVersion, toPublishedDetail } from './publish-detail.mjs';
+import {
+  publicationVersion,
+  toPublishedDetail,
+  verifiedSpreadsheetSection,
+} from './publish-detail.mjs';
 import { structuredInputVersion, structuredMatchingFields } from './structured-matching.mjs';
 import { ensureDocumentCache, syncDocument } from './sync.mjs';
-import { verifyDetailRows } from './verify-detail.mjs';
+import { verifyDetailRows, verifyIncomeTables } from './verify-detail.mjs';
 
+const tableRules = 1;
+const spreadsheetScope = (notice) =>
+  !notice.kind?.endsWith('분양') &&
+  !notice.pdfAnnexPending &&
+  (notice.pdfAnnexes ?? []).filter(({ format }) => format === 'xlsx').length === 1;
+const incomeScope = (notice) => /신혼.*신생아.*매입임대/u.test(notice.title ?? '');
 const day = 86400000;
 const hashPattern = /^[0-9a-f]{64}$/u;
 const sourceKey = (notice) =>
@@ -32,7 +43,26 @@ const sameVersion = (a, b) =>
 
 function matchingRecord(notice, record) {
   if (!record || !sameVersion(record.version, versionFor(notice))) return {};
-  return record.version || record.sourceKey === sourceKey(notice) ? record : {};
+  if (!record.version && record.sourceKey !== sourceKey(notice)) return {};
+  if (
+    !record.version ||
+    record.tableRules === tableRules ||
+    !['review', 'retry'].includes(record.status)
+  )
+    return record;
+  const fields = { ...record.fields };
+  const reopens = [
+    ['spreadsheetRent', spreadsheetScope(notice)],
+    ['incomeLimits', incomeScope(notice)],
+  ].filter(
+    ([field, applies]) =>
+      applies && !['published', 'not_applicable'].includes(fields[field]?.status),
+  );
+  if (!reopens.length) return record;
+  for (const [field] of reopens) {
+    if (fields[field]) fields[field] = { ...fields[field], status: 'waiting' };
+  }
+  return { ...record, fields, attempts: 0, nextAttempt: null };
 }
 
 function priority(notice, today) {
@@ -69,7 +99,12 @@ export function selectDetailNotices(notices, records, today, now) {
   return candidates.map(({ notice }) => notice);
 }
 
-class Deferred extends Error {}
+class Deferred extends Error {
+  constructor(message, code) {
+    super(message);
+    this.code = code;
+  }
+}
 
 async function rpc(client, name, args) {
   const { data, error } = await client.rpc(name, args);
@@ -142,20 +177,97 @@ async function refreshNotice(client, lease, initial, root) {
   return replaceNotice(client, lease, current, next);
 }
 
-async function publishWorkerDetail(client, notice, lease, detail, reviews) {
+class StageFailure extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
+}
+
+async function readCurrentDetail(client, notice) {
+  const expected = versionFor(notice);
+  if (!expected) return null;
+  return rpc(client, 'read_myhome_detail', {
+    notice_slug: notice.slug,
+    expected_version: expected,
+  });
+}
+
+function samePublishedRow(actual, expected) {
+  return (
+    actual &&
+    isDeepStrictEqual(actual.cells, expected.cells) &&
+    (expected.source.table
+      ? actual.source.documentHash === expected.source.documentHash &&
+        actual.source.label === expected.source.label &&
+        new URL(actual.source.href).hash === new URL(expected.source.href).hash &&
+        isDeepStrictEqual(actual.source.table, expected.source.table) &&
+        isDeepStrictEqual(actual.footnotes, expected.footnotes)
+      : actual.source.documentHash === expected.source.documentHash &&
+        new URL(actual.source.href).hash === new URL(expected.source.href).hash)
+  );
+}
+
+async function publishWorkerDetail(client, notice, lease, detail, reviews, state) {
+  const previousCounts = state.stages.publication?.counts;
+  state.stages.publication = { status: 'pending', counts: previousCounts };
   const status = await publishDetail(client, notice.slug, detail, {
     lease,
     documentRevision: notice.documentRevision,
     pdfAnnexPending: notice.pdfAnnexPending,
     review: { method: 'verified-worker', reviews },
   });
-  if (status === 'stale') throw new Deferred('게시 전에 공식 문서 버전이 변경됐어요.');
-  return status;
+  if (status === 'stale')
+    throw new Deferred('게시 전에 공식 문서 버전이 변경됐어요.', 'source_version_changed');
+  if (status === 'held') {
+    state.stages.publication = { status: 'held', code: 'source_pending' };
+    return {};
+  }
+  let current;
+  try {
+    current = await readCurrentDetail(client, notice);
+  } catch (error) {
+    throw new StageFailure('publication_readback', error.message);
+  }
+  if (!current)
+    throw new StageFailure(
+      'publication_readback',
+      '현재 공고 버전에서 게시 결과를 확인하지 못했어요.',
+    );
+  const counts = {};
+  for (const [field, section] of Object.entries(detail.sections)) {
+    const actual = current.sections[field];
+    if (!isDeepStrictEqual(actual?.headers, section.headers)) continue;
+    counts[field] = section.rows.filter((row) =>
+      actual.rows.some((saved) =>
+        samePublishedRow(saved, {
+          ...row,
+          source: {
+            ...row.source,
+            documentHash:
+              row.source.documentHash ??
+              [detail, ...detail.annexes].find(
+                ({ pdfUrl }) => pdfUrl.split('#')[0] === row.source.href.split('#')[0],
+              )?.pdfHash,
+          },
+        }),
+      ),
+    ).length;
+  }
+  state.stages.publication = {
+    status: Object.entries(detail.sections).every(
+      ([field, section]) => counts[field] === section.rows.length,
+    )
+      ? 'confirmed'
+      : 'partial',
+    counts: { ...previousCounts, ...counts },
+  };
+  return counts;
 }
 
 const documentFolder = (root, hash) => path.join(root, 'pdfs', hash);
 
-async function publishParsedSections({ client, notice, lease, fields, main }) {
+async function publishParsedSections({ client, notice, lease, fields, main, state }) {
   const field = notice.kind.endsWith('분양') ? 'saleTerms' : 'rentTerms';
   const amounts =
     notice.pdfAnnexPending || fields[field]?.status === 'published'
@@ -174,8 +286,23 @@ async function publishParsedSections({ client, notice, lease, fields, main }) {
       ),
     ].map(([, count, unit]) => ({ label: '총 공급 호수', value: `${count}${unit}`, page: number })),
   );
+  const income =
+    main.documentHash === notice.pdfHash &&
+    !notice.pdfAnnexPending &&
+    fields.incomeLimits?.status !== 'published'
+      ? verifyIncomeTables(main.pages)
+      : null;
+  if (income && (income.accepted.length || income.withheld)) {
+    state.stages.validation.incomeLimits = {
+      accepted: income.accepted.length,
+      withheld: income.withheld,
+      held: income.held,
+      ...(income.withheld && { code: 'evidence_mismatch' }),
+    };
+  }
   const found = {
     ...(prices.length && { [field]: prices }),
+    ...(income?.accepted.length && { incomeLimits: income.accepted }),
     ...(!fields.overview && totals.length === 1 && { overview: totals }),
   };
   if (!Object.keys(found).length) return;
@@ -190,7 +317,7 @@ async function publishParsedSections({ client, notice, lease, fields, main }) {
     ]),
   );
   const annexes = notice.pdfAnnexes ?? [];
-  await publishWorkerDetail(
+  const confirmed = await publishWorkerDetail(
     client,
     notice,
     lease,
@@ -201,9 +328,11 @@ async function publishParsedSections({ client, notice, lease, fields, main }) {
       reviews,
     }),
     reviews,
+    state,
   );
   if (prices.length) {
     fields[field] =
+      confirmed[field] === prices.length &&
       prices.length === amounts.length &&
       (field === 'rentTerms' || prices.every(({ paymentSchedule }) => paymentSchedule))
         ? { status: 'published', rows: prices.length }
@@ -213,10 +342,27 @@ async function publishParsedSections({ client, notice, lease, fields, main }) {
             reason: '일부 금액 또는 납부 일정을 확인해야 해요.',
           };
   }
-  if (found.overview) fields.overview = { status: 'waiting', rows: 1 };
+  if (found.overview) fields.overview = { status: 'waiting', rows: confirmed.overview ?? 0 };
+  if (found.incomeLimits)
+    fields.incomeLimits = {
+      status:
+        !income.withheld && confirmed.incomeLimits === income.accepted.length
+          ? 'published'
+          : 'waiting',
+      rows: confirmed.incomeLimits ?? 0,
+    };
 }
 
-async function prepareSections({ client, root, notice, lease, state, budget, jobRoot }) {
+async function prepareSections({
+  client,
+  root,
+  notice,
+  lease,
+  state,
+  budget,
+  jobRoot,
+  cacheErrors,
+}) {
   const main = await json(path.join(documentFolder(root, notice.pdfHash), 'extracted.json'));
   const annexes = notice.pdfAnnexes ?? [];
   const sheets = annexes.filter(({ format }) => format === 'xlsx');
@@ -224,44 +370,86 @@ async function prepareSections({ client, root, notice, lease, state, budget, job
   const fields = (state.fields ??= {});
   fields[sale ? 'rentTerms' : 'saleTerms'] = { status: 'not_applicable' };
 
-  if (!fields.spreadsheetRent || fields.spreadsheetRent.status === 'waiting') {
+  state.stages.parsing = {
+    pdf: {
+      status: main.status,
+      pages: main.pageCount,
+      incomeTables: main.pages.reduce(
+        (total, { incomeTables }) => total + (incomeTables?.length ?? 0),
+        0,
+      ),
+      errors: main.pages
+        .filter(({ status }) => status === 'parse_error')
+        .map(({ number, errorType }) => ({ number, errorType })),
+      ocrPages: main.pages
+        .filter(({ status }) => status === 'ocr_needed')
+        .map(({ number }) => number),
+    },
+    annexErrors: cacheErrors,
+  };
+  if (!['published', 'not_applicable'].includes(fields.spreadsheetRent?.status)) {
     if (sale || (!sheets.length && !notice.pdfAnnexPending)) {
       fields.spreadsheetRent = { status: 'not_applicable' };
     } else if (
+      spreadsheetScope(notice) &&
       !notice.documentRevision &&
-      !notice.pdfAnnexPending &&
-      sheets.length === 1 &&
-      /(?:첨부|별첨|붙임).{0,30}(?:주택\s*(?:내역|목록)|공급\s*주택\s*목록)/u.test(
+      /(?:첨부|별첨|붙임).{0,45}(?:주택\s*(?:내역|목록)|공급\s*(?:대상\s*)?주택\s*목록)/u.test(
         main.pages.map(({ text }) => text).join('\n'),
-      )
+      ) &&
+      !cacheErrors[sheets[0].pdfHash]
     ) {
       const [sheet] = sheets;
       const parsed = await json(path.join(documentFolder(root, sheet.pdfHash), 'extracted.json'));
-      const section = automaticRentSection(sheet, parsed, { allScopes: true });
-      if (section) {
-        await publishWorkerDetail(
-          client,
-          notice,
-          lease,
-          {
-            pdfHash: notice.pdfHash,
-            pdfUrl: notice.pdfUrl,
-            annexes,
-            sections: { spreadsheetRent: section },
-          },
-          { spreadsheetRent: { sheet: sheet.pdfHash, source: 'xlsx' } },
-        );
-      }
-      fields.spreadsheetRent = section
-        ? { status: 'published', rows: section.rows.length }
-        : { status: 'review', reason: '별첨의 열, 단위 또는 조건을 확인할 수 없어요.' };
+      const totals = main.pages.flatMap(({ attachedSupplyCount }) => attachedSupplyCount ?? []);
+      const result = verifiedSpreadsheetSection(
+        sheet,
+        parsed,
+        totals.length === 1 ? totals[0] : undefined,
+      );
+      const { section, withheld } = result;
+      state.stages.parsing.xlsx = { status: 'parsed', households: result.households };
+      state.stages.validation.spreadsheetRent = {
+        accepted: section?.rows.length ?? 0,
+        withheld,
+        held: result.held,
+        ...(!section && { code: 'spreadsheet_scope' }),
+      };
+      const confirmed = section
+        ? await publishWorkerDetail(
+            client,
+            notice,
+            lease,
+            {
+              pdfHash: notice.pdfHash,
+              pdfUrl: notice.pdfUrl,
+              annexes,
+              sections: { spreadsheetRent: section },
+            },
+            { spreadsheetRent: { sheet: sheet.pdfHash, source: 'xlsx' } },
+            state,
+          )
+        : {};
+      fields.spreadsheetRent =
+        section && !withheld && confirmed.spreadsheetRent === section.rows.length
+          ? { status: 'published', rows: confirmed.spreadsheetRent }
+          : {
+              status: 'review',
+              rows: confirmed.spreadsheetRent ?? 0,
+              code: section ? 'evidence_mismatch' : 'spreadsheet_scope',
+              reason: '별첨의 열, 단위 또는 조건을 확인할 수 없어요.',
+            };
     } else {
-      fields.spreadsheetRent = { status: 'review', reason: '별첨의 적용 범위를 확인해야 해요.' };
+      const code = Object.values(cacheErrors)[0]?.code ?? 'spreadsheet_scope';
+      fields.spreadsheetRent = {
+        status: 'review',
+        code,
+        reason: '별첨의 원문 또는 적용 범위를 확인해야 해요.',
+      };
     }
     await saveQueue(client, notice.slug, lease, state);
   }
 
-  await publishParsedSections({ client, notice, lease, fields, main });
+  await publishParsedSections({ client, notice, lease, fields, main, state });
   await saveQueue(client, notice.slug, lease, state);
 
   const requested = Object.keys(structuredMatchingFields).filter(
@@ -270,17 +458,34 @@ async function prepareSections({ client, root, notice, lease, state, budget, job
       (!notice.pdfAnnexPending || field === 'overview'),
   );
   if (!requested.length) return;
-  if (budget.parserOnly) throw new Deferred('이번 실행은 공식 파서에서 확인한 항목을 처리했어요.');
+  if (budget.parserOnly) {
+    const code = state.stages.parsing.pdf.errors.length
+      ? 'pdf_parse_error'
+      : state.stages.parsing.pdf.ocrPages.length
+        ? 'ocr_needed'
+        : 'model_disabled';
+    state.stages.extraction = { status: 'held', code, fields: requested };
+    throw new Deferred('공식 파서로 확인한 항목을 처리했어요.');
+  }
 
   const currentAnnexes = annexes.filter(
-    ({ title, format }) => title !== '정정 전 공식 공고문' && format !== 'xlsx',
+    ({ title, format, pdfHash }) =>
+      title !== '정정 전 공식 공고문' && format !== 'xlsx' && !cacheErrors[pdfHash],
   );
   // Keep the full source version in the job while excluding superseded and XLSX pages from PDF claims.
   const ordered = [...currentAnnexes, ...annexes.filter((item) => !currentAnnexes.includes(item))];
   let ocrFailed = false;
-  const parsed = await fullDocument(root, { ...notice, pdfAnnexes: ordered }, main, true, () => {
-    ocrFailed = true;
-  });
+  const parsed = await fullDocument(
+    root,
+    { ...notice, pdfAnnexes: ordered },
+    main,
+    true,
+    () => {
+      ocrFailed = true;
+    },
+    cacheErrors,
+  );
+  if (ocrFailed) state.stages.extraction = { status: 'held', code: 'ocr_needed' };
   const currentSources = parsed.sources.slice(0, currentAnnexes.length + 1);
   const pageNumbers = parsed.pages
     .filter(({ number }) =>
@@ -301,22 +506,6 @@ async function prepareSections({ client, root, notice, lease, state, budget, job
   if (!dir) return;
   const job = await json(path.join(dir, 'job.json'));
   job.input.automatic = true;
-  job.input.reviewNotes = Object.fromEntries(
-    requested.flatMap((field) =>
-      fields[field]?.reason
-        ? [
-            [
-              field,
-              {
-                reason: fields[field].reason,
-                verifiedEvidence: fields[field].confirmed ?? [],
-                attempts: state.attempts,
-              },
-            ],
-          ]
-        : [],
-    ),
-  );
   await writeFile(path.join(dir, 'job.json'), JSON.stringify(job));
   const batchId = (key) => `${notice.slug}/worker/batch/${key}`;
   let remainingForNotice = 2;
@@ -324,7 +513,7 @@ async function prepareSections({ client, root, notice, lease, state, budget, job
     await run(jobRoot, dir, state.attempts ? 'sol' : 'luna', false, {
       beforeBatch: async (checkAuth) => {
         if (budget.remaining <= 0 || remainingForNotice <= 0 || Date.now() >= budget.deadline)
-          throw new Deferred('이번 실행의 Codex 호출 한도에 도달했어요.');
+          throw new Deferred('이번 실행의 Codex 호출 한도에 도달했어요.', 'extraction_limit');
         await saveQueue(client, notice.slug, lease, state);
         if (!budget.authenticated) {
           try {
@@ -332,7 +521,7 @@ async function prepareSections({ client, root, notice, lease, state, budget, job
             budget.authenticated = true;
           } catch (error) {
             budget.remaining = 0;
-            throw new Deferred(error.message);
+            throw new StageFailure('extraction_auth', error.message);
           }
         }
         budget.remaining--;
@@ -351,22 +540,32 @@ async function prepareSections({ client, root, notice, lease, state, budget, job
         recordDetailWork(client, batchId(key), notice.slug, 'candidate', record),
     }),
   );
+  if (candidate.run.deferred)
+    state.stages.extraction = { status: 'held', ...candidate.run.deferred };
   const published = {};
   const reviews = {};
   const outcomes = {};
   for (const field of requested) {
-    const confirmedEvidence = new Set(fields[field]?.confirmed ?? []);
-    const rows = (candidate.output[field] ?? []).filter(
-      ({ evidence }) => !confirmedEvidence.has(evidence),
-    );
+    const rows = candidate.output[field] ?? [];
     const { accepted, withheld } = verifyDetailRows(field, rows, job.input.pages);
     const incomplete = Boolean(
       withheld ||
+      candidate.run.deferred ||
+      Object.keys(cacheErrors).length ||
       ocrFailed ||
       candidate.rejected[field] ||
       candidate.output.unresolved.some((item) => item.field === field) ||
-      job.input.pages.some(({ text }) => !/[가-힣A-Za-z]{2,}/u.test(text)),
+      job.input.pages.some(
+        ({ text, status }) => status === 'parse_error' || !/[가-힣A-Za-z]{2,}/u.test(text),
+      ),
     );
+    const priorValidation = state.stages.validation[field];
+    state.stages.validation[field] = {
+      ...priorValidation,
+      accepted: (priorValidation?.accepted ?? 0) + accepted.length,
+      withheld: (priorValidation?.withheld ?? 0) + withheld,
+      ...(withheld && { code: 'evidence_mismatch' }),
+    };
     if (accepted.length) {
       published[field] = accepted;
       reviews[field] = {
@@ -394,7 +593,7 @@ async function prepareSections({ client, root, notice, lease, state, budget, job
           };
   }
   if (Object.keys(published).length) {
-    const status = await publishWorkerDetail(
+    const counts = await publishWorkerDetail(
       client,
       notice,
       lease,
@@ -406,18 +605,24 @@ async function prepareSections({ client, root, notice, lease, state, budget, job
         reviews,
       }),
       reviews,
+      state,
     );
-    if (status === 'held') {
-      for (const field of Object.keys(published)) {
-        outcomes[field] = {
-          ...fields[field],
-          status: 'waiting',
-          reason: '공식 별첨 확보 후 확인할 항목이에요.',
-        };
-      }
+    for (const [field, rows] of Object.entries(published)) {
+      if (counts[field] === rows.length) continue;
+      outcomes[field] = {
+        ...fields[field],
+        status: 'waiting',
+        code: 'publication_readback',
+        reason: '현재 공고 버전에서 일부 게시 행을 확인하지 못했어요.',
+      };
     }
   }
   Object.assign(fields, outcomes);
+  if (candidate.run.deferred) {
+    const { code, reason } = candidate.run.deferred;
+    if (code === 'extraction_limit') throw new Deferred(reason, code);
+    throw new StageFailure(code, reason);
+  }
 }
 
 async function readCatalog(client) {
@@ -444,6 +649,8 @@ async function processNotice(client, slug, options, budget) {
   const root = options.root;
   const jobRoot = path.join(root, 'worker', lease);
   let notice;
+  let before;
+  let after;
   let state = saved;
   try {
     // Another worker can finish this notice while the current run is processing earlier items.
@@ -455,6 +662,10 @@ async function processNotice(client, slug, options, budget) {
       ...matchingRecord(initial, saved),
       version: versionFor(initial),
       sourceKey: sourceKey(initial),
+      tableRules,
+      reasonCode: null,
+      reason: null,
+      stages: { source: { status: 'pending' }, validation: {} },
       lastAttempt: new Date().toISOString(),
     };
     // Refresh known notices on a longer cadence, and always recheck missing or changed originals.
@@ -470,28 +681,51 @@ async function processNotice(client, slug, options, budget) {
       state = {
         attempts: 0,
         ...previous,
+        tableRules,
+        stages: state.stages,
         lastAttempt: state.lastAttempt,
         version,
         sourceKey: sourceKey(notice),
       };
-      if (!version) throw new Error('공식 PDF를 확보하지 못했어요.');
+      if (!version) throw new StageFailure('source_missing', '공식 PDF를 확보하지 못했어요.');
       try {
-        await ensureDocumentCache(notice, root);
+        before = await readCurrentDetail(client, notice);
+      } catch (error) {
+        throw new StageFailure('publication_readback', error.message);
+      }
+      state.stages.source = { status: 'version_confirmed', version };
+      const cacheErrors = {};
+      const onAnnexError = (document, error) => {
+        cacheErrors[document.pdfHash] = {
+          code: /파싱/u.test(error.message) ? 'parse_error' : 'source_missing',
+          reason: error.message,
+        };
+      };
+      try {
+        await ensureDocumentCache(notice, root, onAnnexError);
       } catch {
         notice = await refreshNotice(client, lease, notice, root);
         if (!sameVersion(version, versionFor(notice)))
-          throw new Deferred('공식 문서 버전이 갱신됐어요.');
-        await ensureDocumentCache(notice, root);
+          throw new Deferred('공식 문서 버전이 갱신됐어요.', 'source_version_changed');
+        await ensureDocumentCache(notice, root, onAnnexError);
       }
+      state.stages.source.status = Object.keys(cacheErrors).length ? 'partial' : 'confirmed';
       await mkdir(jobRoot, { recursive: true, mode: 0o700 });
       await symlink(path.join(root, 'pdfs'), path.join(jobRoot, 'pdfs'), 'dir');
-      await prepareSections({ client, root, notice, lease, state, budget, jobRoot });
+      await prepareSections({ client, root, notice, lease, state, budget, jobRoot, cacheErrors });
       const statuses = Object.values(state.fields ?? {}).map(({ status }) => status);
+      if (Object.keys(cacheErrors).length) {
+        throw new StageFailure(
+          Object.values(cacheErrors)[0].code,
+          '공식 별첨 확인을 완료하지 못했어요.',
+        );
+      }
       if (notice.pdfAnnexPending || statuses.includes('waiting')) {
         throw new Error('공식 원문이나 검증이 필요한 항목이 남아 있어요.');
       }
       state.status = statuses.includes('review') ? 'review' : 'complete';
       state.reason = null;
+      state.reasonCode = null;
       state.nextAttempt = new Date(
         Date.now() + (priority(notice, options.today) === 3 ? 90 : 1) * day,
       ).toISOString();
@@ -499,6 +733,17 @@ async function processNotice(client, slug, options, budget) {
   } catch (error) {
     if (!notice) throw error;
     state.reason = error.message;
+    state.reasonCode =
+      error.code ??
+      (state.stages.publication?.status === 'pending'
+        ? 'publication_failed'
+        : (state.stages.extraction?.code ??
+          (['pending', 'version_confirmed'].includes(state.stages.source.status)
+            ? /파싱/u.test(error.message)
+              ? 'parse_error'
+              : 'source_missing'
+            : 'unresolved')));
+
     if (!(error instanceof Deferred)) state.attempts++;
     state.status = state.attempts >= options.retries ? 'review' : 'retry';
     const delay =
@@ -507,12 +752,43 @@ async function processNotice(client, slug, options, budget) {
         : Math.min(day, options.retryDelay * 2 ** Math.max(0, state.attempts - 1));
     state.nextAttempt = new Date(Date.now() + delay).toISOString();
   } finally {
+    if (notice && versionFor(notice)) {
+      try {
+        after = await readCurrentDetail(client, notice);
+      } catch (error) {
+        state.stages.publication = {
+          status: 'failed',
+          code: 'publication_readback',
+          reason: error.message,
+        };
+      }
+    }
     await rm(jobRoot, { force: true, recursive: true });
     await saveQueue(client, slug, lease, state, true);
   }
+  const rows = (detail) =>
+    Object.entries(detail?.sections ?? {}).flatMap(([field, section]) =>
+      section.rows.map((row) => ({ field, row })),
+    );
+  const prior = rows(before);
+  const current = rows(after);
+  const existingRows = current.filter(({ field, row }) =>
+    prior.some((entry) => entry.field === field && isDeepStrictEqual(entry.row.cells, row.cells)),
+  ).length;
   return {
     slug,
     status: state.status,
+    stages: state.stages,
+    fields: Object.fromEntries(
+      Object.entries(state.fields ?? {}).map(([key, field]) => [
+        key,
+        { status: field.status, rows: field.rows, code: field.code, reason: field.reason },
+      ]),
+    ),
+    reasonCode: state.reasonCode ?? null,
+    publishedRows: current.length,
+    existingRows: before === undefined ? null : existingRows,
+    newRows: before === undefined ? null : current.length - existingRows,
     ...(state.reason && { reason: state.reason }),
   };
 }
@@ -569,7 +845,36 @@ async function main() {
     const result = await processNotice(client, notice.slug, options, budget);
     if (result) results.push(result);
   }
-  console.log(JSON.stringify({ results }, null, 2));
+  const summary = results.reduce(
+    (totals, result) => {
+      if (result.publishedRows) totals.confirmed++;
+      if (result.publishedRows && result.status !== 'complete') totals.partial++;
+      if (result.status === 'complete') totals.completed++;
+      totals.newRows += result.newRows ?? 0;
+      totals.existingRows += result.existingRows ?? 0;
+      for (const { accepted, withheld } of Object.values(result.stages.validation)) {
+        totals.verifiedRows += accepted;
+        totals.withheldRows += withheld;
+      }
+      if (!result.newRows) {
+        const reason =
+          result.reasonCode ?? (result.publishedRows ? 'already_published' : 'no_verified_rows');
+        totals.noNewPublication[reason] = (totals.noNewPublication[reason] ?? 0) + 1;
+      }
+      return totals;
+    },
+    {
+      confirmed: 0,
+      partial: 0,
+      completed: 0,
+      newRows: 0,
+      existingRows: 0,
+      verifiedRows: 0,
+      withheldRows: 0,
+      noNewPublication: {},
+    },
+  );
+  console.log(JSON.stringify({ summary, results }, null, 2));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

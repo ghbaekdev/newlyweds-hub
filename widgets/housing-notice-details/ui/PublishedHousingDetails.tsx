@@ -23,7 +23,13 @@ const sectionOrder = [
 export default function PublishedHousingDetails({ detail }: Props) {
   const sections = sectionOrder.flatMap((id) => {
     const section = detail.sections[id];
-    return section?.rows.length ? [{ id, ...section }] : [];
+    if (!section?.rows.length) return [];
+    const sharedFootnotes = (section.rows[0].footnotes ?? []).filter(({ locator, text }) =>
+      section.rows.every(({ footnotes }) =>
+        footnotes?.some((note) => note.locator === locator && note.text === text),
+      ),
+    );
+    return [{ id, ...section, sharedFootnotes }];
   });
   if (!sections.length) return null;
 
@@ -83,7 +89,7 @@ export default function PublishedHousingDetails({ detail }: Props) {
           </a>
         ))}
       </nav>
-      {sections.map(({ id, title, headers, rows, partial }) => (
+      {sections.map(({ id, title, headers, rows, partial, sharedFootnotes }) => (
         <section
           key={id}
           id={`reviewed-${id}`}
@@ -97,6 +103,15 @@ export default function PublishedHousingDetails({ detail }: Props) {
             <p className="text-hub-muted mt-1 text-sm">
               원문 확인을 마친 항목부터 표시하고 있어요.
             </p>
+          )}
+          {sharedFootnotes.length > 0 && (
+            <ul className="text-hub-muted mt-2 space-y-1 text-sm">
+              {sharedFootnotes.map(({ locator, text }) => (
+                <li key={JSON.stringify([locator, text])}>
+                  {text} <span className="whitespace-nowrap">({locator})</span>
+                </li>
+              ))}
+            </ul>
           )}
           <div
             className="mt-3 overflow-x-auto"
@@ -118,7 +133,7 @@ export default function PublishedHousingDetails({ detail }: Props) {
                 </tr>
               </thead>
               <tbody className="divide-hub-line divide-y">
-                {rows.map(({ cells, source }) => (
+                {rows.map(({ cells, source, footnotes }) => (
                   <tr key={JSON.stringify([cells, source.href, source.label])}>
                     {cells.map((cell, index) => (
                       <td
@@ -135,6 +150,21 @@ export default function PublishedHousingDetails({ detail }: Props) {
                       >
                         {source.label}
                       </a>
+                      {footnotes
+                        ?.filter(
+                          ({ locator, text }) =>
+                            !sharedFootnotes.some(
+                              (note) => note.locator === locator && note.text === text,
+                            ),
+                        )
+                        .map(({ locator, text }) => (
+                          <p
+                            key={JSON.stringify([locator, text])}
+                            className="text-hub-muted mb-2 min-w-52"
+                          >
+                            {text} <span className="whitespace-nowrap">({locator})</span>
+                          </p>
+                        ))}
                     </td>
                   </tr>
                 ))}

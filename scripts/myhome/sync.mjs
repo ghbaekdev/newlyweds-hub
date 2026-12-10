@@ -200,6 +200,14 @@ export async function consolidateLhCorrections(notices, touched) {
   }
 }
 
+function currentParserCache(saved, format, hash) {
+  return (
+    saved?.schemaVersion === (format === 'xlsx' ? 6 : 5) &&
+    saved.documentHash === hash &&
+    saved.status !== 'page_index'
+  );
+}
+
 export async function processPdf(directory, bytes, parse) {
   if (bytes.subarray(0, 5).toString() !== '%PDF-') throw new Error('Attachment is not a PDF');
   return cacheDocument(directory, bytes, parse, 'pdf');
@@ -216,7 +224,7 @@ async function cacheDocument(directory, bytes, parse, extension, refresh = false
     !refresh &&
     saved &&
     (await stat(original).catch(() => null)) &&
-    (extension !== 'xlsx' || saved.schemaVersion === 5)
+    (!saved.schemaVersion || currentParserCache(saved, extension, hash))
   )
     return { hash, result: saved };
 
@@ -588,32 +596,38 @@ export async function syncDocument(notice, directory, onRevision = () => {}) {
   };
 }
 
-export async function ensureDocumentCache(notice, directory) {
+export async function ensureDocumentCache(notice, directory, onAnnexError) {
   const referer = notice.resolvedOfficialUrl ?? notice.officialUrl;
   const provider = documentProvider(referer);
-  for (const { pdfHash, pdfUrl, format = 'pdf' } of [notice, ...(notice.pdfAnnexes ?? [])]) {
-    if (!/^[a-f0-9]{64}$/.test(pdfHash)) throw new Error('공식 문서 해시 형식 오류');
-    const folder = path.join(directory, 'pdfs', pdfHash);
-    const original = path.join(folder, `original.${format}`);
-    const saved = await readJson(path.join(folder, 'extracted.json'), null);
-    const local = await readFile(original).catch((error) => {
-      if (error.code !== 'ENOENT') throw error;
-      return null;
-    });
-    if (local && createHash('sha256').update(local).digest('hex') !== pdfHash)
-      throw new Error('로컬 공식 원문 해시가 달라요.');
-    if (local && saved?.schemaVersion === (format === 'xlsx' ? 5 : 4)) continue;
-    const bytes = local ?? (await readAttachment(await fetchDocument(pdfUrl, provider, referer)));
-    if (createHash('sha256').update(bytes).digest('hex') !== pdfHash)
-      throw new Error('공식 파일이 변경되어 카탈로그를 다시 확인해야 해요.');
-    if (format === 'xlsx')
-      await cacheDocument(
-        directory,
-        bytes,
-        (file) => readDocument(file, './parse-annex.py'),
-        format,
-      );
-    else await cacheDocument(directory, bytes, runParser, 'pdf', true);
+  for (const document of [notice, ...(notice.pdfAnnexes ?? [])]) {
+    const { pdfHash, pdfUrl, format = 'pdf' } = document;
+    try {
+      if (!/^[a-f0-9]{64}$/.test(pdfHash)) throw new Error('공식 문서 해시 형식 오류');
+      const folder = path.join(directory, 'pdfs', pdfHash);
+      const original = path.join(folder, `original.${format}`);
+      const saved = await readJson(path.join(folder, 'extracted.json'), null);
+      const local = await readFile(original).catch((error) => {
+        if (error.code !== 'ENOENT') throw error;
+        return null;
+      });
+      if (local && createHash('sha256').update(local).digest('hex') !== pdfHash)
+        throw new Error('로컬 공식 원문 해시가 달라요.');
+      if (local && currentParserCache(saved, format, pdfHash)) continue;
+      const bytes = local ?? (await readAttachment(await fetchDocument(pdfUrl, provider, referer)));
+      if (createHash('sha256').update(bytes).digest('hex') !== pdfHash)
+        throw new Error('공식 파일이 변경되어 카탈로그를 다시 확인해야 해요.');
+      if (format === 'xlsx')
+        await cacheDocument(
+          directory,
+          bytes,
+          (file) => readDocument(file, './parse-annex.py'),
+          format,
+        );
+      else await cacheDocument(directory, bytes, runParser, 'pdf', true);
+    } catch (error) {
+      if (document === notice || !onAnnexError) throw error;
+      onAnnexError(document, error);
+    }
   }
 }
 

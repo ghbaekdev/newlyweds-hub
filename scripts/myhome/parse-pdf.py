@@ -1,8 +1,10 @@
 """Extract searchable text, and identify consistently structured selection tables."""
 
+import hashlib
 import json
 import re
 import sys
+from pathlib import Path
 
 
 def cleaned(value):
@@ -186,6 +188,77 @@ def rent_tables(page):
     return verified
 
 
+def income_tables(page):
+    result = []
+    lines = page.extract_text_lines(return_chars=False)
+    for table in page.find_tables():
+        rows = table.extract()
+        if not rows or cleaned(rows[0][0]) != "구분" or len(rows[0]) < 3:
+            continue
+        if not all(re.fullmatch(r"\d+인\s*가구", cleaned(text)) for text in rows[0][1:]):
+            continue
+        header = table.rows[0].cells
+        if any(box is None for box in header):
+            continue
+        left, top, right, bottom = table.bbox
+
+        def source(line):
+            return {"text": line["text"], "bbox": [line[key] for key in ("x0", "top", "x1", "bottom")]}
+
+        before = [line for line in lines if top - 160 <= line["top"] < top and line["bottom"] <= top]
+        nearby = []
+        for line in lines:
+            if bottom <= line["top"] <= bottom + 55:
+                if re.match(r"^※.*자산기준\s*\([^)]*순위\)\s*$", line["text"]) and "소득" not in line["text"]:
+                    break
+                nearby.append(line)
+        captions = [source(line) for line in before if
+                    re.search(r"전년도 도시근로자.*월평균소득 금액\(원\)", line["text"])]
+        defaults = [source(line) for line in before if
+                    re.search(r"1[·ㆍ]2[·ㆍ]3[·ㆍ]4[·ㆍ]5.*월평균소득의\s*\d+%\s*이하", line["text"])]
+        duals = [source(line) for line in before if
+                 re.search(r"본인 및 배우자 모두 소득이 있는 경우\s*\d+%\s*이하", line["text"])]
+        if not (len(captions) == len(defaults) == len(duals) == 1):
+            continue
+        notes = [source(line) for line in nearby if re.match(r"^[*※]", line["text"])]
+        known_notes = [note for note in notes if
+                       re.search(r"가산 적용한 금액|소득[·ㆍ]자산 검증 불필요", note["text"])]
+        unresolved = [note for note in notes if note not in known_notes]
+        expected_ratios = [re.search(r"(\d+%)\s*이하", note["text"])[1]
+                           for note in (defaults[0], duals[0])]
+        found_ratios = set()
+        cells = []
+        for index, row in enumerate(rows[1:], 1):
+            row_boxes = table.rows[index].cells
+            marker = row_boxes[0]
+            if not marker or not re.fullmatch(r"\d+%", cleaned(row[0])):
+                continue
+            found_ratios.add(cleaned(row[0]))
+            for column in range(1, len(header)):
+                x0, _, x1, _ = header[column]
+                box = (x0, marker[1], x1, marker[3])
+                inside = left <= x0 < x1 <= right and top <= marker[1] < marker[3] <= bottom
+                actual = row_boxes[column]
+                # Recover missing extract_tables cells only where no other row cell crosses the column.
+                overlaps = any(other and other[0] < x1 - 0.5 and other[2] > x0 + 0.5
+                               for j, other in enumerate(row_boxes) if j != column)
+                raw = cleaned(page.crop(box).extract_text()) if inside and not overlaps else ""
+                text = cleaned(row[column])
+                cells.append({
+                    "row": index + 1, "column": column + 1,
+                    "ratio": {"text": cleaned(row[0]), "bbox": marker},
+                    "size": {"text": cleaned(rows[0][column]), "bbox": header[column]},
+                    "amount": {"text": raw, "bbox": box},
+                    "ambiguous": bool(overlaps or (actual and (text != raw or
+                                      any(abs(a - b) > 1 for a, b in zip(actual, box))))),
+                })
+        result.append({"bbox": table.bbox, "caption": captions[0], "default": defaults[0],
+                       "dual": duals[0], "footnotes": known_notes, "unresolvedFootnotes": unresolved,
+                       "cells": cells, "columnCount": len(header) - 1,
+                       "missingRatios": [ratio for ratio in expected_ratios if ratio not in found_ratios]})
+    return result
+
+
 def extract(filename):
     import pdfplumber
 
@@ -193,26 +266,42 @@ def extract(filename):
     sections = []
     with pdfplumber.open(filename) as document:
         for page in document.pages:
-            text = (page.extract_text(layout=True) or "").replace("\x00", "").strip()
-            page_data = {"number": page.page_number, "text": text}
-            if re.search(r"공급금액|주택가격|분양가", text):
-                amounts = sale_tables(page)
-                if amounts:
-                    page_data["saleTerms"] = amounts
-            if re.search(r"임대보증금|월임대료", text):
-                rents = rent_tables(page)
-                if rents:
-                    page_data["rentTerms"] = rents
+            page_data = {"number": page.page_number, "text": "", "status": "parse_error"}
+            try:
+                text = (page.extract_text(layout=True) or "").replace("\x00", "").strip()
+                page_data = {"number": page.page_number, "text": text, "status": "text" if re.search(r"[가-힣A-Za-z]{2,}", text) else "ocr_needed"}
+                if "가구원수별" in re.sub(r"\s+", "", text) and "월평균소득" in re.sub(r"\s+", "", text):
+                    tables = income_tables(page)
+                    if tables:
+                        page_data["incomeTables"] = tables
+                supply = re.findall(r"다가구\s*등\s*주택\s*([\d,]+)\s*호\s*\([^)]*첨부[^)]*주택\s*목록", text)
+                if len(supply) == 1:
+                    page_data["attachedSupplyCount"] = int(supply[0].replace(",", ""))
+                if re.search(r"공급금액|주택가격|분양가", text):
+                    amounts = sale_tables(page)
+                    if amounts:
+                        page_data["saleTerms"] = amounts
+                if re.search(r"임대보증금|월임대료", text):
+                    rents = rent_tables(page)
+                    if rents:
+                        page_data["rentTerms"] = rents
+                # Full documents are retained, but automatic display uses only recognized tables.
+                if "평가요소" in text.replace(" ", "") or "자격요건" in text.replace(" ", ""):
+                    for rows in page.extract_tables():
+                        section = identify_table(rows)
+                        if section:
+                            sections.append({**section, "sourcePage": page.page_number})
+            except Exception as error:
+                page_data["status"] = "parse_error"
+                page_data["errorType"] = type(error).__name__
             pages.append(page_data)
-            # Full documents are retained, but automatic display uses only recognized tables.
-            if "평가요소" in text.replace(" ", "") or "자격요건" in text.replace(" ", ""):
-                for rows in page.extract_tables():
-                    section = identify_table(rows)
-                    if section:
-                        sections.append({**section, "sourcePage": page.page_number})
             page.close()
     return {
-        "schemaVersion": 4,
+        "schemaVersion": 5,
+        "documentHash": hashlib.sha256(Path(filename).read_bytes()).hexdigest(),
+        "status": ("page_index" if all(page["status"] == "parse_error" for page in pages)
+                   else "partial" if any(page["status"] == "parse_error" for page in pages)
+                   else "parsed"),
         "pageCount": len(pages),
         "textPages": sum(bool(re.search(r"[가-힣A-Za-z]{2,}", page["text"])) for page in pages),
         "pages": pages,
@@ -225,10 +314,12 @@ def page_index(filename):
 
     with PdfDocument(filename) as document:
         pages = [
-            {"number": number, "text": ""}
+            {"number": number, "text": "", "status": "parse_error"}
             for number in range(1, len(document) + 1)
         ]
-    return {"schemaVersion": 4, "pageCount": len(pages), "textPages": 0, "pages": pages, "sections": []}
+    return {"schemaVersion": 5, "status": "page_index",
+            "documentHash": hashlib.sha256(Path(filename).read_bytes()).hexdigest(),
+            "pageCount": len(pages), "textPages": 0, "pages": pages, "sections": []}
 
 
 if __name__ == "__main__":

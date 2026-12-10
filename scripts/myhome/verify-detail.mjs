@@ -1,4 +1,7 @@
 import { rowIdentity } from './publish-detail.mjs';
+import { verifyIncomeTables } from './structured-evidence.mjs';
+
+export { verifyIncomeTables, verifySpreadsheetRows } from './structured-evidence.mjs';
 
 const normalize = (text) => text.normalize('NFKC').replace(/\s+/gu, ' ').trim();
 const compact = (text) => normalize(text).replaceAll(' ', '');
@@ -143,14 +146,35 @@ export function verifyDetailRows(field, rows, pages) {
         .map((line) => ({ number, line: normalize(line) })),
     );
 
-  for (const row of rows) {
+  const structured = field === 'incomeLimits' ? verifyIncomeTables(pages).accepted : [];
+  for (const claim of rows) {
+    let row = claim;
+    const candidate = structured.find(
+      (entry) =>
+        entry.page === row.page &&
+        [
+          entry.structuredEvidence.value.text,
+          `${entry.limitPercent}% ${entry.structuredEvidence.value.text}`,
+        ].some((text) => compact(text) === compact(row.evidence ?? '')),
+    );
+    if (candidate) {
+      const fields = ['householdType', 'employment', 'householdSize', 'limitPercent', 'limitKrw'];
+      if (
+        fields.some((key) => row[key] !== candidate[key]) ||
+        row.eligibleChildren != null ||
+        (row.qualifier && compact(row.qualifier) !== compact(candidate.qualifier))
+      )
+        continue;
+      row = { ...candidate, evidence: row.evidence };
+    }
     const evidence = normalize(row.evidence);
     const matching = sourceLines.filter(({ line }) => line === evidence);
     if (
-      evidence.length < 6 ||
-      matching.length !== 1 ||
-      matching[0].number !== row.page ||
-      !checks[field]?.(row, evidence)
+      !candidate &&
+      (evidence.length < 6 ||
+        matching.length !== 1 ||
+        matching[0].number !== row.page ||
+        !checks[field]?.(row, evidence))
     )
       continue;
 

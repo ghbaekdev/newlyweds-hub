@@ -483,6 +483,7 @@ export async function prepare(directory, slug, scope, expectedHash, indexedPages
   if (!Object.keys(input.fields).length) return null;
   for (const annex of input.sources?.slice(1) ?? []) {
     ensure(/^[a-f0-9]{64}$/.test(annex.pdfHash), '공식 별첨 해시 형식 오류');
+    if (annex.lastPage < annex.firstPage) continue;
     const filename = annex.format === 'xlsx' ? 'original.xlsx' : 'original.pdf';
     const original = path.join(directory, 'pdfs', annex.pdfHash, filename);
     ensure(digest(await readFile(original)) === annex.pdfHash, '공식 별첨 파일 해시가 달라요.');
@@ -551,7 +552,7 @@ function promptFor(job, input) {
   }
 - 적용 경로가 여러 개면 routeIds 배열에 함께 넣는다. 모든 결과의 page는 해당 필드에 허용된 PDF 쪽 번호다. evidence는 그 쪽에서 그대로 찾을 수 있는 연속된 원문 또는 표 행이다. 중요한 숫자나 주택형, 시간 등 3글자 이상의 짧은 연속 구절을 고른다. 표에서 열이 끼어 문구가 나뉘면 같은 쪽에서 그대로 확인할 수 있는 구절을 원문 순서대로 최대 네 개 골라 정확히 ' … '로 구분한다. 본문이 비어 있으면 이미지의 원문을 전사한다. 이유나 재서술을 evidence에 넣지 않는다.
 - 확인할 수 없는 조건과 금액은 결과 행을 만들지 말고 unresolved에 이유와 근거를 적는다. 결과가 일부만 추출된 경우에도 놓친 부분을 unresolved에 남긴다.
-${input.automatic ? '- 자동 게시용 근거는 적용 대상, 항목, 단위와 값이 같은 줄에 있는 경우 줄 전체를 그대로 인용한다. verifiedEvidence에 기록된 줄은 이미 검증했으므로 다시 추출하지 않는다. 옆 줄이나 다른 열에서 해석해야 하는 값은 unresolved로 남긴다.' : ''}
+${input.automatic ? '- 자동 게시용 근거는 적용 대상, 항목, 단위와 값이 같은 줄에 있는 경우 줄 전체를 그대로 인용한다. verifiedEvidence에 기록된 줄은 이미 검증했으므로 다시 추출하지 않는다. 인식된 가구원 수별 소득표는 해당 칸의 금액을 evidence에 그대로 쓰고 page에 표의 근거 번호를 적는다. 그 밖에 옆 줄이나 다른 열과 대조해야 하는 값은 unresolved로 남긴다.' : ''}
 ${input.full ? '- 이 입력은 전체 공고 처리 중 한 묶음이다. 결과의 page는 근거 번호다. 이 묶음에 관련 내용이 없거나 별첨 위치만 안내하면 해당 배열을 비운다. 이 묶음 자체에 조건이나 표가 있으나 값이 불명확할 때만 unresolved에 적는다.' : ''}
 ${input.pages.some(({ format }) => format === 'xlsx') ? '- 스프레드시트는 제목의 행 범위 안에서만 추출하고 범위 밖의 반복 행은 머리글과 단위 확인에 사용한다. 임대보증금(원)과 월임대료(원)로 표기된 쌍은 해당 열의 기본 임대조건이다. 전환이라는 표시가 없어도 추출한다. 각 소득 구간 또는 대상 열마다 별도 행을 만들고 condition에 “기본 · [원문의 소득 구간 또는 대상]”을 적는다. unit에는 소재지와 동·호 또는 원문에서 확인하는 개별 주택 식별자를 적는다. 같은 행의 주택 식별자와 두 금액을 근거에 인용한다.' : ''}
 
@@ -747,7 +748,11 @@ async function readAnnexInventory(directory, sources, work) {
     try {
       ensure(digest(await readFile(original)) === pdfHash, '별첨 파일 해시가 달라요.');
       let data = await json(cache);
-      if (data.schemaVersion !== 3 || !Array.isArray(data.housingUnits)) {
+      if (
+        data.schemaVersion !== 6 ||
+        data.documentHash !== pdfHash ||
+        !Array.isArray(data.housingUnits)
+      ) {
         const parser = fileURLToPath(new URL('./parse-annex.py', import.meta.url));
         const result = spawnSync(
           executable(process.env.MYHOME_PYTHON || 'python3'),
@@ -763,7 +768,9 @@ async function readAnnexInventory(directory, sources, work) {
         ensure(result.status === 0, '공식 XLSX에서 주택 목록을 읽을 수 없어요.');
         data = JSON.parse(result.stdout);
         ensure(
-          data.schemaVersion === 3 && Array.isArray(data.housingUnits),
+          data.schemaVersion === 6 &&
+            data.documentHash === pdfHash &&
+            Array.isArray(data.housingUnits),
           '별첨 규격을 확인해 주세요.',
         );
         await save(cache, data);
@@ -834,99 +841,111 @@ export async function run(directory, jobDir, stage, recheck = false, worker) {
       const parts = splitFullInput(input);
       const cacheDir = path.join(jobDir, `${stage}-batches`);
       if (input.full) await mkdir(cacheDir, { recursive: true, mode: 0o700 });
+      let deferred;
       for (const [index, batch] of parts.entries()) {
-        const prompt = promptFor(job, batch);
-        const outputSchema = schemaFor(batch);
-        const key = digest(
-          JSON.stringify([
-            model,
-            effort,
-            job.pdfHash,
-            job.documentRevision,
-            job.pdfAnnexPending,
-            batch.sources,
-            outputSchema,
-            prompt,
-          ]),
-        );
-        const cachedFile = path.join(cacheDir, `${key}.json`);
-        const cached = worker
-          ? await worker.readBatch(key)
-          : input.full && (await exists(cachedFile))
-            ? await json(cachedFile)
-            : null;
-        if (cached) {
-          batches.push(checkFields(batch, cached.output, { allowEmpty: true }));
-          if (cached.usage) usage.push(cached.usage);
-          console.error(`${job.slug} ${stage} ${index + 1}/${parts.length} 이전 결과 사용`);
-          continue;
+        try {
+          const prompt = promptFor(job, batch);
+          const outputSchema = schemaFor(batch);
+          const key = digest(
+            JSON.stringify([
+              ...(worker ? ['verified-worker'] : [model, effort]),
+              job.pdfHash,
+              job.documentRevision,
+              job.pdfAnnexPending,
+              batch.sources,
+              outputSchema,
+              prompt,
+            ]),
+          );
+          const cachedFile = path.join(cacheDir, `${key}.json`);
+          const cached = worker
+            ? await worker.readBatch(key)
+            : input.full && (await exists(cachedFile))
+              ? await json(cachedFile)
+              : null;
+          if (cached) {
+            batches.push(checkFields(batch, cached.output, { allowEmpty: true }));
+            if (cached.usage) usage.push(cached.usage);
+            console.error(`${job.slug} ${stage} ${index + 1}/${parts.length} 이전 결과 사용`);
+            continue;
+          }
+          ensure(!recheck, `${index + 1}/${parts.length} 묶음의 원본 응답을 찾지 못했어요.`);
+          if (worker) await worker.beforeBatch(checkAuth);
+          if (input.full)
+            console.error(`${job.slug} ${stage} ${index + 1}/${parts.length} 추출 중`);
+          await save(schema, outputSchema);
+          await rm(result, { force: true });
+          const images = await imageInputs(job, batch, directory, work);
+          const completed = spawnSync(
+            codex,
+            [
+              '--ask-for-approval',
+              'never',
+              'exec',
+              '--ignore-user-config',
+              '--ignore-rules',
+              '--disable',
+              'shell_tool',
+              '--disable',
+              'image_generation',
+              '-c',
+              'web_search="disabled"',
+              '--sandbox',
+              'read-only',
+              '--ephemeral',
+              '--skip-git-repo-check',
+              '--model',
+              model,
+              '-c',
+              `model_reasoning_effort="${effort}"`,
+              '--output-schema',
+              schema,
+              '-o',
+              result,
+              ...images,
+              '--json',
+              '-',
+            ],
+            {
+              cwd: work,
+              env,
+              input: prompt,
+              encoding: 'utf8',
+              timeout: 240000,
+              maxBuffer: 4 * 1024 * 1024,
+            },
+          );
+          if (worker && completed.error?.code === 'ETIMEDOUT') {
+            const error = new Error('Codex 추출 시간이 초과됐어요.');
+            error.code = 'extraction_timeout';
+            throw error;
+          }
+          ensure(
+            completed.status === 0,
+            `Codex 종료 상태 ${completed.status ?? completed.error?.code ?? '미확인'} (${index + 1}/${parts.length}). 로그인, 사용량 한도 또는 실행 로그를 확인해 다시 시도해 주세요.`,
+          );
+          const output = await json(result);
+          batches.push(checkFields(batch, output, { allowEmpty: input.full }));
+          const counts = (completed.stdout ?? '')
+            .split('\n')
+            .flatMap((line) => {
+              try {
+                const event = JSON.parse(line);
+                return event.type === 'turn.completed' ? [event.usage] : [];
+              } catch {
+                return [];
+              }
+            })
+            .at(-1);
+          if (counts) usage.push(counts);
+          const record = { output, usage: counts ?? null };
+          if (worker) await worker.writeBatch(key, record);
+          else if (input.full) await save(cachedFile, record);
+        } catch (error) {
+          if (!worker) throw error;
+          deferred = { code: error.code ?? 'extraction_failed', reason: error.message };
+          break;
         }
-        ensure(!recheck, `${index + 1}/${parts.length} 묶음의 원본 응답을 찾지 못했어요.`);
-        if (worker) await worker.beforeBatch(checkAuth);
-        if (input.full) console.error(`${job.slug} ${stage} ${index + 1}/${parts.length} 추출 중`);
-        await save(schema, outputSchema);
-        await rm(result, { force: true });
-        const images = await imageInputs(job, batch, directory, work);
-        const completed = spawnSync(
-          codex,
-          [
-            '--ask-for-approval',
-            'never',
-            'exec',
-            '--ignore-user-config',
-            '--ignore-rules',
-            '--disable',
-            'shell_tool',
-            '--disable',
-            'image_generation',
-            '-c',
-            'web_search="disabled"',
-            '--sandbox',
-            'read-only',
-            '--ephemeral',
-            '--skip-git-repo-check',
-            '--model',
-            model,
-            '-c',
-            `model_reasoning_effort="${effort}"`,
-            '--output-schema',
-            schema,
-            '-o',
-            result,
-            ...images,
-            '--json',
-            '-',
-          ],
-          {
-            cwd: work,
-            env,
-            input: prompt,
-            encoding: 'utf8',
-            timeout: 240000,
-            maxBuffer: 4 * 1024 * 1024,
-          },
-        );
-        ensure(
-          completed.status === 0,
-          `Codex 종료 상태 ${completed.status ?? completed.error?.code ?? '미확인'} (${index + 1}/${parts.length}). 로그인, 사용량 한도 또는 실행 로그를 확인해 다시 시도해 주세요.`,
-        );
-        const output = await json(result);
-        batches.push(checkFields(batch, output, { allowEmpty: input.full }));
-        const counts = (completed.stdout ?? '')
-          .split('\n')
-          .flatMap((line) => {
-            try {
-              const event = JSON.parse(line);
-              return event.type === 'turn.completed' ? [event.usage] : [];
-            } catch {
-              return [];
-            }
-          })
-          .at(-1);
-        if (counts) usage.push(counts);
-        const record = { output, usage: counts ?? null };
-        if (worker) await worker.writeBatch(key, record);
-        else if (input.full) await save(cachedFile, record);
       }
       const checked = mergeBatches(input, batches, worker);
       const annexInventory =
@@ -958,6 +977,7 @@ export async function run(directory, jobDir, stage, recheck = false, worker) {
           elapsedMs: Date.now() - started,
           usage: input.full ? usage : (usage[0] ?? null),
           ...(input.full ? { batchCount: batches.length } : {}),
+          ...(deferred && { deferred }),
         },
         output: checked.output,
         rejected: checked.rejected,

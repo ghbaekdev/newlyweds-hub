@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 
+import { verifySpreadsheetRows } from './structured-evidence.mjs';
+
 const amount = (value) => (value == null ? '—' : `${value.toLocaleString('ko-KR')}원`);
 const time = (value) => value?.replace('T', ' ').replace(/:00\+09:00$/, '') ?? '';
 const period = (start, end) => [time(start), time(end)].filter(Boolean).join(' ~ ');
@@ -201,7 +203,21 @@ export function toPublishedDetail(approved) {
               .digest('hex'),
           }),
           cells: format(row),
-          source: { href: source.href, label: location.locator ?? `원문 ${location.page}쪽` },
+          source: {
+            href: source.href,
+            label:
+              location.locator ??
+              (row.structuredEvidence
+                ? `원문 ${location.page}쪽 · ${row.limitPercent}% 행 · ${row.householdSize}인 가구 열`
+                : `원문 ${location.page}쪽`),
+            ...(row.structuredEvidence && { table: row.structuredEvidence }),
+          },
+          ...(row.footnotes?.length && {
+            footnotes: row.footnotes.map((note) => ({
+              ...note,
+              locator: location.page && note.bbox ? `원문 ${location.page}쪽` : note.locator,
+            })),
+          }),
           ...((row.stage === 'application' || key === 'schedule') && { application: true }),
         };
       });
@@ -222,6 +238,54 @@ export function publicationVersion({
     annexes: [...new Set(annexes.map(({ pdfHash: hash }) => hash))].sort(),
     revision: documentRevision,
     ...(pdfAnnexPending && { annexPending: true }),
+  };
+}
+
+export function verifiedSpreadsheetSection(sheet, parsed, expectedHouseholds) {
+  const result = verifySpreadsheetRows(parsed, sheet.pdfHash);
+  const source = new URL(sheet.pdfUrl);
+  if (
+    source.protocol !== 'https:' ||
+    source.username ||
+    source.password ||
+    (expectedHouseholds != null && expectedHouseholds !== result.households)
+  ) {
+    return {
+      ...result,
+      withheld: result.withheld + result.accepted.length,
+      held: [
+        ...result.held,
+        ...result.accepted.map(({ location }) => ({ ...location, code: 'supply_count_mismatch' })),
+      ],
+    };
+  }
+  const rows = result.accepted.map(({ unit, rent, evidence, footnotes }) => ({
+    cells: [
+      join(unit.group, unit.address, unit.building, unit.unit),
+      join(rent.qualifier, unit.zeroDeposit && `무보증 월세 ${unit.zeroDeposit}`),
+      amount(rent.depositKrw),
+      amount(rent.monthlyRentKrw),
+    ],
+    source: {
+      href: source.href,
+      label: `${unit.sheet} ${rent.data.deposit.cell}:${unit.identifiers.zeroDeposit?.data.cell ?? rent.data.monthly.cell}`,
+      documentHash: sheet.pdfHash,
+      table: evidence,
+    },
+    ...(footnotes.length && { footnotes }),
+  }));
+  return {
+    withheld: result.withheld,
+    households: result.households,
+    held: result.held,
+    ...(rows.length && {
+      section: {
+        title: '별첨의 주택별 임대조건',
+        headers: ['공급 주택', '적용 대상·조건', '보증금', '월세'],
+        partial: true,
+        rows,
+      },
+    }),
   };
 }
 

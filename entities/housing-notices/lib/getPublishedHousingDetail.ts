@@ -10,6 +10,7 @@ type PublishedSection = {
   rows: {
     cells: string[];
     source: { href: string; label: string; documentHash?: string };
+    footnotes?: { locator: string; text: string }[];
     application?: boolean;
     routeCorrection?: { from: HousingRouteSelection; to: HousingRouteSelection };
     comparisons?: { appliesTo: string; scope: string; label: string; value: string }[];

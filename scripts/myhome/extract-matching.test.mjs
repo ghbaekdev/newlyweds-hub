@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { buildInput, checkFields, validateResult } from './extract-matching.mjs';
+import { buildInput, checkFields, run, validateResult } from './extract-matching.mjs';
 
 const parsed = {
   pageCount: 3,
@@ -365,6 +365,40 @@ fs.writeFileSync(args[args.indexOf('-o') + 1], JSON.stringify({
   assert.match(recheck.stderr, /2\/2 이전 결과 사용/);
   const rechecked = JSON.parse(await readFile(result.candidate, 'utf8'));
   assert.deepEqual(rechecked.output, candidate.output);
+  const workerJob = join(directory, 'worker-job');
+  await mkdir(workerJob);
+  const workerInput = JSON.parse(await readFile(join(jobDir, 'job.json'), 'utf8'));
+  workerInput.input.automatic = true;
+  await writeFile(join(workerJob, 'job.json'), JSON.stringify(workerInput));
+  const saved = new Map();
+  let calls = 0;
+  const worker = {
+    readBatch: (key) => saved.get(key),
+    writeBatch: (key, value) => saved.set(key, value),
+    beforeBatch: () => {
+      if (++calls === 2)
+        throw Object.assign(new Error('batch budget reached'), { code: 'extraction_limit' });
+    },
+  };
+  const previous = process.env.MYHOME_CODEX;
+  process.env.MYHOME_CODEX = runner;
+  t.after(() => {
+    if (previous === undefined) delete process.env.MYHOME_CODEX;
+    else process.env.MYHOME_CODEX = previous;
+  });
+  const partialFile = await run(directory, workerJob, 'luna', false, worker);
+  const partial = JSON.parse(await readFile(partialFile, 'utf8'));
+  assert.equal(partial.run.deferred.code, 'extraction_limit');
+  assert.deepEqual(
+    partial.output.eligibility.map(({ page }) => page),
+    [1],
+  );
+
+  const resumedFile = await run(directory, workerJob, 'sol', false, worker);
+  const resumed = JSON.parse(await readFile(resumedFile, 'utf8'));
+  assert.equal(resumed.run.deferred, undefined);
+  assert.equal(resumed.run.batchCount, 2);
+  assert.equal(calls, 3, 'only the unfinished batch consumes a call on resume');
 });
 
 test('structured income and stages retain household dimensions and independently cited timeline fragments', () => {

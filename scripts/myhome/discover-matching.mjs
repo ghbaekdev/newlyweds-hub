@@ -306,7 +306,7 @@ function isTarget(notice, today, includeClosed, includeSales) {
   );
 }
 
-export async function fullDocument(directory, notice, parsed, ocr, onOcrError) {
+export async function fullDocument(directory, notice, parsed, ocr, onOcrError, unavailable = {}) {
   const documents = [
     { title: notice.title, pdfHash: notice.pdfHash, pdfUrl: notice.pdfUrl },
     ...(notice.pdfAnnexes ?? []),
@@ -315,6 +315,10 @@ export async function fullDocument(directory, notice, parsed, ocr, onOcrError) {
   const pages = [];
   for (const [index, document] of documents.entries()) {
     if (!pdfHashPattern.test(document.pdfHash)) throw new Error('공식 PDF 해시 형식 오류');
+    if (Object.hasOwn(unavailable, document.pdfHash)) {
+      sources.push({ ...document, firstPage: pages.length + 1, lastPage: pages.length });
+      continue;
+    }
     const source = path.join(directory, 'pdfs', document.pdfHash);
     let data = index === 0 ? parsed : await optionalJson(path.join(source, 'extracted.json'));
     if (!data?.pageCount || data.pages.length !== data.pageCount)

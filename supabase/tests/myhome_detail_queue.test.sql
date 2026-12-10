@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(11);
+select plan(14);
 
 insert into public.myhome_catalog (id, snapshot) values (1, '{
   "notices":[{"slug":"sale-1","officialSource":"gh","kind":"분양","pdfStatus":"parsed",
@@ -48,6 +48,24 @@ select ok(public.update_myhome_detail_notice(
   '{"slug":"sale-1","kind":"분양","pdfStatus":"cancelled"}'
 ), 'current worker can mark an official cancellation');
 select is(public.read_myhome_detail('sale-1'), null::jsonb, 'cancellation immediately hides sale terms');
+
+select ok(has_function_privilege('service_role', 'public.read_myhome_detail(text,jsonb)', 'execute'),
+  'worker can confirm public detail through the same versioned read');
+select is(
+  public.merge_myhome_worker_sections(
+    '{"incomeLimits":{"headers":["소득"],"rows":[{"id":"existing","cells":["100원"],"source":{"documentHash":"a","href":"https://example.org/a#page=2"}},{"id":"prior","cells":["150원"]}]}}',
+    '{"incomeLimits":{"partial":true,"headers":["소득"],"rows":[{"cells":["100원"],"source":{"documentHash":"a","href":"https://example.org/a#page=4","table":{"row":1}},"footnotes":[{"text":"각주"}]},{"id":"prior","cells":["999원"],"source":{"table":{"row":2}}},{"cells":["200원"],"source":{"table":{"row":3}}}]}}'
+  )->'incomeLimits'->'rows',
+  '[{"id":"existing","cells":["100원"],"source":{"documentHash":"a","href":"https://example.org/a#page=4","table":{"row":1}},"footnotes":[{"text":"각주"}]},{"id":"prior","cells":["150원"]},{"cells":["200원"],"source":{"table":{"row":3}}}]'::jsonb,
+  'versioned table publication preserves old approvals and confirms evidence on the same section'
+);
+select is(
+  public.merge_myhome_worker_sections(
+    '{"incomeLimits":{"headers":["소득"],"rows":[{"cells":["100원"],"source":{"documentHash":"a","table":{"row":1}}}]}}',
+    '{"incomeLimits":{"partial":true,"headers":["소득"],"rows":[{"cells":["100원"],"source":{"documentHash":"b","table":{"row":2}}}]}}'
+  )->'incomeLimits'->'rows'->0->'source'->>'documentHash',
+  'a', 'replays cannot replace an approved source'
+);
 
 select * from finish();
 rollback;

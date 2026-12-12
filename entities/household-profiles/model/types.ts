@@ -1,5 +1,16 @@
-export type HomeOwnership = 'owned' | 'not_owned' | 'unknown';
-export type MarriageStatus = 'prospective' | 'married' | 'other';
+export const HomeOwnership = {
+  OWNED: 'owned',
+  NOT_OWNED: 'not_owned',
+  UNKNOWN: 'unknown',
+} as const;
+export type HomeOwnership = (typeof HomeOwnership)[keyof typeof HomeOwnership];
+
+export const MarriageStatus = {
+  PROSPECTIVE: 'prospective',
+  MARRIED: 'married',
+  OTHER: 'other',
+} as const;
+export type MarriageStatus = (typeof MarriageStatus)[keyof typeof MarriageStatus];
 
 export type HousingConditions = {
   applicantBirthYear?: number | null;

@@ -6,6 +6,8 @@ export const MyhomePdfStatus = {
   FAILED: 'failed',
   MANUAL: 'manual',
   NO_TEXT: 'no_text',
+  /** 주소와 크기는 확인했지만 파일을 받지 못했다. pdfHash는 주소·크기로 만든다. */
+  LINKED: 'linked',
   UNAVAILABLE: 'unavailable',
   CORRECTION_PENDING: 'correction_pending',
   CANCELLED: 'cancelled',
@@ -19,6 +21,7 @@ export const myhomePdfLabels = {
   [MyhomePdfStatus.FAILED]: 'PDF 재확인 예정',
   [MyhomePdfStatus.MANUAL]: '공급기관 원문 확인',
   [MyhomePdfStatus.NO_TEXT]: '이미지 PDF · 원문 확인',
+  [MyhomePdfStatus.LINKED]: '공고문 링크 확인',
   [MyhomePdfStatus.UNAVAILABLE]: 'PDF 첨부 확인 필요',
   [MyhomePdfStatus.CORRECTION_PENDING]: '정정공고 확인 중',
   [MyhomePdfStatus.CANCELLED]: '취소공고',
@@ -60,9 +63,18 @@ export type MyhomeCatalogItem = {
   resolvedOfficialUrl?: string;
   pdfUrl?: string | null;
   pdfHash?: string | null;
-  pdfAnnexes?: { pdfUrl: string; pdfHash: string; format?: string }[];
+  pdfPageCount?: number | null;
+  pdfAnnexes?: {
+    title?: string;
+    pdfUrl: string;
+    pdfHash: string;
+    format?: string;
+    pageCount?: number | null;
+  }[];
   pdfAnnexPending?: boolean;
   pdfOriginalPending?: boolean;
+  /** 공고문을 확보하지 못한 이유 */
+  documentIssue?: string;
   housingCostOptions?: HousingCostOption[];
   extracted?: { label: string; headers: string[]; rows: string[][]; sourcePage: number }[] | null;
 };

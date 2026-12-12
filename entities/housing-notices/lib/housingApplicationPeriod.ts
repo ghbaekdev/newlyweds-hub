@@ -1,0 +1,35 @@
+import type { HousingFacts } from '../model/housingDetail';
+import type { MyhomeCatalogItem } from '../model/myhomeCatalog';
+import { MyhomePdfStatus } from '../model/myhomeCatalog.ts';
+import { ApplicationStatus } from './getApplicationStatus.ts';
+
+type Facts = Pick<HousingFacts, 'application'>;
+
+function koreanTime(value: string | null | undefined, defaultTime: string) {
+  if (!value) return null;
+  const time = value.length === 10 ? `${value}T${defaultTime}` : `${value}:00`;
+  const parsed = Date.parse(`${time}+09:00`);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+/** 공고문에서 정리한 기간을 먼저 쓰고, 없는 값은 카탈로그에서 채운다. */
+export function housingApplicationPeriod(notice: MyhomeCatalogItem, facts?: Facts | null) {
+  // 정정 중인 공고의 카탈로그 기간은 정정 전 값일 수 있다.
+  const catalog = notice.pdfStatus === MyhomePdfStatus.CORRECTION_PENDING ? undefined : notice;
+  return {
+    opensAt: koreanTime(facts?.application.opensAt ?? catalog?.startsOn, '00:00:00'),
+    closesAt: koreanTime(facts?.application.closesAt ?? catalog?.endsOn, '23:59:59'),
+  };
+}
+
+export function housingApplicationStatus(
+  notice: MyhomeCatalogItem,
+  facts: Facts | null | undefined,
+  now: number,
+) {
+  const { opensAt, closesAt } = housingApplicationPeriod(notice, facts);
+  if (closesAt !== null && now > closesAt) return ApplicationStatus.CLOSED;
+  if (opensAt !== null && now < opensAt) return ApplicationStatus.UPCOMING;
+  if (opensAt !== null && closesAt !== null) return ApplicationStatus.OPEN;
+  return ApplicationStatus.UNKNOWN;
+}

@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { ApplicationStatus } from './getApplicationStatus.ts';
+import { housingApplicationPeriod, housingApplicationStatus } from './housingApplicationPeriod.ts';
+import { isHousingDetailTarget } from './isHousingDetailTarget.ts';
+
+const now = Date.parse('2026-12-12T12:00:00+09:00');
+const notice = (fields) => ({
+  slug: 'gh-1',
+  pdfStatus: 'parsed',
+  regions: ['경기도 남양주시'],
+  announceDate: '2026-12-01',
+  startsOn: '2026-12-10',
+  endsOn: '2026-12-20',
+  ...fields,
+});
+const undated = (fields) => notice({ startsOn: null, endsOn: null, ...fields });
+const facts = (application) => ({ application: { methods: [], ...application } });
+
+test('a closing date without a time stays open through that day in Korea', () => {
+  const extracted = facts({ opensAt: '2026-12-01', closesAt: '2026-12-24' });
+  const at = (time) => housingApplicationStatus(notice(), extracted, Date.parse(time));
+  assert.equal(at('2026-12-24T23:30:00+09:00'), ApplicationStatus.OPEN);
+  assert.equal(at('2026-12-25T00:00:30+09:00'), ApplicationStatus.CLOSED);
+});
+
+test('the extracted period replaces the catalog period, times included', () => {
+  const extracted = facts({ opensAt: '2026-12-14T10:00', closesAt: '2026-12-17T16:00' });
+  assert.deepEqual(housingApplicationPeriod(notice(), extracted), {
+    opensAt: Date.parse('2026-12-14T10:00:00+09:00'),
+    closesAt: Date.parse('2026-12-17T16:00:00+09:00'),
+  });
+  assert.equal(housingApplicationStatus(notice(), extracted, now), ApplicationStatus.UPCOMING);
+  assert.equal(housingApplicationStatus(notice(), null, now), ApplicationStatus.OPEN);
+  assert.equal(
+    housingApplicationPeriod(notice(), facts({ opensAt: '2026-12-14', closesAt: null })).closesAt,
+    Date.parse('2026-12-20T23:59:59+09:00'),
+    'a value Muse could not settle falls back to the catalog',
+  );
+});
+
+test('targets open and upcoming notices in the capital area', () => {
+  const target = (item, extracted = null) => isHousingDetailTarget(item, extracted, now);
+  assert.equal(target(notice()), true);
+  assert.equal(target(notice({ regions: ['부산광역시 해운대구', '인천광역시 서구'] })), true);
+  assert.equal(target(notice({ regions: ['부산광역시 해운대구'] })), false);
+  assert.equal(target(notice({ endsOn: '2026-12-11' })), false);
+  assert.equal(target(notice({ startsOn: null, endsOn: '2026-12-18' })), true);
+  assert.equal(target(notice({ pdfStatus: 'cancelled' })), false);
+  assert.equal(target(notice({ duplicateOf: 'gh-2' })), false);
+});
+
+test('an undated notice is a target for 60 days unless Muse found that it closed', () => {
+  const target = (item, extracted = null) => isHousingDetailTarget(item, extracted, now);
+  assert.equal(target(undated({ announceDate: '2026-10-13' })), true);
+  assert.equal(target(undated({ announceDate: '2026-10-12' })), false);
+  assert.equal(target(undated({ announceDate: null })), false);
+  assert.equal(target(undated(), facts({ opensAt: '2026-12-02', closesAt: '2026-12-03' })), false);
+  assert.equal(
+    target(notice({ pdfStatus: 'correction_pending', endsOn: '2026-12-03' })),
+    true,
+    'a correction may have moved the old closing date',
+  );
+});

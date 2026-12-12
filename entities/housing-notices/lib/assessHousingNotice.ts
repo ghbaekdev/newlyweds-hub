@@ -117,6 +117,9 @@ function mayBeExempt({ housing_conditions: conditions }: HouseholdProfile) {
   );
 }
 
+/** 수급자·차상위에게만 해당하는 면제 항목. 다른 가구의 구간이 아니라 mayBeExempt로 다룬다. */
+const isWelfareExemption = (label: string) => /수급|차상위/.test(label);
+
 function householdIncome(profile: HouseholdProfile) {
   const { applicant_monthly_income_krw: applicant, partner_monthly_income_krw: partner } = profile;
   return (
@@ -125,7 +128,10 @@ function householdIncome(profile: HouseholdProfile) {
   );
 }
 
-function assessIncome({ income: tiers }: HousingFacts, profile: HouseholdProfile) {
+function assessIncome({ income: listed }: HousingFacts, profile: HouseholdProfile) {
+  const tiers = listed.filter(
+    (tier) => tier.monthlyLimitKrwByHouseholdSize || !isWelfareExemption(tier.label),
+  );
   const income = householdIncome(profile);
   const size = profile.household_size;
   if (!tiers.length) return unknown('소득 기준을 공고에서 확인해 주세요');
@@ -173,7 +179,11 @@ function assessIncome({ income: tiers }: HousingFacts, profile: HouseholdProfile
   return ineligible(`${describe(highest)}만 신청할 수 있어요`);
 }
 
-function assessAssets({ assets: tiers }: HousingFacts, profile: HouseholdProfile) {
+function assessAssets({ assets: listed }: HousingFacts, profile: HouseholdProfile) {
+  const tiers = listed.filter(
+    ({ label, totalAssetsKrw, carKrw }) =>
+      totalAssetsKrw !== null || carKrw !== null || !isWelfareExemption(label),
+  );
   const conditions = profile.housing_conditions;
   if (!tiers.length) return unknown('자산 기준을 공고에서 확인해 주세요');
   const total = conditions?.totalAssetsKrw ?? null;

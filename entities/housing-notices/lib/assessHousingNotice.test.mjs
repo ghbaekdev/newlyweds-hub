@@ -360,3 +360,19 @@ test('reasons name the value that was compared', () => {
   assert.match(reason({ applicantBirthYear: 1970 }), /^태어난 해를 모두 저장하지 않았어요/);
   assert.match(reason({ applicantBirthYear: 1986, partnerBirthYear: 1986 }), /^생일에 따라/);
 });
+
+test('an exemption for welfare households is not a tier for everyone', () => {
+  const label = '기준 없음(수급자·지원대상 한부모가족·차상위계층, 예비신혼부부 제외)';
+  const facts = {
+    income: [...lh.income, { ...tier(label, null, null), basis: null }],
+    assets: [...lh.assets, asset(label, null, null)],
+  };
+  const over = { assessedHouseholdIncomeKrw: 6_000_000, totalAssetsKrw: 9e8 };
+  assert.equal(status('income', facts, couple()), '적합');
+  assert.equal(status('assets', facts, couple()), '적합');
+  assert.equal(status('income', facts, couple({}, over)), '부적합');
+  assert.equal(status('assets', facts, couple({}, over)), '부적합');
+  const recipient = couple({}, { ...over, benefitRecipient: true });
+  assert.equal(status('income', facts, recipient), '확인 필요');
+  assert.equal(status('assets', facts, recipient), '확인 필요');
+});

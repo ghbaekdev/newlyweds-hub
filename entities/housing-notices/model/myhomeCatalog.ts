@@ -76,7 +76,6 @@ export type MyhomeCatalogItem = {
   /** 공고문을 확보하지 못한 이유 */
   documentIssue?: string;
   housingCostOptions?: HousingCostOption[];
-  extracted?: { label: string; headers: string[]; rows: string[][]; sourcePage: number }[] | null;
 };
 
 export type MyhomeCatalog = {

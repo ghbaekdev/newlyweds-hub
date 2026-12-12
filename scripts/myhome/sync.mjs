@@ -122,7 +122,6 @@ function correctionPending(url, revision = lhRevision(url)) {
     documentIssue: undefined,
     pdfAnnexes: [],
     pdfAnnexPending: false,
-    extracted: undefined,
     resolvedOfficialUrl: url,
     checkedAt: undefined,
     documentFailedAt: undefined,
@@ -222,14 +221,6 @@ export async function consolidateLhCorrections(notices, touched) {
   }
 }
 
-function currentParserCache(saved, format, hash) {
-  return (
-    saved?.schemaVersion === (format === 'xlsx' ? 6 : 7) &&
-    saved.documentHash === hash &&
-    saved.status !== 'page_index'
-  );
-}
-
 export async function processPdf(directory, bytes, parse) {
   if (bytes.subarray(0, 5).toString() !== '%PDF-') throw new Error('Attachment is not a PDF');
   return cacheText(directory, bytes, parse, 'pdf');
@@ -250,8 +241,6 @@ async function cacheText(directory, bytes, parse, extension) {
   return { hash, result };
 }
 
-const readText = (file) => readDocument(file, './parse-pdf.py', '--text');
-
 /** 공고가 가리키는 원문의 글자. 캐시에 없으면 공식 주소에서 다시 받는다. */
 export async function readDocumentText(directory, notice, document) {
   const saved = await readJson(
@@ -263,7 +252,7 @@ export async function readDocumentText(directory, notice, document) {
   const bytes = await readAttachment(
     await fetchDocument(document.url, documentProvider(referer), referer),
   );
-  const { hash, result } = await cacheText(directory, bytes, readText, document.format);
+  const { hash, result } = await cacheText(directory, bytes, readDocument, document.format);
   if (hash !== document.documentHash) throw new Error('공식 파일이 바뀌었거나 해시가 없어요.');
   return result;
 }
@@ -285,22 +274,9 @@ async function verifyAttachment(directory, file, provider, referer, allowLink) {
   }
   const { hash, result } =
     format === 'xlsx'
-      ? await cacheText(directory, bytes, readText, format)
-      : await processPdf(directory, bytes, readText);
+      ? await cacheText(directory, bytes, readDocument, format)
+      : await processPdf(directory, bytes, readDocument);
   return { hash, pageCount: result.pageCount ?? null, textPages: result.textPages };
-}
-
-/** 예전 상세 처리(process-details)가 쓰는 추출 캐시 */
-async function cacheDocument(directory, bytes, parse, extension) {
-  const hash = createHash('sha256').update(bytes).digest('hex');
-  const documentDir = path.join(directory, 'pdfs', hash);
-  const original = path.join(documentDir, `original.${extension}`);
-  const extracted = path.join(documentDir, 'extracted.json');
-  await mkdir(documentDir, { recursive: true });
-  await writeAtomic(original, bytes);
-  const result = await parse(original);
-  await writeAtomic(extracted, JSON.stringify(result));
-  return { hash, result };
 }
 
 async function fetchMyhome(kind, startMonth, endMonth, key) {
@@ -394,10 +370,10 @@ async function readAttachment(response) {
   return Buffer.concat(chunks, total);
 }
 
-function readDocument(filename, script, ...options) {
+function readDocument(filename) {
   return new Promise((resolve, reject) => {
-    const parser = fileURLToPath(new URL(script, import.meta.url));
-    const child = spawn(process.env.MYHOME_PYTHON || 'python3', [parser, filename, ...options], {
+    const parser = fileURLToPath(new URL('./parse-pdf.py', import.meta.url));
+    const child = spawn(process.env.MYHOME_PYTHON || 'python3', [parser, filename], {
       signal: AbortSignal.timeout(180_000),
       stdio: ['ignore', 'pipe', 'ignore'],
     });
@@ -416,14 +392,6 @@ function readDocument(filename, script, ...options) {
       }
     });
   });
-}
-
-async function runParser(filename) {
-  try {
-    return await readDocument(filename, './parse-pdf.py');
-  } catch {
-    return readDocument(filename, './parse-pdf.py', '--page-index');
-  }
 }
 
 async function loadLhDocument(notice, originalUrl) {
@@ -571,7 +539,7 @@ async function loadOfficialDocument(notice) {
 
 export async function syncDocument(notice, directory, onRevision = () => {}) {
   const official = await loadOfficialDocument(notice);
-  if (!official) return { pdfStatus: 'manual', pdfUrl: null, pdfHash: null, extracted: null };
+  if (!official) return { pdfStatus: 'manual', pdfUrl: null, pdfHash: null };
   const {
     provider,
     officialUrl,
@@ -601,7 +569,6 @@ export async function syncDocument(notice, directory, onRevision = () => {}) {
       pdfHash: null,
       pdfAnnexes: [],
       pdfAnnexPending: false,
-      extracted: undefined,
       documentIssue: attachment.hwpOnly ? HWP_ONLY : undefined,
       resolvedOfficialUrl: officialUrl,
       ...(revision && { documentRevision: revision }),
@@ -663,45 +630,9 @@ export async function syncDocument(notice, directory, onRevision = () => {}) {
     pdfAnnexPending,
     pdfOriginalPending,
     ...(previousUrls?.length && { lhPreviousUrls: previousUrls }),
-    extracted: undefined,
     resolvedOfficialUrl: officialUrl,
     ...(revision && { documentRevision: revision }),
   };
-}
-
-export async function ensureDocumentCache(notice, directory, onAnnexError) {
-  const referer = notice.resolvedOfficialUrl ?? notice.officialUrl;
-  const provider = documentProvider(referer);
-  for (const document of [notice, ...(notice.pdfAnnexes ?? [])]) {
-    const { pdfHash, pdfUrl, format = 'pdf' } = document;
-    try {
-      if (!/^[a-f0-9]{64}$/.test(pdfHash)) throw new Error('공식 문서 해시 형식 오류');
-      const folder = path.join(directory, 'pdfs', pdfHash);
-      const original = path.join(folder, `original.${format}`);
-      const saved = await readJson(path.join(folder, 'extracted.json'), null);
-      const local = await readFile(original).catch((error) => {
-        if (error.code !== 'ENOENT') throw error;
-        return null;
-      });
-      if (local && createHash('sha256').update(local).digest('hex') !== pdfHash)
-        throw new Error('로컬 공식 원문 해시가 달라요.');
-      if (local && currentParserCache(saved, format, pdfHash)) continue;
-      const bytes = local ?? (await readAttachment(await fetchDocument(pdfUrl, provider, referer)));
-      if (createHash('sha256').update(bytes).digest('hex') !== pdfHash)
-        throw new Error('공식 파일이 변경되어 카탈로그를 다시 확인해야 해요.');
-      if (format === 'xlsx')
-        await cacheDocument(
-          directory,
-          bytes,
-          (file) => readDocument(file, './parse-annex.py'),
-          format,
-        );
-      else await cacheDocument(directory, bytes, runParser, 'pdf');
-    } catch (error) {
-      if (document === notice || !onAnnexError) throw error;
-      onAnnexError(document, error);
-    }
-  }
 }
 
 const koreanDate = (value) =>
@@ -760,7 +691,7 @@ export function recordDocumentFailure(notice, checkedAt, reason) {
   if (verifiedPdf(notice) || ['linked', 'correction_pending'].includes(notice.pdfStatus)) {
     notice.documentFailedAt = checkedAt;
   } else {
-    Object.assign(notice, { pdfStatus: 'failed', checkedAt, extracted: undefined });
+    Object.assign(notice, { pdfStatus: 'failed', checkedAt });
   }
   if (reason) notice.documentIssue = reason;
 }
@@ -854,11 +785,7 @@ export async function sync(directory, parseLimit, publish, selected) {
   const checkedAt = now.toISOString();
   const readModel = () => ({
     fetchedAt: checkedAt,
-    notices: ordered.map((item) => {
-      const notice = { ...item };
-      delete notice.extracted;
-      return notice;
-    }),
+    notices: ordered,
   });
   const publishCatalog = async () => {
     if (!client) return;

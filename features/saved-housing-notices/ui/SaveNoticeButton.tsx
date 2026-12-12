@@ -17,10 +17,9 @@ type Props = {
   saved: boolean;
   signedIn: boolean;
   compact?: boolean;
-  selection?: { route: string; option?: string; version: string };
 };
 
-export default function SaveNoticeButton({ slug, saved, signedIn, compact, selection }: Props) {
+export default function SaveNoticeButton({ slug, saved, signedIn, compact }: Props) {
   const controlClass = cn(
     'inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
     !compact && 'border-hub-line border px-3',
@@ -67,13 +66,6 @@ export default function SaveNoticeButton({ slug, saved, signedIn, compact, selec
   return (
     <form action={action}>
       <input type="hidden" name="slug" value={slug} />
-      {selection && (
-        <>
-          <input type="hidden" name="route" value={selection.route} />
-          <input type="hidden" name="option" value={selection.option ?? ''} />
-          <input type="hidden" name="version" value={selection.version} />
-        </>
-      )}
       <input type="hidden" name="intent" value={saved ? 'remove' : 'save'} />
       <Button
         className={cn(

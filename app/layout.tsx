@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
+import { Suspense } from 'react';
 
 import SiteNavigation from '@/widgets/site-navigation/ui/SiteNavigation';
 import SiteNavigationVisibility from '@/widgets/site-navigation/ui/SiteNavigationVisibility';
@@ -40,9 +41,12 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         >
           본문으로 건너뛰기
         </a>
-        <SiteNavigationVisibility>
-          <SiteNavigation />
-        </SiteNavigationVisibility>
+        {/* 주소가 요청 때 정해지는 화면은 내비게이션을 먼저 보여준다. */}
+        <Suspense fallback={<SiteNavigation />}>
+          <SiteNavigationVisibility>
+            <SiteNavigation />
+          </SiteNavigationVisibility>
+        </Suspense>
         <ToastProvider>
           <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col">
             {children}

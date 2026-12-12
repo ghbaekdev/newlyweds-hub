@@ -4,54 +4,69 @@ import Button from '@/shared/ui/Button';
 
 type Props = {
   title: string;
+  status: string;
   metadata: string;
+  announceDate?: string | null;
+  period?: string;
+  facts?: string[];
   backLink: ReactNode;
   saveControl?: ReactNode;
-  status: ReactNode;
-  period?: string;
-  officialUrl?: string | null;
+  official?: { url: string; label: string };
   pdfUrl?: string | null;
   children?: ReactNode;
 };
 
 export default function HousingNoticeHeader({
   title,
+  status,
   metadata,
+  announceDate,
+  period,
+  facts,
   backLink,
   saveControl,
-  status,
-  period,
-  officialUrl,
+  official,
   pdfUrl,
   children,
 }: Props) {
   return (
     <header className="mb-8 sm:mb-10">
       <div className="mb-5 sm:mb-7">{backLink}</div>
-      <p className="text-hub-muted mb-2 text-sm font-medium">{metadata}</p>
-      <h1 className="hub-page-heading">{title}</h1>
-      <p className="text-hub-muted mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm tabular-nums">
-        <span>공고 전체</span>
-        <strong className="text-hub-ink font-semibold">{status}</strong>
-        {period && <span>{period}</span>}
+      <p className="text-hub-muted mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm font-medium">
+        <strong className="text-hub-accent font-semibold">{status}</strong>
+        <span>{metadata}</span>
+        {announceDate && (
+          <span className="tabular-nums">공고일 {announceDate.replaceAll('-', '.')}</span>
+        )}
       </p>
+      <h1 className="hub-page-heading">{title}</h1>
       <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-2 text-sm">
-        {officialUrl && (
+        {official && (
           <Button
             asChild
             variant="primary"
             className="inline-flex min-h-11 items-center rounded-md px-4 font-semibold"
           >
-            <a href={officialUrl}>공식 공고 보기</a>
+            <a href={official.url}>{official.label}</a>
           </Button>
         )}
         {pdfUrl && (
-          <a href={pdfUrl} className="hub-source-link inline-flex min-h-11 items-center">
-            모집공고 PDF
+          <a href={pdfUrl} className="hub-source-link inline-flex min-h-11 items-center px-1">
+            원문 보기
           </a>
         )}
         {saveControl}
       </div>
+      <dl className="mt-5 grid grid-cols-[4.5rem_1fr] gap-x-3 gap-y-1.5 tabular-nums">
+        <dt className="text-hub-muted">신청 기간</dt>
+        <dd className="font-semibold">{period ?? '확인 필요'}</dd>
+        {facts && (
+          <>
+            <dt className="text-hub-muted">공급 조건</dt>
+            <dd>{facts.join(' · ')}</dd>
+          </>
+        )}
+      </dl>
       {children}
     </header>
   );

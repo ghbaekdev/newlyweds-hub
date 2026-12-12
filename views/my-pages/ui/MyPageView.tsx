@@ -19,7 +19,8 @@ type MyPageViewProps = {
     status: string;
     detailHref?: string;
     correction?: string;
-    changes: { label: string; before: string; after: string }[];
+    /** 저장한 뒤 원문이 바뀌었는지 */
+    changed: boolean;
   })[];
   displayName: string | null | undefined;
   household: HouseholdProfile | null | undefined;
@@ -112,14 +113,8 @@ export default function MyPageView({
                             공공{notice.kind} · {notice.location} · {notice.status}
                             {notice.correction && ` · ${notice.correction}`}
                           </p>
-                          {notice.changes.length > 0 && (
-                            <ul className="text-sm">
-                              {notice.changes.map(({ label, before, after }) => (
-                                <li key={`${label}-${before}-${after}`}>
-                                  {label} {before} → {after}
-                                </li>
-                              ))}
-                            </ul>
+                          {notice.changed && (
+                            <p className="text-sm font-semibold">저장한 뒤 공고문이 바뀌었어요</p>
                           )}
                           {notice.official_url &&
                             URL.canParse(notice.official_url) &&

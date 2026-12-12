@@ -1,22 +1,19 @@
 import Link from 'next/link';
 
 import { formatHousingLocations } from '@/entities/housing-notices/lib/formatHousingLocations';
-import type { MyhomeNoticeSummary } from '@/entities/housing-notices/model/myhomeNoticeDetails';
+import type { HousingNoticeSummary } from '@/entities/housing-notices/model/housingNotice';
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
 
-type Props = { notices: MyhomeNoticeSummary[] | null };
+type Props = { notices: HousingNoticeSummary[] | null };
+
+const koreanDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' });
 
 export default function HousingPreview({ notices }: Props) {
   return notices?.length ? (
     <ul className="divide-hub-line divide-y">
       {notices.map((notice) => {
-        const { summary: location } = formatHousingLocations(notice.location.split(','));
-        const end =
-          notice.catalogPeriod?.endsOn ??
-          notice.applicationPeriods
-            ?.map(({ closesOn }) => closesOn)
-            .sort()
-            .at(-1);
+        const { summary: location } = formatHousingLocations(notice.regions);
+        const end = notice.closesAt === null ? null : koreanDate.format(notice.closesAt);
         const kind = notice.kind === MyhomeKind.RENT ? '공공임대' : '공공분양';
 
         return (
@@ -31,9 +28,7 @@ export default function HousingPreview({ notices }: Props) {
                 {[notice.supplier, location, kind].filter(Boolean).join(' · ')}
               </p>
               <p className="text-hub-muted mt-0.5 text-sm tabular-nums">
-                {notice.cancelled ? (
-                  '취소된 공고'
-                ) : end ? (
+                {end ? (
                   <>
                     <time dateTime={end}>{end.replaceAll('-', '. ')}</time> 마감
                   </>

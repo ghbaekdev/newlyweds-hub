@@ -71,7 +71,7 @@ test('moving shows the destination candidate without inferring current residency
 test('an unselected supply region does not join local benefits across regions', () => {
   const context = housingBenefitContext(
     {
-      source: 'catalog',
+      unverified: false,
       notice: {
         slug: 'rent-1',
         kind: '임대',
@@ -99,7 +99,7 @@ test('an unselected supply region does not join local benefits across regions', 
 test('a past housing notice remains reference-only with its confirmed region', () => {
   const context = housingBenefitContext(
     {
-      source: 'catalog',
+      unverified: false,
       notice: {
         slug: 'rent-1',
         kind: '임대',
@@ -118,7 +118,7 @@ test('a past housing notice remains reference-only with its confirmed region', (
 
 test('a public contract option must be selected before its deposit is used', () => {
   const notice = {
-    source: 'catalog',
+    unverified: false,
     notice: {
       slug: 'rent-1',
       kind: '임대',
@@ -138,31 +138,26 @@ test('a public contract option must be selected before its deposit is used', () 
   assert.equal(housingBenefitContext(notice, '', 'b', now).property.depositKrw, 320_000_000);
 });
 
-test('the reviewed LH attachment supplies the missing Goyang area and real deposits', () => {
-  const corrected = {
-    source: 'catalog',
-    notice: {
-      slug: 'rent-21590',
-      kind: '임대',
-      regions: ['경기도 의정부시'],
-      pdfStatus: 'parsed',
-      pdfHash: 'e74cbd508350af6334be29d8c8b2635040f78e68fba5b51f4d92ca754cac93c6',
-      resolvedOfficialUrl:
-        'https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=2015122300021134',
-    },
+test('organized facts replace the catalog region and period', () => {
+  const notice = {
+    kind: '임대',
+    regions: ['경기도 의정부시', '경기도 파주시'],
+    startsOn: '2026-11-01',
+    endsOn: '2026-11-05',
+    pdfStatus: 'parsed',
+  };
+  const facts = {
+    regions: [{ sido: '경기도', sigungu: '파주시' }],
+    application: { opensAt: '2026-11-20T10:00', closesAt: '2026-11-30T16:00' },
   };
   const now = Date.parse('2026-11-28T10:00:00+09:00');
-  const context = housingBenefitContext(corrected, '경기도|의정부시', '1', now);
-  assert.ok(context.regions.some(({ value }) => value === '경기도|고양시'));
-  assert.equal(context.property.depositKrw, 17_380_000);
+  const context = housingBenefitContext({ notice, facts, unverified: false }, '', '', now);
+  assert.equal(context.region, '경기도|파주시');
+  assert.equal(context.referenceOnly, false);
+  assert.equal(context.unverified, false);
   assert.equal(
-    housingBenefitContext(
-      { ...corrected, notice: { ...corrected.notice, pdfHash: 'changed' } },
-      '경기도|의정부시',
-      '1',
-      now,
-    ).property.depositKrw,
-    undefined,
+    housingBenefitContext({ notice, facts, unverified: true }, '', '', now).unverified,
+    true,
   );
 });
 
@@ -193,7 +188,7 @@ test('a loan that supports both purchase and lease appears for either supply kin
 test('a cancelled notice is reference-only even with a future application date', () => {
   const context = housingBenefitContext(
     {
-      source: 'catalog',
+      unverified: false,
       notice: {
         kind: '임대',
         regions: ['경기도 의정부시'],

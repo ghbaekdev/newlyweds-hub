@@ -1,0 +1,90 @@
+import { publishHousingDetail } from '@/entities/housing-notices/api/publishHousingDetail';
+import { recordHousingSubmission } from '@/entities/housing-notices/api/recordHousingSubmission';
+import { checkHousingDetail } from '@/entities/housing-notices/lib/checkHousingDetail';
+import {
+  housingDocuments,
+  housingDocumentVersion,
+} from '@/entities/housing-notices/lib/housingDocuments';
+import {
+  countRejections,
+  HOUSING_MAX_REJECTIONS,
+  SubmissionOutcome,
+  submissionOutcome,
+} from '@/entities/housing-notices/lib/selectHousingQueue';
+import type { HousingDetail } from '@/entities/housing-notices/model/housingDetail';
+
+import { museFailure, museResponse, readQueueInput, rejectMuseRequest } from '../_lib/museRequest';
+
+const MAX_BYTES = 1024 * 1024;
+
+/** 크기 한도를 넘으면 끝까지 읽지 않고 undefined를 돌려준다. */
+async function readBody(request: Request) {
+  if (Number(request.headers.get('content-length')) > MAX_BYTES) return undefined;
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (let part = await reader.read(); !part.done; part = await reader.read()) {
+    size += part.value.byteLength;
+    if (size > MAX_BYTES) {
+      await reader.cancel();
+      return undefined;
+    }
+    chunks.push(part.value);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+function parseResult(body: string): unknown {
+  try {
+    // Postgres jsonb는 널 문자를 저장하지 못한다. 깨진 PDF 글자에서 섞여 들어온다.
+    return JSON.parse(body.replaceAll('\\u0000', ''));
+  } catch {
+    return undefined;
+  }
+}
+
+/** Muse가 정리한 상세 한 건을 검사해 게시한다. */
+export async function POST(request: Request) {
+  const rejected = rejectMuseRequest(request);
+  if (rejected) return rejected;
+  try {
+    const body = await readBody(request);
+    if (body === undefined) return museResponse({ error: '결과가 1MiB를 넘어요.' }, 413);
+    const result = parseResult(body);
+    if (!result || typeof result !== 'object' || !('slug' in result))
+      return museResponse({ error: 'slug가 있는 JSON 객체를 보내 주세요.' }, 400);
+
+    const input = await readQueueInput();
+    const notice = input.notices.find(({ slug }) => slug === result.slug);
+    const version = notice && housingDocumentVersion(notice);
+    const outcome = submissionOutcome(input, String(result.slug));
+    // 응답을 못 받고 다시 보낸 경우다. 새 시도로 세지 않는다.
+    if (outcome === SubmissionOutcome.PUBLISHED) return museResponse({ status: 'published' });
+    if (outcome === SubmissionOutcome.CLOSED || !notice || !version)
+      return museResponse({ error: '대기 목록에 없는 공고예요.' }, 409);
+
+    const { errors, warnings } = checkHousingDetail(result, {
+      slug: notice.slug,
+      announceDate: notice.announceDate,
+      documents: housingDocuments(notice),
+    });
+    const accepted = errors.length === 0;
+    if (accepted) await publishHousingDetail(notice, version, result as HousingDetail);
+    await recordHousingSubmission({
+      notice_slug: notice.slug,
+      document_version: version,
+      accepted,
+      errors,
+      warnings,
+    });
+    if (accepted) return museResponse({ status: 'published', warnings });
+    const attempts = countRejections(notice, input.rejections) + 1;
+    return museResponse(
+      { status: 'rejected', errors, attemptsLeft: HOUSING_MAX_REJECTIONS - attempts },
+      422,
+    );
+  } catch (error) {
+    return museFailure(error);
+  }
+}

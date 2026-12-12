@@ -69,14 +69,16 @@ app → views → widgets → features → entities → shared
 
 ## Important Paths
 
-| 용도                       | 경로                                        |
-| -------------------------- | ------------------------------------------- |
-| 환경변수                   | `.env.local` (예시: `.env.example`)         |
-| Supabase 서버 클라이언트   | `shared/lib/supabase/serverClient.ts`       |
-| 공공데이터포털 인증키·에러 | `shared/lib/api/dataGoKr.ts`                |
-| 보조금24 클라이언트        | `shared/lib/api/gov24Client.ts`             |
-| Entity API                 | `entities/[entity]/api/`                    |
-| Entity 타입·라벨           | `entities/[entity]/model/types.ts`          |
-| 정적 데이터                | `data/regions.json`, `data/benefits.*.json` |
-| DB 스키마                  | `supabase/migrations/`                      |
-| 적재 스크립트              | `scripts/load-benefits.mjs`                 |
+| 용도                       | 경로                                         |
+| -------------------------- | -------------------------------------------- |
+| 환경변수                   | `.env.local` (예시: `.env.example`)          |
+| Supabase 서버 클라이언트   | `shared/lib/supabase/serverClient.ts`        |
+| 공공데이터포털 인증키·에러 | `shared/lib/api/dataGoKr.ts`                 |
+| 보조금24 클라이언트        | `shared/lib/api/gov24Client.ts`              |
+| Entity API                 | `entities/[entity]/api/`                     |
+| Entity 타입·라벨           | `entities/[entity]/model/types.ts`           |
+| 정적 데이터                | `data/regions.json`, `data/benefits.*.json`  |
+| DB 스키마                  | `supabase/migrations/`                       |
+| 적재 스크립트              | `scripts/load-benefits.mjs`                  |
+| 주택 공고 수집·품질 보고   | `scripts/myhome/`                            |
+| Muse 작업 지시문           | `entities/housing-notices/data/muse-task.md` |

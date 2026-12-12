@@ -29,7 +29,7 @@ def pdf(*texts):
 
 
 def read(filename):
-    return json.loads(subprocess.run([sys.executable, str(SCRIPT), str(filename), "--text"],
+    return json.loads(subprocess.run([sys.executable, str(SCRIPT), str(filename)],
                                      capture_output=True, check=True).stdout)
 
 

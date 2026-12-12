@@ -51,6 +51,32 @@ test('a document revision reopens work in a retry window', () => {
   assert.deepEqual(selectDetailNotices([notice], records, today, Date.parse(today)), [notice]);
 });
 
+test('reopens GH long-term lease table fields under the new parser rules', () => {
+  const notice = {
+    slug: 'gh-apply-01-928',
+    kind: '임대',
+    officialSource: 'gh',
+    supplyType: '장기전세',
+    pdfStatus: 'parsed',
+    pdfHash: 'a'.repeat(64),
+  };
+  const record = {
+    tableRules: 1,
+    version: { pdf: notice.pdfHash, revision: null, annexes: [] },
+    status: 'review',
+    nextAttempt: '2027-01-01',
+    fields: { supply: { status: 'review' } },
+  };
+  const today = '2026-12-12';
+  const now = Date.parse(today);
+  const records = new Map([[notice.slug, record]]);
+  assert.deepEqual(selectDetailNotices([notice], records, today, now), [notice]);
+  assert.deepEqual(
+    selectDetailNotices([{ ...notice, officialSource: 'lh' }], records, today, now),
+    [],
+  );
+});
+
 test('a claimed notice uses the fresh catalog and respects the previous worker retry window', async () => {
   const notice = { slug: 'gh-1', pdfStatus: 'parsed', pdfHash: 'a'.repeat(64) };
   const client = createClient('https://local.invalid', 'fixture-key', {

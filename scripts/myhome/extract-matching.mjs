@@ -176,7 +176,7 @@ function spreadsheetHasRentPair(page, item) {
   });
 }
 
-function validateObject(value, properties) {
+function validateObject(value, properties, allowUnscoped = false) {
   ensure(
     value &&
       typeof value === 'object' &&
@@ -195,7 +195,7 @@ function validateObject(value, properties) {
         (!rule.enum || rule.enum.includes(item))) ||
         (types.includes('array') &&
           Array.isArray(item) &&
-          item.length &&
+          (item.length || (allowUnscoped && key === 'routeIds')) &&
           item.every((v) => typeof v === 'string' && v.trim())) ||
         (types.includes('integer') && Number.isSafeInteger(item) && item >= 0) ||
         (types.includes('null') && item === null),
@@ -338,7 +338,7 @@ function validateStructuredRow(field, item, page) {
   }
 }
 
-export function validateResult(input, output, { allowEmpty = false } = {}) {
+export function validateResult(input, output, { allowEmpty = false, allowUnscoped = false } = {}) {
   const names = Object.keys(input.fields);
   ensure(
     output &&
@@ -377,7 +377,7 @@ export function validateResult(input, output, { allowEmpty = false } = {}) {
     );
     const seen = new Set();
     for (const item of output[field]) {
-      validateObject(item, fields[field]);
+      validateObject(item, fields[field], allowUnscoped);
       evidence(
         field,
         field === 'stages' && item.dateEvidence ? { ...item, evidence: item.dateEvidence } : item,
@@ -1003,7 +1003,7 @@ export function checkFields(input, raw, options) {
   for (const name of names) {
     const unresolved = raw.unresolved.filter((item) => item.field === name);
     const rows =
-      name === 'stages'
+      name === 'stages' && !options?.preserveStageEvidence
         ? raw[name].map((row) =>
             typeof row?.evidence === 'string' && typeof row.dateEvidence === 'string'
               ? { ...row, evidence: row.dateEvidence }

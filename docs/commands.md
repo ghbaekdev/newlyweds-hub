@@ -199,3 +199,16 @@ node --env-file=.env.local --env-file=.cache/myhome/herdr.env scripts/myhome/pro
 | `MYHOME_DETAIL_RETRY_MINUTES` | 60     | 첫 재시도 대기 시간. 이후 최대 하루까지 지수적으로 늘어납니다.  |
 
 접수 중·예정 그룹 두 건 뒤 종료 그룹 한 건을 배치하며, 공고당 새 Codex 호출을 두 건으로 제한합니다. `--notice`로 재시도 예정 시간을 기다리지 않고 특정 공고를 확인할 수 있습니다. `report`는 공급기관·유형별 현황과 운영 검토 공고의 공식 주소, 최근 시도, 항목별 사유를 출력합니다.
+
+### Muse JSON으로 상세 추출
+
+`muse-jobs`는 기존 대기열에서 원문 버전이 확인된 임대·분양 공고를 내보냅니다. Muse에 각 작업의 공개 원문과 `resultSchema`를 전달합니다. Muse는 공고 `slug`와 `version`을 그대로 반환하고, 각 행에 원문의 `documentHash`, PDF 파일의 물리 페이지 번호 `page`, 원문 근거 `evidence`를 넣습니다. 아직 확인하지 못한 내용은 `unresolved`에 담습니다. 예약의 파일 전달을 검증할 때까지 다운로드한 결과를 `<slug>.json` 이름으로 검사 대상 폴더에 둡니다.
+
+```bash
+node --env-file=.env.local scripts/myhome/process-details.mjs muse-jobs
+node --env-file=.env.local scripts/myhome/process-details.mjs run --muse-dir=.cache/myhome/muse
+```
+
+`--muse-dir` 모드는 Codex 추출 없이 기존 PDF·XLSX 파서, 원문 검증, 게시와 재조회를 실행합니다. 원문이 없거나 별첨이 미확보된 공고도 다시 확인합니다. `--notice=공고ID`로 특정 공고를 확인할 수 있습니다. 공고 상세 화면에는 검증된 부분만 표시됩니다.
+
+GH 장기전세는 지원하는 표 양식에서 신규 예비입주자 수, 보증금과 납부 구성, 인터넷 접수 시간과 소득·순위 조건을 직접 확인합니다. 공급·접수 표는 부분 게시하며, 현장 예약과 자격 등 표 밖의 항목은 별도 근거를 확인해야 합니다.

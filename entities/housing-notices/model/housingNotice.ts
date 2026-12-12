@@ -1,4 +1,4 @@
-import type { ApplicationStatus } from '../lib/getApplicationStatus';
+import type { ApplicationStatus } from './applicationStatus';
 import type { HousingTarget, HousingTenure } from './housingDetail';
 import type { MyhomeKind } from './types';
 

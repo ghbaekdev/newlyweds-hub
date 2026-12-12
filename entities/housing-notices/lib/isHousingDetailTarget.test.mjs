@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { ApplicationStatus } from './getApplicationStatus.ts';
+import { ApplicationStatus } from '../model/applicationStatus.ts';
 import { housingApplicationPeriod, housingApplicationStatus } from './housingApplicationPeriod.ts';
 import { isHousingDetailTarget } from './isHousingDetailTarget.ts';
 

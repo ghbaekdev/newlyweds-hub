@@ -9,7 +9,11 @@ import HousingNoticeCatalogView from '@/views/housing-notices/ui/HousingNoticeCa
 
 import HousingBenefitResults from '@/widgets/benefit-results/ui/HousingBenefitResults';
 
-import { housingSearchParams } from '@/features/housing-filters/lib/housingSearchParams';
+import {
+  housingConditionPath,
+  housingSearchParams,
+} from '@/features/housing-filters/lib/housingSearchParams';
+import HousingAssessmentPanel from '@/features/housing-filters/ui/HousingAssessmentPanel';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
 import { isWithdrawalPending } from '@/entities/account-withdrawals/api/isWithdrawalPending';
@@ -23,9 +27,11 @@ import {
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
 import { getHousingDetail } from '@/entities/housing-notices/api/getHousingDetail';
 import { getMyhomeNotice } from '@/entities/housing-notices/api/getMyhomeNotice';
+import { assessHousingNotice } from '@/entities/housing-notices/lib/assessHousingNotice';
 import { housingApplicationStatus } from '@/entities/housing-notices/lib/housingApplicationPeriod';
 import { housingDocuments } from '@/entities/housing-notices/lib/housingDocuments';
 import { isHousingDetailTarget } from '@/entities/housing-notices/lib/isHousingDetailTarget';
+import { koreanToday } from '@/entities/housing-notices/lib/koreanToday';
 import type { HousingFacts } from '@/entities/housing-notices/model/housingDetail';
 import { MyhomePdfStatus } from '@/entities/housing-notices/model/myhomeCatalog';
 import type { MyhomeCatalogItem } from '@/entities/housing-notices/model/myhomeCatalog';
@@ -112,6 +118,18 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
         </Suspense>
       }
       saveControl={saveControl}
+      comparison={
+        (detail || isHousingDetailTarget(notice, null, now)) && (
+          <Suspense>
+            <NoticeAssessment
+              notice={notice}
+              facts={detail?.facts}
+              now={now}
+              searchParams={searchParams}
+            />
+          </Suspense>
+        )
+      }
       benefitControl={benefitControl}
     />
   );
@@ -126,14 +144,18 @@ function missingDetail(notice: MyhomeCatalogItem, now: number) {
     : '자세한 내용은 공식 공고문에서 확인해 주세요.';
 }
 
-async function NoticeListReturn({
-  searchParams,
-}: Pick<PageProps<'/housing/[slug]'>, 'searchParams'>) {
+type ListReturnProps = Pick<PageProps<'/housing/[slug]'>, 'searchParams'>;
+
+async function readListParams(searchParams: ListReturnProps['searchParams']) {
   const params = await searchParams;
-  const filterParams = housingSearchParams({
+  return housingSearchParams({
     get: (key) => (typeof params[key] === 'string' ? params[key] : null),
   });
-  return <NoticeListLink href={filterParams.size ? `/housing?${filterParams}` : '/housing'} />;
+}
+
+async function NoticeListReturn({ searchParams }: ListReturnProps) {
+  const params = await readListParams(searchParams);
+  return <NoticeListLink href={params.size ? `/housing?${params}` : '/housing'} />;
 }
 
 function NoticeListLink({
@@ -190,6 +212,24 @@ async function NoticeBenefits({ notice, facts, verified, now, searchParams }: No
                 ? 'profile-error'
                 : 'needs-profile'
       }
+    />
+  );
+}
+
+type NoticeAssessmentProps = Omit<NoticeBenefitsProps, 'verified'>;
+
+async function NoticeAssessment({ notice, facts, now, searchParams }: NoticeAssessmentProps) {
+  const [account, params] = await Promise.all([getCurrentAccount(), readListParams(searchParams)]);
+  const profile = account ? await getHouseholdProfile(account.id).catch(() => undefined) : null;
+  if (profile === undefined)
+    return <p role="status">저장한 내 조건을 불러오지 못했어요. 새로고침해 주세요.</p>;
+  return (
+    <HousingAssessmentPanel
+      assessment={
+        profile && assessHousingNotice(facts, profile, notice.announceDate ?? koreanToday(now))
+      }
+      conditionPath={`${housingConditionPath(params)}&notice=${encodeURIComponent(notice.slug)}`}
+      signedIn={Boolean(account)}
     />
   );
 }

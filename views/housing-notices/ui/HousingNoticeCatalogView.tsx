@@ -7,8 +7,8 @@ import {
   housingFactsLine,
 } from '@/entities/housing-notices/lib/formatHousingFacts';
 import { formatHousingLocations } from '@/entities/housing-notices/lib/formatHousingLocations';
-import { ApplicationStatus } from '@/entities/housing-notices/lib/getApplicationStatus';
 import { housingDocuments } from '@/entities/housing-notices/lib/housingDocuments';
+import { ApplicationStatus } from '@/entities/housing-notices/model/applicationStatus';
 import { ApplicationMethod } from '@/entities/housing-notices/model/housingDetail';
 import type { HousingDetail } from '@/entities/housing-notices/model/housingDetail';
 import { myhomePdfLabels, MyhomePdfStatus } from '@/entities/housing-notices/model/myhomeCatalog';
@@ -25,6 +25,7 @@ type Props = {
   applicationStatus: ApplicationStatus;
   backLink: ReactNode;
   saveControl: ReactNode;
+  comparison?: ReactNode;
   benefitControl: ReactNode;
 };
 
@@ -35,6 +36,7 @@ export default function HousingNoticeCatalogView({
   applicationStatus,
   backLink,
   saveControl,
+  comparison,
   benefitControl,
 }: Props) {
   const { summary, locations } = formatHousingLocations(
@@ -105,7 +107,9 @@ export default function HousingNoticeCatalogView({
           </HousingNoticeHeader>
           <div className="min-w-0 space-y-8">
             {detail ? (
-              <HousingDetailSections detail={detail} documents={documents} />
+              <HousingDetailSections detail={detail} documents={documents}>
+                {comparison}
+              </HousingDetailSections>
             ) : (
               <section className="border-hub-line border-t pt-6" aria-labelledby="detail-pending">
                 <h2 id="detail-pending" className="text-xl font-bold tracking-tight">
@@ -114,6 +118,7 @@ export default function HousingNoticeCatalogView({
                 <p className="text-hub-muted mt-2">{detailMessage}</p>
               </section>
             )}
+            {!detail && comparison}
             {benefitControl}
           </div>
         </article>

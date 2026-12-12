@@ -1,13 +1,6 @@
-import { createClient } from '@supabase/supabase-js';
-
 import { publicationVersion } from './publish-detail.mjs';
 
-export function createPublicationClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SECRET_KEY;
-  if (!url || !key) throw new Error('Supabase URL과 적재용 키가 필요합니다.');
-  return createClient(url, key, { auth: { persistSession: false } });
-}
+export { createPublicationClient } from './sync.mjs';
 
 export async function recordDetailWork(client, id, slug, phase, record) {
   const { error } = await client.from('myhome_detail_work').upsert({

@@ -2,7 +2,8 @@ name: Sync Myhome notices
 
 on:
   schedule:
-    - cron: '23 22 * * *'
+    # 한국 시각 16:07. 기관 업무 시간에 올라온 공고를 받고, 17:00 Muse 예약 전에 끝난다.
+    - cron: '7 7 * * *'
   workflow_dispatch:
 
 permissions:
@@ -35,6 +36,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: python -m pip install -r scripts/myhome/requirements.txt
       - run: node --test scripts/myhome/*.test.mjs
+      - run: python scripts/myhome/document-text.test.py
       - name: Publish notices to Supabase
         run: |
           node scripts/myhome/sync.mjs --publish
@@ -43,4 +45,12 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           MYHOME_PYTHON: python
-          MYHOME_PARSE_LIMIT: 0
+          MYHOME_PARSE_LIMIT: 100
+      - name: Compare published details with the documents
+        if: always()
+        continue-on-error: true
+        run: node scripts/myhome/quality-report.mjs
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          MYHOME_PYTHON: python

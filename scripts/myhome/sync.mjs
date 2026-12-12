@@ -1,10 +1,18 @@
+import { createClient } from '@supabase/supabase-js';
 import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, readFile, rename, rmdir, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rmdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { discoverBoardPdf, documentProvider, fetchDocument } from './provider-documents.mjs';
+import { housingDocuments } from '../../entities/housing-notices/lib/housingDocuments.ts';
+import { isHousingDetailTarget } from '../../entities/housing-notices/lib/isHousingDetailTarget.ts';
+import {
+  discoverBoardPdf,
+  documentProvider,
+  fetchDocument,
+  isHwpNotice,
+} from './provider-documents.mjs';
 import {
   enrichBoardNotice,
   fetchGhNotices,
@@ -14,18 +22,24 @@ import {
   readLhApplicationStart,
   sameRecruitment,
 } from './provider-notices.mjs';
-import { createPublicationClient, publishDetail } from './publication-store.mjs';
-import { automaticRentSection } from './publish-detail.mjs';
 
 const MYHOME = 'https://apis.data.go.kr/1613000/HWSPR02/';
 const LH = 'https://apply.lh.or.kr';
 const MAX_ATTACHMENT_BYTES = 32 * 1024 * 1024;
 const DAY = 86_400_000;
+const HWP_ONLY = 'HWP 공고문만 있어요.';
 const verifiedPdf = (notice) => ['parsed', 'no_text'].includes(notice.pdfStatus);
 const notices = [
   { endpoint: 'rsdtRcritNtcList', kind: '임대', prefix: 'rent' },
   { endpoint: 'ltRsdtRcritNtcList', kind: '분양', prefix: 'sale' },
 ];
+
+export function createPublicationClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !key) throw new Error('Supabase URL과 적재용 키가 필요합니다.');
+  return createClient(url, key, { auth: { persistSession: false } });
+}
 
 async function readJson(file, fallback) {
   try {
@@ -72,7 +86,13 @@ export function discoverLhPdf(publicUrl, html) {
       pdfUrl: `${LH}/lhapply/lhFile.do?fileid=${id}`,
       ...(extension.toLowerCase() === 'xlsx' ? { format: 'xlsx' } : {}),
     }));
+  const hwpOnly =
+    !official.length &&
+    [...html.matchAll(/<a\b[^>]*fileDownLoad\([^>]*>([^<]+)<\/a>/gi)].some(([, name]) =>
+      isHwpNotice(name),
+    );
   return {
+    ...(hwpOnly && { hwpOnly }),
     correctionUrl: needsCorrection ? correction.href : null,
     cancelled: currentKind === '03',
     pdfUrl: candidates.length === 1 ? `${LH}/lhapply/lhFile.do?fileid=${candidates[0][1]}` : null,
@@ -98,9 +118,11 @@ function correctionPending(url, revision = lhRevision(url)) {
     pdfStatus: 'correction_pending',
     pdfUrl: null,
     pdfHash: null,
+    pdfPageCount: undefined,
+    documentIssue: undefined,
     pdfAnnexes: [],
     pdfAnnexPending: false,
-    extracted: null,
+    extracted: undefined,
     resolvedOfficialUrl: url,
     checkedAt: undefined,
     documentFailedAt: undefined,
@@ -210,24 +232,71 @@ function currentParserCache(saved, format, hash) {
 
 export async function processPdf(directory, bytes, parse) {
   if (bytes.subarray(0, 5).toString() !== '%PDF-') throw new Error('Attachment is not a PDF');
-  return cacheDocument(directory, bytes, parse, 'pdf');
+  return cacheText(directory, bytes, parse, 'pdf');
 }
 
-async function cacheDocument(directory, bytes, parse, extension, refresh = false) {
+/** 원문과 쪽별 글자를 문서 해시로 보관한다. 같은 파일은 다시 읽지 않는다. */
+async function cacheText(directory, bytes, parse, extension) {
+  const hash = createHash('sha256').update(bytes).digest('hex');
+  const folder = path.join(directory, 'pdfs', hash);
+  const original = path.join(folder, `original.${extension}`);
+  const text = path.join(folder, 'text.json');
+  await mkdir(folder, { recursive: true });
+  const saved = await readJson(text, null);
+  if (saved) return { hash, result: saved };
+  await writeAtomic(original, bytes);
+  const result = await parse(original);
+  await writeAtomic(text, JSON.stringify(result));
+  return { hash, result };
+}
+
+const readText = (file) => readDocument(file, './parse-pdf.py', '--text');
+
+/** 공고가 가리키는 원문의 글자. 캐시에 없으면 공식 주소에서 다시 받는다. */
+export async function readDocumentText(directory, notice, document) {
+  const saved = await readJson(
+    path.join(directory, 'pdfs', document.documentHash, 'text.json'),
+    null,
+  );
+  if (saved) return saved;
+  const referer = notice.resolvedOfficialUrl ?? notice.officialUrl;
+  const bytes = await readAttachment(
+    await fetchDocument(document.url, documentProvider(referer), referer),
+  );
+  const { hash, result } = await cacheText(directory, bytes, readText, document.format);
+  if (hash !== document.documentHash) throw new Error('공식 파일이 바뀌었거나 해시가 없어요.');
+  return result;
+}
+
+/** 파일을 받아 해시와 쪽수를 확인한다. 받을 수 없으면 주소와 크기로 버전을 정한다. */
+async function verifyAttachment(directory, file, provider, referer, allowLink) {
+  const { pdfUrl, pdfBytes, format = 'pdf' } = file;
+  let bytes = pdfBytes;
+  try {
+    bytes ??= await readAttachment(await fetchDocument(pdfUrl, provider, referer));
+  } catch (error) {
+    if (!allowLink && !(error instanceof AttachmentTooLarge)) throw error;
+    const size = await fetchDocument(pdfUrl, provider, referer, 'HEAD')
+      .then((response) => Number(response.headers.get('content-length')))
+      .catch(() => 0);
+    if (!size) throw error;
+    const hash = createHash('sha256').update(`${pdfUrl}|${size}`).digest('hex');
+    return { hash, linked: true, pageCount: null };
+  }
+  const { hash, result } =
+    format === 'xlsx'
+      ? await cacheText(directory, bytes, readText, format)
+      : await processPdf(directory, bytes, readText);
+  return { hash, pageCount: result.pageCount ?? null, textPages: result.textPages };
+}
+
+/** 예전 상세 처리(process-details)가 쓰는 추출 캐시 */
+async function cacheDocument(directory, bytes, parse, extension) {
   const hash = createHash('sha256').update(bytes).digest('hex');
   const documentDir = path.join(directory, 'pdfs', hash);
   const original = path.join(documentDir, `original.${extension}`);
   const extracted = path.join(documentDir, 'extracted.json');
   await mkdir(documentDir, { recursive: true });
-  const saved = await readJson(extracted, null);
-  if (
-    !refresh &&
-    saved &&
-    (await stat(original).catch(() => null)) &&
-    (!saved.schemaVersion || currentParserCache(saved, extension, hash))
-  )
-    return { hash, result: saved };
-
   await writeAtomic(original, bytes);
   const result = await parse(original);
   await writeAtomic(extracted, JSON.stringify(result));
@@ -308,15 +377,18 @@ function isoDate(value) {
     : null;
 }
 
+class AttachmentTooLarge extends Error {
+  message = '공식 첨부 파일 용량 한도 초과';
+}
+
 async function readAttachment(response) {
   const max = MAX_ATTACHMENT_BYTES;
-  if (Number(response.headers.get('content-length')) > max)
-    throw new Error('공식 첨부 파일 용량 한도 초과');
+  if (Number(response.headers.get('content-length')) > max) throw new AttachmentTooLarge();
   const chunks = [];
   let total = 0;
   for await (const chunk of response.body) {
     total += chunk.length;
-    if (total > max) throw new Error('공식 첨부 파일 용량 한도 초과');
+    if (total > max) throw new AttachmentTooLarge();
     chunks.push(chunk);
   }
   return Buffer.concat(chunks, total);
@@ -427,12 +499,14 @@ async function loadBoardDocument(notice, provider, originalUrl) {
   const detail = notice.detailUrl?.replace(/^http:/, 'https:');
   const pages = new Set([...(documentProvider(detail) === provider ? [detail] : []), originalUrl]);
   let failed;
+  let hwpOnly = false;
   for (const officialUrl of pages) {
     try {
       if (/\.pdf$/iu.test(new URL(officialUrl).pathname))
         return { officialUrl, attachment: { pdfUrl: officialUrl } };
       const html = await (await fetchDocument(officialUrl, provider)).text();
       const attachment = discoverBoardPdf(officialUrl, html, provider);
+      hwpOnly ||= Boolean(attachment.hwpOnly);
       if (notice.documentRevision?.startsWith(`${provider}:`) && !attachment.revisionLabel)
         continue;
       if (attachment.equivalentPdfUrls) {
@@ -452,7 +526,7 @@ async function loadBoardDocument(notice, provider, originalUrl) {
     }
   }
   if (failed) throw failed;
-  return { officialUrl: originalUrl, attachment: { pdfUrl: null } };
+  return { officialUrl: originalUrl, attachment: { pdfUrl: null, hwpOnly } };
 }
 
 function portalReference(notice) {
@@ -479,14 +553,14 @@ async function loadOfficialDocument(notice) {
         provider === 'lh'
           ? await loadLhDocument(notice, original)
           : await loadBoardDocument(notice, provider, original);
-      result = { ...found, provider };
+      if (!result?.attachment.hwpOnly) result = { ...found, provider };
       if (
         found.attachment.pdfUrl ||
         found.attachment.cancelled ||
         found.correctionPending ||
         found.attachment.revisionLabel
       )
-        return result;
+        return { ...found, provider };
     } catch (error) {
       failed = error;
     }
@@ -527,24 +601,26 @@ export async function syncDocument(notice, directory, onRevision = () => {}) {
       pdfHash: null,
       pdfAnnexes: [],
       pdfAnnexPending: false,
-      extracted: null,
+      extracted: undefined,
+      documentIssue: attachment.hwpOnly ? HWP_ONLY : undefined,
       resolvedOfficialUrl: officialUrl,
       ...(revision && { documentRevision: revision }),
     };
   }
-  let parsed;
+  let main;
   try {
-    parsed = await processPdf(
+    main = await verifyAttachment(
       directory,
-      attachment.pdfBytes ??
-        (await readAttachment(await fetchDocument(pdfUrl, provider, officialUrl))),
-      runParser,
+      attachment,
+      provider,
+      officialUrl,
+      !verifiedPdf(notice),
     );
   } catch (error) {
     if (corrected || attachment.revisionLabel) return correctionPending(officialUrl, revision);
     throw error;
   }
-  const { hash, result } = parsed;
+  const { hash } = main;
   const sameVersion = hash === notice.pdfHash && revision === notice.documentRevision;
   const cachedOriginal =
     previousPending &&
@@ -556,20 +632,15 @@ export async function syncDocument(notice, directory, onRevision = () => {}) {
   let pdfOriginalPending = pdfAnnexPending;
   for (const { referer, ...annex } of [...(attachment.annexes ?? []), ...previousAnnexes]) {
     try {
-      const bytes = await readAttachment(
-        await fetchDocument(annex.pdfUrl, provider, referer ?? officialUrl),
+      const { hash: pdfHash, pageCount } = await verifyAttachment(
+        directory,
+        annex,
+        provider,
+        referer ?? officialUrl,
+        main.linked,
       );
-      const { hash: pdfHash } =
-        annex.format === 'xlsx'
-          ? await cacheDocument(
-              directory,
-              bytes,
-              (name) => readDocument(name, './parse-annex.py'),
-              'xlsx',
-            )
-          : await processPdf(directory, bytes, runParser);
       if (pdfHash !== hash && !pdfAnnexes.some((item) => item.pdfHash === pdfHash))
-        pdfAnnexes.push({ ...annex, pdfHash });
+        pdfAnnexes.push({ ...annex, pdfHash, pageCount });
     } catch (error) {
       const prior =
         hash === notice.pdfHash && revision === notice.documentRevision
@@ -583,14 +654,16 @@ export async function syncDocument(notice, directory, onRevision = () => {}) {
     }
   }
   return {
-    pdfStatus: result.textPages ? 'parsed' : 'no_text',
+    pdfStatus: main.linked ? 'linked' : main.textPages ? 'parsed' : 'no_text',
+    documentIssue: undefined,
     pdfUrl,
     pdfHash: hash,
+    pdfPageCount: main.pageCount,
     pdfAnnexes,
     pdfAnnexPending,
     pdfOriginalPending,
     ...(previousUrls?.length && { lhPreviousUrls: previousUrls }),
-    extracted: result.sections,
+    extracted: undefined,
     resolvedOfficialUrl: officialUrl,
     ...(revision && { documentRevision: revision }),
   };
@@ -623,7 +696,7 @@ export async function ensureDocumentCache(notice, directory, onAnnexError) {
           (file) => readDocument(file, './parse-annex.py'),
           format,
         );
-      else await cacheDocument(directory, bytes, runParser, 'pdf', true);
+      else await cacheDocument(directory, bytes, runParser, 'pdf');
     } catch (error) {
       if (document === notice || !onAnnexError) throw error;
       onAnnexError(document, error);
@@ -631,26 +704,65 @@ export async function ensureDocumentCache(notice, directory, onAnnexError) {
   }
 }
 
-function shouldCheck(notice, today, now) {
-  if (['manual', 'cancelled'].includes(notice.pdfStatus)) return false;
-  if (notice.documentFailedAt)
-    return now.getTime() - Date.parse(notice.documentFailedAt) >= 3_600_000;
-  if (notice.pdfStatus === 'correction_pending')
-    return !notice.checkedAt || now.getTime() - Date.parse(notice.checkedAt) >= 3_600_000;
-  if (!notice.checkedAt) return !notice.officialSource || !notice.endsOn || notice.endsOn >= today;
-  if (notice.pdfStatus === 'failed')
-    return now.getTime() - Date.parse(notice.checkedAt) >= 3_600_000;
-  if (notice.endsOn && notice.endsOn < today && notice.pdfStatus !== 'correction_pending')
-    return false;
-  return now.getTime() - Date.parse(notice.checkedAt) >= DAY;
+const koreanDate = (value) =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date(value));
+
+function shouldCheck(notice, now) {
+  if (notice.pdfStatus === 'manual') return false;
+  if (notice.documentFailedAt || !notice.checkedAt) return true;
+  if (['failed', 'correction_pending'].includes(notice.pdfStatus)) return true;
+  if (verifiedPdf(notice) && notice.pdfPageCount === undefined) return true;
+  return koreanDate(notice.checkedAt) !== koreanDate(now);
 }
 
-export function recordDocumentFailure(notice, checkedAt) {
-  if (verifiedPdf(notice) || notice.pdfStatus === 'correction_pending') {
+/** 원문을 확인할 공고. 이번 조회에 나온 상세 정리 대상 중 오늘 확인하지 않은 것이다. */
+export function documentCandidates(notices, touched, now) {
+  return notices
+    .filter(
+      (notice) =>
+        touched.has(notice.slug) &&
+        isHousingDetailTarget(notice, null, now.getTime()) &&
+        shouldCheck(notice, now),
+    )
+    .sort(
+      (a, b) =>
+        Number(b.pdfStatus === 'correction_pending') -
+          Number(a.pdfStatus === 'correction_pending') ||
+        Number(Boolean(a.checkedAt)) - Number(Boolean(b.checkedAt)) ||
+        (a.endsOn ?? '9999').localeCompare(b.endsOn ?? '9999'),
+    );
+}
+
+/** 상세 정리 대상의 기관별 원문 확보 현황과 확보하지 못한 이유 */
+export function documentReport(notices, now) {
+  const counts = {};
+  const missing = [];
+  for (const notice of notices) {
+    if (!isHousingDetailTarget(notice, null, now.getTime())) continue;
+    const provider = notice.officialSource ?? 'myhome';
+    const count = (counts[provider] ??= { target: 0, ready: 0, linked: 0 });
+    count.target++;
+    if (housingDocuments(notice).length) count.ready++;
+    else
+      missing.push({
+        slug: notice.slug,
+        status: notice.pdfStatus,
+        reason:
+          notice.documentIssue ??
+          (notice.pdfAnnexPending ? '별첨을 확보하지 못했어요.' : '공고문 PDF를 찾지 못했어요.'),
+      });
+    if (notice.pdfStatus === 'linked') count.linked++;
+  }
+  return { counts, missing };
+}
+
+export function recordDocumentFailure(notice, checkedAt, reason) {
+  if (verifiedPdf(notice) || ['linked', 'correction_pending'].includes(notice.pdfStatus)) {
     notice.documentFailedAt = checkedAt;
   } else {
-    Object.assign(notice, { pdfStatus: 'failed', checkedAt, extracted: null });
+    Object.assign(notice, { pdfStatus: 'failed', checkedAt, extracted: undefined });
   }
+  if (reason) notice.documentIssue = reason;
 }
 
 async function updateBoardSchedules(ordered, touched, today, now) {
@@ -764,27 +876,14 @@ export async function sync(directory, parseLimit, publish, selected) {
     (notice.pdfStatus === 'cancelled' && catalog.get(notice.slug)?.pdfStatus !== 'cancelled');
   const changes = ordered.filter(changed).length;
   if (changes) await publishCatalog();
-  const candidates = ordered
-    .filter(({ slug }) => touched.has(slug))
-    .filter((notice) =>
-      selected.length
-        ? selected.includes(notice.slug)
-        : !notice.duplicateOf && shouldCheck(notice, today, now),
-    )
-    .sort(
-      (a, b) =>
-        Number(b.pdfStatus === 'correction_pending') -
-          Number(a.pdfStatus === 'correction_pending') ||
-        Number(Boolean(a.checkedAt)) - Number(Boolean(b.checkedAt)) ||
-        (a.checkedAt ?? '').localeCompare(b.checkedAt ?? '') ||
-        (a.endsOn ?? '9999').localeCompare(b.endsOn ?? '9999'),
-    );
+  const candidates = selected.length
+    ? ordered.filter(({ slug }) => touched.has(slug) && selected.includes(slug))
+    : documentCandidates(ordered, touched, now);
   const missing = selected.filter((slug) => !candidates.some((notice) => notice.slug === slug));
   if (missing.length) throw new Error(`동기화 대상 공고를 찾을 수 없습니다: ${missing.join(', ')}`);
   if (!selected.length) await updateBoardSchedules(ordered, touched, today, now);
 
   let failures = 0;
-  const checked = [];
   for (const notice of candidates.slice(0, parseLimit)) {
     let result;
     try {
@@ -793,7 +892,7 @@ export async function sync(directory, parseLimit, publish, selected) {
         await publishCatalog();
       });
     } catch (error) {
-      recordDocumentFailure(notice, checkedAt);
+      recordDocumentFailure(notice, checkedAt, error.message);
       failures++;
       console.warn(`${notice.slug}: ${error.message}`);
       continue;
@@ -810,71 +909,17 @@ export async function sync(directory, parseLimit, publish, selected) {
         result.documentRevision && result.documentRevision !== notice.documentRevision;
       Object.assign(notice, result, { checkedAt, documentFailedAt: undefined });
       if (newRevision || result.pdfStatus === 'cancelled') await publishCatalog();
-      if (verifiedPdf(notice)) checked.push(notice);
     }
   }
   const snapshot = { fetchedAt: checkedAt, notices: ordered };
   await publishCatalog();
   await writeAtomic(catalogPath, JSON.stringify(snapshot));
-  if (client) await publishSpreadsheetRents(client, directory, checked, today, checkedAt);
   console.log(
     `마이홈 ${fetched.length}건 조회 · 기관 공고 ${official.length}건 조회 · 저장 ${ordered.length}건 · 신규 ${ordered.filter(({ slug }) => !catalog.has(slug)).length}건 · 정정·취소 ${changes}건 · PDF 확인 ${Math.min(candidates.length, parseLimit)}건 · 수집 실패 ${failures}건`,
   );
-}
-
-async function publishSpreadsheetRents(client, directory, notices, today, checkedAt) {
-  const counts = { published: 0, held: 0, failed: 0 };
-  for (const notice of notices) {
-    if (
-      notice.documentRevision ||
-      notice.pdfAnnexPending ||
-      notice.kind !== '임대' ||
-      (notice.endsOn && notice.endsOn < today) ||
-      !/신혼|신생아|예비부부|미리내집|행복\s*주택/u.test(
-        `${notice.title ?? ''} ${notice.supplyType ?? ''}`,
-      )
-    )
-      continue;
-    const annexes = (notice.pdfAnnexes ?? []).map(({ pdfUrl, pdfHash, format }) => ({
-      pdfUrl,
-      pdfHash,
-      ...(format && { format }),
-    }));
-    const sheets = annexes.filter(({ format }) => format === 'xlsx');
-    if (sheets.length === 0) continue;
-    if (sheets.length > 1) {
-      counts.held++;
-      continue;
-    }
-    const [sheet] = sheets;
-    try {
-      const parsed = await readJson(
-        path.join(directory, 'pdfs', sheet.pdfHash, 'extracted.json'),
-        null,
-      );
-      const section = parsed && automaticRentSection(sheet, parsed);
-      if (!section) {
-        counts.held++;
-        continue;
-      }
-      const status = await publishDetail(
-        client,
-        notice.slug,
-        {
-          pdfHash: notice.pdfHash,
-          pdfUrl: notice.pdfUrl,
-          annexes,
-          sections: { spreadsheetRent: section },
-        },
-        { review: { method: 'automatic', checkedAt, section: 'spreadsheetRent', sheet } },
-      );
-      if (status === 'published') counts.published++;
-    } catch (error) {
-      counts.failed++;
-      console.warn(`${notice.slug} XLSX 임대조건 게시 실패: ${error.message}`);
-    }
-  }
-  console.log(JSON.stringify({ spreadsheetRent: counts }));
+  const { counts, missing: withoutDocuments } = documentReport(ordered, now);
+  console.table(counts);
+  if (withoutDocuments.length) console.table(withoutDocuments);
 }
 
 async function main() {

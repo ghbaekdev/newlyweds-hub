@@ -117,3 +117,33 @@ test('budget in 만원 round-trips exact won amounts and keeps a blank separate 
   form.set('monthlyRentCapManwon', '0.00001');
   assert.ok(readConditionGroup([0, 1], form, regions, null).error);
 });
+
+test('birth years are saved with the household size and the partner year follows marriage status', () => {
+  const form = new FormData();
+  form.set('household_size', '2');
+  form.set('housing_conditions', '{"applicantBirthYear":1991,"partnerBirthYear":1993}');
+  assert.deepEqual(readConditionStep(4, form, regions), {
+    error: null,
+    patch: {
+      household_size: 2,
+      housing_conditions: { applicantBirthYear: 1991, partnerBirthYear: 1993 },
+    },
+  });
+
+  const base = {
+    marriage_status: 'married',
+    housing_conditions: { applicantBirthYear: 1991, partnerBirthYear: 1993 },
+  };
+  const change = { marriage_status: 'other' };
+  const { profile, excluded } = mergeConditionProfile(base, change);
+  assert.deepEqual(profile.housing_conditions, { applicantBirthYear: 1991 });
+  assert.deepEqual(excluded, ['배우자 출생 연도']);
+  assert.deepEqual(
+    rebaseConditionDraft({ housing_conditions: { partnerBirthYear: 1993 } }, change, profile),
+    {},
+  );
+  assert.deepEqual(
+    mergeConditionProfile(base, { marriage_status: 'prospective' }).profile.housing_conditions,
+    base.housing_conditions,
+  );
+});

@@ -8,6 +8,7 @@ const money = [
   'vehicleValueKrw',
   'subscriptionPayments',
 ] as const;
+const birthYears = ['applicantBirthYear', 'partnerBirthYear'] as const;
 const flags = [
   'dualIncome',
   'hasVehicle',
@@ -31,6 +32,15 @@ function isDateOrMonth(value: unknown): value is string | null {
   const day = value.length === 7 ? value + '-01' : value;
   const date = new Date(day + 'T00:00:00Z');
   return Number.isFinite(date.valueOf()) && date.toISOString().startsWith(day);
+}
+
+function isBirthYear(value: unknown) {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 1900 &&
+    value <= new Date().getFullYear()
+  );
 }
 
 function validChild(value: unknown) {
@@ -60,6 +70,8 @@ export function parseHousingConditions(value: unknown): HousingConditions | null
         (typeof entry !== 'number' || !Number.isSafeInteger(entry) || entry < 0)
       )
         return undefined;
+    } else if ((birthYears as readonly string[]).includes(key)) {
+      if (entry !== null && !isBirthYear(entry)) return undefined;
     } else if ((flags as readonly string[]).includes(key)) {
       if (entry !== null && typeof entry !== 'boolean') return undefined;
     } else if (key === 'householdHomeOwnership') {

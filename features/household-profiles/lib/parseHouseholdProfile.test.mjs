@@ -151,3 +151,15 @@ test('stores extended housing conditions with zero and unknown kept distinct', (
   form.delete('housing_conditions');
   assert.equal(Object.hasOwn(parseHouseholdProfile(form, {}).data, 'housing_conditions'), false);
 });
+
+test('accepts only a plausible whole birth year', () => {
+  const parse = (applicantBirthYear) =>
+    parseHouseholdProfile(
+      profileForm({ housing_conditions: JSON.stringify({ applicantBirthYear }) }),
+      regions,
+    );
+  const thisYear = new Date().getFullYear();
+  for (const year of [1900, 1991, thisYear, null])
+    assert.equal(parse(year).data.housing_conditions.applicantBirthYear, year);
+  for (const year of [1991.5, 1800, '1991', thisYear + 1]) assert.ok(parse(year).error);
+});

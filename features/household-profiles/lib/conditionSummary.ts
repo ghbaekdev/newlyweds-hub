@@ -9,6 +9,8 @@ const labels = {
   marriage_status: '혼인 상태',
   marriage_registered_on: '혼인신고일',
   household_size: '가구원 수',
+  applicantBirthYear: '본인 출생 연도',
+  partnerBirthYear: '배우자 출생 연도',
   children: '자녀',
   singleParent: '한부모 가구',
   pregnant: '태아 포함',
@@ -78,6 +80,7 @@ export function conditionSummary(profile: ConditionPatch | HouseholdProfile | nu
           : value === null &&
               key !== 'children' &&
               !key.endsWith('Krw') &&
+              !key.endsWith('BirthYear') &&
               key !== 'subscriptionPayments'
             ? '잘 모르겠어요'
             : format(value, key),
@@ -90,6 +93,7 @@ function format(value: string | number | boolean | null | undefined, key: string
   if (value == null) return unenteredCondition;
   if (typeof value === 'boolean') return value ? '예' : '해당 없음';
   if (typeof value === 'number') {
+    if (key.endsWith('BirthYear')) return `${value}년`;
     const unit = key === 'household_size' ? '명' : key === 'subscriptionPayments' ? '회' : '원';
     return `${value.toLocaleString('ko-KR')}${unit}`;
   }

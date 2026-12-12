@@ -40,10 +40,10 @@ export const conditionQuestions = [
     housing: [],
   },
   {
-    title: '함께 거주할 가구원은 몇 명인가요?',
-    label: '가구원 수',
+    title: '함께 거주할 가구원과 태어난 해를 알려주세요',
+    label: '가구원 수·출생 연도',
     fields: ['household_size'],
-    housing: [],
+    housing: ['applicantBirthYear', 'partnerBirthYear'],
   },
   {
     title: '자녀와 관련된 조건이 있나요?',
@@ -205,6 +205,8 @@ export function mergeConditionProfile(base: ConditionPatch | null, patch: Condit
 
   if (housing) {
     const change = patch.housing_conditions;
+    if (Object.hasOwn(patch, 'marriage_status') && !conditionSteps(profile).includes(7))
+      omitHousing('partnerBirthYear', '배우자 출생 연도');
     if (change?.singleParent === false) omitHousing('supportedSingleParent', '지원대상 한부모가족');
     if (
       (Object.hasOwn(change ?? {}, 'hasVehicle') && change?.hasVehicle !== true) ||
@@ -267,6 +269,7 @@ export function rebaseConditionDraft(
     for (const step of [3, 7, 10]) {
       if (!steps.includes(step)) fields.push(...conditionQuestions[step].fields);
     }
+    if (!steps.includes(7)) housing.push('partnerBirthYear');
   }
   if (change.housing_conditions?.singleParent === false) housing.push('supportedSingleParent');
   if (

@@ -12,9 +12,15 @@ import Select, { SelectItem } from '@/shared/ui/Select';
 import { budgetInputNames } from '../lib/conditionDraft';
 import { formatIncomeManwon } from '../lib/parseHouseholdProfile';
 
-type Props = { initial?: HousingConditions | null; questions: readonly number[] };
+type Props = {
+  initial?: HousingConditions | null;
+  questions: readonly number[];
+  hasPartner: boolean;
+};
 
 const amounts = {
+  applicantBirthYear: '본인이 태어난 해 (예: 1991)',
+  partnerBirthYear: '배우자 또는 결혼 예정자가 태어난 해',
   assessedHouseholdIncomeKrw: '세대 합산 월평균소득 (원)',
   totalAssetsKrw: '세대 총자산 (원)',
   vehicleValueKrw: '자동차가액 (원)',
@@ -33,7 +39,7 @@ const answers = {
   hasHousingSubscription: '청약통장에 가입했나요?',
 } as const;
 
-export default function HousingConditionFields({ initial, questions }: Props) {
+export default function HousingConditionFields({ initial, questions, hasPartner }: Props) {
   const [conditions, setConditions] = useState<HousingConditions>(initial ?? {});
   const children = conditions.children ?? [];
   const completedChildren = children.filter(({ bornOn, adoptedOn }) => bornOn || adoptedOn);
@@ -44,7 +50,7 @@ export default function HousingConditionFields({ initial, questions }: Props) {
         {amounts[key]}
         <Input
           type="number"
-          min={0}
+          min={key.endsWith('BirthYear') ? 1900 : 0}
           max={Number.MAX_SAFE_INTEGER}
           step={1}
           inputMode="numeric"
@@ -94,6 +100,7 @@ export default function HousingConditionFields({ initial, questions }: Props) {
         name="housing_conditions"
         value={JSON.stringify({
           ...conditions,
+          partnerBirthYear: hasPartner ? conditions.partnerBirthYear : undefined,
           children:
             children.length > 0
               ? completedChildren.length
@@ -129,6 +136,13 @@ export default function HousingConditionFields({ initial, questions }: Props) {
           />
         </Label>
       </fieldset>
+      <div data-step={4} hidden={!questions.includes(4)} className="grid gap-3 [&[hidden]]:hidden">
+        {amount('applicantBirthYear')}
+        {hasPartner && amount('partnerBirthYear')}
+        <p className="text-hub-muted text-sm">
+          공고의 나이 조건을 미리 확인하는 데 써요. 생일은 받지 않아요.
+        </p>
+      </div>
       <fieldset
         data-step={5}
         hidden={!questions.includes(5)}

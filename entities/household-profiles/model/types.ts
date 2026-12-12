@@ -2,6 +2,8 @@ export type HomeOwnership = 'owned' | 'not_owned' | 'unknown';
 export type MarriageStatus = 'prospective' | 'married' | 'other';
 
 export type HousingConditions = {
+  applicantBirthYear?: number | null;
+  partnerBirthYear?: number | null;
   depositCapKrw?: number | null;
   monthlyRentCapKrw?: number | null;
   householdHomeOwnership?: HomeOwnership | null;

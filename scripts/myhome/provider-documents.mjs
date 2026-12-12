@@ -26,12 +26,13 @@ function allowedAddress(url, provider, attachment) {
   );
 }
 
-export async function fetchDocument(value, provider, referer) {
+export async function fetchDocument(value, provider, referer, method = 'GET') {
   let address = new URL(value);
   for (let hop = 0; hop < 4; hop++) {
     if (!allowedAddress(address, provider, Boolean(referer)))
       throw new Error('공식 문서 주소가 허용된 출처가 아닙니다.');
     const response = await fetch(address, {
+      method,
       headers: {
         'user-agent': 'Mozilla/5.0',
         ...(referer && { referer }),
@@ -104,7 +105,7 @@ function linkedFiles($, page, provider) {
         Boolean(page.searchParams.get('pbancNo'));
       if (
         !myhomeFile &&
-        !/\.(?:pdf|xlsx)$/i.test(url.pathname) &&
+        !/\.(?:pdf|xlsx|hwpx?)$/i.test(url.pathname) &&
         !(provider === 'gh' && (ghBoard || ghApplication))
       )
         return [];
@@ -123,6 +124,8 @@ function linkedFiles($, page, provider) {
       ];
     });
 }
+
+export const isHwpNotice = (title) => /공고.*\.hwpx?$/iu.test(title.trim());
 
 export function discoverBoardPdf(value, html, provider) {
   const page = new URL(value);
@@ -147,7 +150,7 @@ export function discoverBoardPdf(value, html, provider) {
       format === 'pdf' &&
       (officialBody || /모집[\s_]*공고|공고문/.test(title)) &&
       !housingList.test(title) &&
-      !/요약|서식|작성[\s_]*예시|신청[\s_]*안내/.test(title),
+      !/요약|서식|작성[\s_]*예시|신청[\s_]*안내|포스터/.test(title),
   );
   const corrected = main.filter(({ title }) => /정정|수정/.test(title));
   const candidates = corrected.length ? corrected : main;
@@ -165,6 +168,7 @@ export function discoverBoardPdf(value, html, provider) {
   });
   return {
     pdfUrl: candidates.length === 1 ? candidates[0].pdfUrl : null,
+    ...(!main.length && rawFiles.some(({ title }) => isHwpNotice(title)) && { hwpOnly: true }),
     ...(provider === 'gh' && candidates.length === 2 && candidates[0].title === candidates[1].title
       ? { equivalentPdfUrls: candidates.map(({ pdfUrl }) => pdfUrl).sort() }
       : {}),

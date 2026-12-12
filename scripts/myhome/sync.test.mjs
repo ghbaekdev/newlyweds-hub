@@ -8,6 +8,8 @@ import test from 'node:test';
 import {
   consolidateLhCorrections,
   discoverLhPdf,
+  documentCandidates,
+  documentReport,
   ensureDocumentCache,
   processPdf,
   sync,
@@ -56,20 +58,16 @@ test('SH and GH use the shared PDF and spreadsheet cache with their official att
   t.after(() => rm(directory, { recursive: true, force: true }));
   const pdf = Buffer.from('%PDF-test');
   const xlsx = Buffer.from('spreadsheet-test');
-  const sections = [{ label: '입주 순위', sourcePage: 4 }];
   const store = async (bytes, result, type) => {
     const hash = createHash('sha256').update(bytes).digest('hex');
     const dir = path.join(directory, 'pdfs', hash);
     await mkdir(dir, { recursive: true });
-    await writeFile(
-      path.join(dir, 'extracted.json'),
-      JSON.stringify({ ...result, documentHash: hash }),
-    );
+    await writeFile(path.join(dir, 'text.json'), JSON.stringify(result));
     await writeFile(path.join(dir, `original.${type}`), bytes);
     return hash;
   };
-  const pdfHash = await store(pdf, { textPages: 1, sections }, 'pdf');
-  const sheetHash = await store(xlsx, { schemaVersion: 6 }, 'xlsx');
+  const pdfHash = await store(pdf, { pageCount: 12, textPages: 1, pages: [] }, 'pdf');
+  const sheetHash = await store(xlsx, { pageCount: null, textPages: 1, pages: [] }, 'xlsx');
   const sh = 'https://www.i-sh.co.kr/view.do?seq=313225';
   const shPdf =
     'https://www.i-sh.co.kr/main/com/file/innoFD.do?brdId=GS0401&seq=313225&fileTp=A&fileSeq=1';
@@ -103,16 +101,22 @@ test('SH and GH use the shared PDF and spreadsheet cache with their official att
   const shResult = await syncDocument({ officialUrl: sh }, directory);
   assert.equal(shResult.pdfStatus, 'parsed');
   assert.equal(shResult.pdfHash, pdfHash);
-  assert.deepEqual(shResult.extracted, sections);
+  assert.equal(shResult.pdfPageCount, 12);
+  assert.equal(shResult.extracted, undefined);
 
   const ghResult = await syncDocument({ officialUrl: gh, detailUrl: ghApply }, directory);
   assert.equal(ghResult.pdfStatus, 'parsed');
   assert.equal(ghResult.pdfHash, pdfHash);
   assert.equal(ghResult.resolvedOfficialUrl, ghApply);
-  assert.deepEqual(
-    ghResult.pdfAnnexes.map(({ pdfHash }) => pdfHash),
-    [sheetHash],
-  );
+  assert.deepEqual(ghResult.pdfAnnexes, [
+    {
+      title: '공급대상주택목록.xlsx',
+      pdfUrl: ghXlsx,
+      format: 'xlsx',
+      pdfHash: sheetHash,
+      pageCount: null,
+    },
+  ]);
 });
 
 test('PDF discovery follows the actual correction ID and ignores the static notice banner', () => {
@@ -156,8 +160,8 @@ test('publishing preserves old notices and merges successful sources when GH is 
   const previous = {
     fetchedAt: '2020-01-01T00:00:00.000Z',
     notices: [
-      { slug: 'rent-1', title: 'Past notice', pdfStatus: 'parsed' },
-      { slug: 'gh-1', title: 'Past GH notice', pdfStatus: 'manual' },
+      { slug: 'rent-1', title: 'Past notice', regions: [], pdfStatus: 'parsed' },
+      { slug: 'gh-1', title: 'Past GH notice', regions: [], pdfStatus: 'manual' },
     ],
   };
   const env = {
@@ -400,7 +404,7 @@ test('downloads duplicate official GH PDF links and requires identical bytes bef
   const file = (id) =>
     `https://apply-cdn.gh.or.kr/sr/sr7155/selectFileDown.do?pbancNo=852&atchFileDtlSn=${id}`;
   let secondBody = body;
-  const { hash } = await processPdf(directory, body, async () => ({ textPages: 1 }));
+  const { hash } = await processPdf(directory, body, async () => ({ pageCount: 1, textPages: 1 }));
   t.mock.method(globalThis, 'fetch', async (input) => {
     switch (String(input)) {
       case publicUrl:
@@ -421,4 +425,160 @@ test('downloads duplicate official GH PDF links and requires identical bytes bef
   const conflict = await syncDocument({ officialUrl: publicUrl }, directory);
   assert.equal(conflict.pdfStatus, 'unavailable');
   assert.equal(conflict.pdfHash, null);
+});
+
+const lhPage = 'https://apply.lh.or.kr/detail?panId=1';
+const lhFile = 'https://apply.lh.or.kr/lhapply/lhFile.do?fileid=100';
+const blockedFile = (headers) => async (input, options) => {
+  if (String(input) === lhPage)
+    return new Response('<a href="javascript:fileDownLoad(\'100\');">모집공고문.pdf</a>');
+  assert.equal(String(input), lhFile);
+  return options.method === 'HEAD'
+    ? new Response(null, { headers })
+    : new Response('', { status: 403 });
+};
+
+test('a blocked download is identified by its address and size', async (t) => {
+  t.mock.method(globalThis, 'fetch', blockedFile({ 'content-length': '1024' }));
+  const result = await syncDocument({ officialUrl: lhPage }, tmpdir());
+  assert.equal(result.pdfStatus, 'linked');
+  assert.equal(result.pdfUrl, lhFile);
+  assert.equal(result.pdfPageCount, null);
+  assert.equal(result.pdfHash, createHash('sha256').update(`${lhFile}|1024`).digest('hex'));
+});
+
+test('a blocked download of unknown size or of an already verified file is a failure', async (t) => {
+  t.mock.method(globalThis, 'fetch', blockedFile({}));
+  await assert.rejects(syncDocument({ officialUrl: lhPage }, tmpdir()), /403/);
+  t.mock.method(globalThis, 'fetch', blockedFile({ 'content-length': '1024' }));
+  const verified = { officialUrl: lhPage, pdfStatus: 'parsed', pdfUrl: lhFile, pdfHash: 'known' };
+  await assert.rejects(syncDocument(verified, tmpdir()), /403/);
+});
+
+test('a notice published only as HWP keeps the reason', async (t) => {
+  const sh = 'https://www.i-sh.co.kr/view.do?seq=1';
+  t.mock.method(globalThis, 'fetch', async (input) =>
+    String(input) === sh
+      ? new Response(`<script>initParam.downList = [
+          {"brdId":"GS0401","seq":"1","fileSeq":"1","fileTp":"A","oriFileNm":"입주자 모집공고문.hwpx"},
+          {"brdId":"GS0401","seq":"1","fileSeq":"2","fileTp":"A","oriFileNm":"평면도.pdf"}
+        ];</script>`)
+      : new Response('<a href="javascript:fileDownLoad(\'7\');">모집공고문.hwp</a>'),
+  );
+  for (const officialUrl of [sh, lhPage]) {
+    const result = await syncDocument({ officialUrl }, tmpdir());
+    assert.equal(result.pdfStatus, 'unavailable');
+    assert.equal(result.documentIssue, 'HWP 공고문만 있어요.');
+  }
+});
+
+test('downloads documents only for target notices that were not checked today', () => {
+  const now = new Date('2026-12-12T16:07:00+09:00');
+  const notice = (slug, fields) => ({
+    slug,
+    regions: ['서울특별시 강동구'],
+    announceDate: '2026-12-10',
+    startsOn: null,
+    endsOn: '2026-12-20',
+    pdfStatus: 'pending',
+    ...fields,
+  });
+  const parsed = { pdfStatus: 'parsed', pdfPageCount: 3 };
+  const notices = [
+    notice('new'),
+    notice('busan', { regions: ['부산광역시'] }),
+    notice('closed', { endsOn: '2026-12-11' }),
+    notice('manual', { pdfStatus: 'manual' }),
+    notice('today', { ...parsed, checkedAt: '2026-12-11T15:30:00Z' }),
+    notice('yesterday', { ...parsed, checkedAt: '2026-12-11T14:30:00Z' }),
+    notice('uncounted', { pdfStatus: 'parsed', checkedAt: '2026-12-12T01:00:00Z' }),
+    notice('failed', { pdfStatus: 'failed', checkedAt: '2026-12-12T01:00:00Z' }),
+    notice('retry', {
+      ...parsed,
+      checkedAt: '2026-12-11T01:00:00Z',
+      documentFailedAt: '2026-12-12T01:00:00Z',
+    }),
+    notice('unseen'),
+  ];
+  const touched = new Set(notices.map(({ slug }) => slug));
+  touched.delete('unseen');
+  assert.deepEqual(
+    documentCandidates(notices, touched, now)
+      .map(({ slug }) => slug)
+      .sort(),
+    ['failed', 'new', 'retry', 'uncounted', 'yesterday'],
+  );
+});
+
+test('reports how many target documents each agency provided', () => {
+  const now = new Date('2026-12-12T16:07:00+09:00');
+  const notice = (fields) => ({
+    regions: ['경기도'],
+    announceDate: '2026-12-10',
+    startsOn: null,
+    endsOn: null,
+    ...fields,
+  });
+  const report = documentReport(
+    [
+      notice({
+        slug: 'sh-1',
+        officialSource: 'sh',
+        pdfStatus: 'parsed',
+        pdfUrl: 'https://a',
+        pdfHash: 'a',
+      }),
+      notice({
+        slug: 'sh-2',
+        officialSource: 'sh',
+        pdfStatus: 'unavailable',
+        documentIssue: 'HWP 공고문만 있어요.',
+      }),
+      notice({ slug: 'rent-1', pdfStatus: 'failed', documentIssue: '공식 문서 HTTP 403' }),
+      notice({ slug: 'gh-1', officialSource: 'gh', pdfStatus: 'parsed', regions: ['부산광역시'] }),
+    ],
+    now,
+  );
+  assert.deepEqual(report.counts, {
+    sh: { target: 2, ready: 1, linked: 0 },
+    myhome: { target: 1, ready: 0, linked: 0 },
+  });
+  assert.deepEqual(report.missing, [
+    { slug: 'sh-2', status: 'unavailable', reason: 'HWP 공고문만 있어요.' },
+    { slug: 'rent-1', status: 'failed', reason: '공식 문서 HTTP 403' },
+  ]);
+});
+
+test('an attachment over the size limit is linked while the notice body stays verified', async (t) => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'myhome-large-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const body = Buffer.from('%PDF-body');
+  const { hash } = await processPdf(directory, body, async () => ({ pageCount: 2, textPages: 2 }));
+  const size = String(40 * 1024 * 1024);
+  t.mock.method(globalThis, 'fetch', async (input) => {
+    if (String(input) === lhPage)
+      return new Response(`<a href="javascript:fileDownLoad('100');">모집공고문.pdf</a>
+        <a href="javascript:fileDownLoad('200');">공급주택목록.pdf</a>`);
+    return String(input) === lhFile
+      ? new Response(body)
+      : new Response('', { headers: { 'content-length': size } });
+  });
+  const result = await syncDocument({ officialUrl: lhPage }, directory);
+  assert.equal(result.pdfStatus, 'parsed');
+  assert.equal(result.pdfHash, hash);
+  assert.equal(result.pdfAnnexPending, false);
+  assert.equal(result.pdfAnnexes[0].pageCount, null);
+});
+
+test('a recruitment poster does not compete with the notice', async () => {
+  const { discoverBoardPdf } = await import('./provider-documents.mjs');
+  const page = 'https://www.gh.or.kr/gh/announcement-of-salerental001.do?mode=view&articleNo=65404';
+  const file = (id) => page.replace('mode=view', 'mode=download') + '&attachNo=' + id;
+  const result = discoverBoardPdf(
+    page,
+    `<a href="${file(1)}">26년 2차 매입임대 예비입주자 모집공고(26.11.30)_ 게시용.pdf</a>
+     <a href="${file(2)}">26년 매입임대주 입주자 모집 공고 포스터 (게시용).pdf</a>`,
+    'gh',
+  );
+  assert.equal(result.pdfUrl, file(1));
 });

@@ -214,6 +214,14 @@ export function checkHousingDetail(result: unknown, notice: Notice) {
       for (const key of ['totalAssetsKrw', 'carKrw'])
         if (!isWon(row[key])) fail(`${where}.${key}`, '원 단위 정수 또는 null이에요.');
       const { totalAssetsKrw: total, carKrw: car } = row;
+      // 저장한 총자산(예금 포함)을 부동산만의 한도와 비교하면 신청할 수 있는 사람을 거른다.
+      if (
+        total !== null &&
+        isText(row.label) &&
+        /부동산|토지/.test(row.label) &&
+        !/총\s*자산/.test(row.label)
+      )
+        fail(`${where}.totalAssetsKrw`, '부동산만의 한도면 null로 두고 섹션에 적어 주세요.');
       if (typeof total === 'number' && total < 10_000_000)
         warn(where, '총자산 한도가 1천만원 미만이에요. 단위(만원/천원)를 확인하세요.');
       if (typeof car === 'number' && (car < 5_000_000 || car > 100_000_000))

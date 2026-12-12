@@ -115,6 +115,8 @@ const broken = {
   'a spreadsheet source has no sheet': (r) =>
     (r.sections[1].blocks[0].source = { documentHash: sheet, page: 1 }),
   'a step detail is not text': (r) => (r.sections[3].blocks[0].items[0].how = { a: 1 }),
+  'a property limit is written as a total asset limit': (r) =>
+    (r.facts.assets[0].label = '부동산(토지·건축물) 합산 기준'),
   'the application closes before the notice is announced': (r) =>
     (r.facts.application = { opensAt: null, closesAt: '2025-12-17', methods: [] }),
   'the application closes before it opens': (r) => (r.facts.application.closesAt = '2026-12-13'),

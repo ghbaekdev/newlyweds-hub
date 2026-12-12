@@ -202,7 +202,7 @@ export async function consolidateLhCorrections(notices, touched) {
 
 function currentParserCache(saved, format, hash) {
   return (
-    saved?.schemaVersion === (format === 'xlsx' ? 6 : 5) &&
+    saved?.schemaVersion === (format === 'xlsx' ? 6 : 7) &&
     saved.documentHash === hash &&
     saved.status !== 'page_index'
   );

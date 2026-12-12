@@ -207,6 +207,7 @@ export function toPublishedDetail(approved) {
             href: source.href,
             label:
               location.locator ??
+              row.sourceLabel ??
               (row.structuredEvidence
                 ? `원문 ${location.page}쪽 · ${row.limitPercent}% 행 · ${row.householdSize}인 가구 열`
                 : `원문 ${location.page}쪽`),

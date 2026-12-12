@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 import sys
+from datetime import date, time
 from pathlib import Path
 
 
@@ -259,6 +260,101 @@ def income_tables(page):
     return result
 
 
+def long_lease_tables(page):
+    sections = {"supply": [], "rentTerms": [], "stages": []}
+    for table in page.find_tables():
+        original_rows = table.extract()
+        rows = [[re.sub(r"\s+", "", v or "") for v in row] for row in original_rows]
+        if len(rows) < 2 or not rows[0] or rows[0][0] not in ("단지명", "구분"):
+            continue
+        left, top, right, bottom = table.bbox
+        before = cleaned(page.crop((left, max(page.bbox[1], top - 38), right, top)).extract_text())
+        after = cleaned(page.crop((left, bottom, right, min(page.bbox[3], bottom + 43))).extract_text())
+
+        def source(index, label, columns, **extra):
+            boxes = table.rows[index].cells
+            return {"page": page.page_number, "routeIds": [],
+                    "sourceLabel": f"원문 {page.page_number}쪽 · {label}",
+                    "structuredEvidence": {"bbox": table.bbox, "row": index + 1,
+                                           "cells": [boxes[c] for c in columns], **extra}}
+
+        def covers_header(column, children):
+            parent = table.rows[0].cells[column]
+            boxes = [table.rows[1].cells[c] for c in children]
+            return parent and all(box and parent[0] <= box[0] < box[2] <= parent[2] for box in boxes)
+
+        if (before.endswith("모집대상 주택") and len(rows) >= 3 and
+                rows[0] == ["단지명", "주택형", "주거전용", "주거공용", "기타공용", "합계", "구조/난방",
+                            "관리호수", "대기예비자", "모집호수", "", ""] and
+                rows[1][9:] == ["계", "입주자", "예비자"] and covers_header(9, (9, 10, 11))):
+            for index, row in enumerate(rows[2:], 2):
+                if not (row[0] and row[1] and re.fullmatch(r"\d+(?:\.\d+)?", row[2]) and
+                        all(re.fullmatch(r"\d{1,6}", row[c]) for c in (9, 11)) and
+                        re.fullmatch(r"\d{1,6}|-", row[10]) and
+                        all(table.rows[index].cells[c] for c in (0, 1, 2, 9, 10, 11))):
+                    continue
+                total, reserves = int(row[9]), int(row[11])
+                residents = 0 if row[10] == "-" else int(row[10])
+                if reserves and total == residents + reserves:
+                    sections["supply"].append({"unit": cleaned(original_rows[index][0]) + " " + row[1],
+                                               "audience": "신규 예비입주자", "quantity": reserves,
+                                               "area": row[2] + "㎡",
+                                               **source(index, "모집대상 주택", (0, 1, 2, 9, 10, 11))})
+
+        if (before.endswith("임대조건") and len(rows) >= 3 and
+                rows[0] == ["단지명", "주택형", "임대보증금(원)", "", "", "비고"] and
+                rows[1][2:5] == ["계", "계약금(계약시)", "잔금(입주시)"] and covers_header(2, (2, 3, 4))):
+            note = re.match(r"^[•※]\s*(본 단지의 임대조건은 임대보증금으로만 구성되며,\s*임대보증금의 임대료 전환은 불가합니다\.)", after)
+            if not note:
+                continue
+            for index, row in enumerate(rows[2:], 2):
+                if not (row[0] and row[1] and row[5] in ("", "-") and
+                        all(re.fullmatch(r"\d{1,3}(?:,\d{3})+|\d{1,10}", value) for value in row[2:5]) and
+                        all(table.rows[index].cells[c] for c in range(5))):
+                    continue
+                deposit, contract, balance = (int(value.replace(",", "")) for value in row[2:5])
+                if deposit > 0 and deposit == contract + balance:
+                    sections["rentTerms"].append({"unit": cleaned(original_rows[index][0]) + " " + row[1],
+                                                   "audience": "공고 임대조건", "condition": "보증금만 납부 · 월세 전환 불가",
+                                                   "depositKrw": deposit, "contractKrw": contract, "balanceKrw": balance,
+                                                   "monthlyRentKrw": 0,
+                                                   **source(index, "임대조건", range(5), note=note[1])})
+
+        scope = re.search(r"인터넷 신청\s*\((전용면적[^()]+)\)", before)
+        if ("공급일정" not in before or not scope or
+                rows[0] != ["구분", "", "", "신청접수", "신청방법", "서류제출대상자발표", "서류제출기간", "당첨자발표", "현장접수계약장소"] or
+                not rows[1][4].startswith("인터넷신청GH주택청약센터")):
+            continue
+        for index, row in enumerate(rows[1:], 1):
+            date_box = table.rows[index].cells[3]
+            if not date_box or not re.fullmatch(r"\d+(?:~\d+)?순위", row[2]):
+                continue
+            center = (date_box[1] + date_box[3]) / 2
+            groups = [(cells[1], rows[i][1]) for i, cells in
+                      enumerate([item.cells for item in table.rows])
+                      if i and cells[1] and cells[1][1] < center < cells[1][3]]
+            if len(groups) != 1 or not re.fullmatch(r"월평균소득\d+%(?:이하|초과~\d+%이하)", groups[0][1]):
+                continue
+            match = re.fullmatch(r"[‘']?(\d{2}|20\d\d)\.(\d{1,2})\.(\d{1,2})\.\([월화수목금토일]\)\((\d{2}:\d{2})~(\d{2}:\d{2})\)", row[3])
+            if not match:
+                continue
+            year, month, day, opens, closes = match.groups()
+            try:
+                calendar = date(int(year) + (2000 if len(year) == 2 else 0), int(month), int(day))
+                start, end = time.fromisoformat(opens), time.fromisoformat(closes)
+            except ValueError:
+                continue
+            if start >= end or "월화수목금토일"[calendar.weekday()] not in row[3]:
+                continue
+            sections["stages"].append({"stage": "application", "label": scope[1] + " · " + groups[0][1] + " · " + row[2],
+                                       "channel": "GH주택청약센터 인터넷 신청",
+                                       "startsAt": f"{calendar}T{start}+09:00", "endsAt": f"{calendar}T{end}+09:00",
+                                       "relativeRule": ("선순위 신청자가 모집호수를 초과하면 후순위 접수 미진행"
+                                                        if "후순위 접수를 진행하지 않습니다" in after else None),
+                                       **source(index, "공급일정", (2, 3), group=groups[0][0])})
+    return {name: rows for name, rows in sections.items() if rows}
+
+
 def extract(filename):
     import pdfplumber
 
@@ -285,6 +381,9 @@ def extract(filename):
                     rents = rent_tables(page)
                     if rents:
                         page_data["rentTerms"] = rents
+                if re.search(r"모집대상\s*주택|임대보증금|인터넷\s*신청", text):
+                    for name, verified in long_lease_tables(page).items():
+                        page_data.setdefault(name, []).extend(verified)
                 # Full documents are retained, but automatic display uses only recognized tables.
                 if "평가요소" in text.replace(" ", "") or "자격요건" in text.replace(" ", ""):
                     for rows in page.extract_tables():
@@ -297,7 +396,7 @@ def extract(filename):
             pages.append(page_data)
             page.close()
     return {
-        "schemaVersion": 5,
+        "schemaVersion": 7,
         "documentHash": hashlib.sha256(Path(filename).read_bytes()).hexdigest(),
         "status": ("page_index" if all(page["status"] == "parse_error" for page in pages)
                    else "partial" if any(page["status"] == "parse_error" for page in pages)
@@ -317,7 +416,7 @@ def page_index(filename):
             {"number": number, "text": "", "status": "parse_error"}
             for number in range(1, len(document) + 1)
         ]
-    return {"schemaVersion": 5, "status": "page_index",
+    return {"schemaVersion": 7, "status": "page_index",
             "documentHash": hashlib.sha256(Path(filename).read_bytes()).hexdigest(),
             "pageCount": len(pages), "textPages": 0, "pages": pages, "sections": []}
 

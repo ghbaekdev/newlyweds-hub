@@ -24,7 +24,7 @@ test('reparses a cached PDF page index and caches genuinely empty text pages', a
   await mkdir(folder, { recursive: true });
   await writeFile(path.join(folder, 'original.pdf'), source);
   const indexed = {
-    schemaVersion: 5,
+    schemaVersion: 7,
     documentHash,
     status: 'page_index',
     pages: [{ number: 1, text: '', status: 'parse_error' }],
@@ -377,6 +377,19 @@ test('reads the official Myhome attachment identifier and ignores off-domain fil
     result.pdfUrl,
     'https://m.myhome.go.kr/hws/com/fms/cvplFileDownload.do?atchFileId=file123&fileSn=1',
   );
+});
+
+test('keeps the filename when a GH attachment repeats the link as an image button', async () => {
+  const { discoverBoardPdf } = await import('./provider-documents.mjs');
+  const publicUrl = 'https://apply.gh.or.kr/sb/sr/sr7150/selectPbancDetailView.do?pbancNo=928';
+  const file = 'https://apply-cdn.gh.or.kr/sr/sr7150/selectFileDown.do?pbancNo=928&atchFileDtlSn=2';
+  const result = discoverBoardPdf(
+    publicUrl,
+    `<a href="${file}">대곡역두산위브_예비입주자_모집공고_확인.pdf (1017579 Byte)</a>
+    <a href="${file}"><img alt="첨부파일 다운로드 버튼"></a>`,
+    'gh',
+  );
+  assert.equal(result.pdfUrl, file);
 });
 
 test('downloads duplicate official GH PDF links and requires identical bytes before choosing one', async (t) => {

@@ -131,13 +131,16 @@ export function discoverBoardPdf(value, html, provider) {
     ...(provider === 'sh' ? shFiles($, page) : []),
     ...linkedFiles($, page, provider),
   ];
-  const files = [...new Map(rawFiles.map((file) => [file.url.href, file])).values()].flatMap(
-    ({ title, url, officialBody }) => {
-      const format = (title.match(/\.(pdf|xlsx)$/i) ??
-        url.pathname.match(/\.(pdf|xlsx)$/i))?.[1]?.toLowerCase();
-      return format ? [{ title, pdfUrl: url.href, format, officialBody }] : [];
-    },
-  );
+  const filesByUrl = new Map();
+  for (const { title, url, officialBody } of rawFiles) {
+    const filenameFormat = title.match(/\.(pdf|xlsx)$/i)?.[1];
+    const format = (filenameFormat ?? url.pathname.match(/\.(pdf|xlsx)$/i)?.[1])?.toLowerCase();
+    if (!format) continue;
+    const existing = filesByUrl.get(url.href);
+    if (existing && !filenameFormat && existing.title) continue;
+    filesByUrl.set(url.href, { title, pdfUrl: url.href, format, officialBody });
+  }
+  const files = [...filesByUrl.values()];
   const housingList = /주택[\s_]*(?:내역|목록|리스트|현황)|임대[\s_]*조건/u;
   const main = files.filter(
     ({ title, format, officialBody }) =>

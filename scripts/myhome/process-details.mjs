@@ -1,14 +1,16 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
 import { fullDocument } from './discover-matching.mjs';
 import { prepare, run, sourceLocations } from './extract-matching.mjs';
+import { checkMuseCandidate, createMuseJob } from './muse-candidate.mjs';
 import { createPublicationClient, publishDetail, recordDetailWork } from './publication-store.mjs';
 import {
   publicationVersion,
+  rowIdentity,
   toPublishedDetail,
   verifiedSpreadsheetSection,
 } from './publish-detail.mjs';
@@ -16,12 +18,15 @@ import { structuredInputVersion, structuredMatchingFields } from './structured-m
 import { ensureDocumentCache, syncDocument } from './sync.mjs';
 import { verifyDetailRows, verifyIncomeTables } from './verify-detail.mjs';
 
-const tableRules = 1;
+const tableRules = 2;
 const spreadsheetScope = (notice) =>
   !notice.kind?.endsWith('분양') &&
   !notice.pdfAnnexPending &&
   (notice.pdfAnnexes ?? []).filter(({ format }) => format === 'xlsx').length === 1;
 const incomeScope = (notice) => /신혼.*신생아.*매입임대/u.test(notice.title ?? '');
+const longLeaseScope = (notice) =>
+  notice.officialSource === 'gh' &&
+  /장기전세/u.test(`${notice.supplyType ?? ''} ${notice.title ?? ''}`);
 const day = 86400000;
 const hashPattern = /^[0-9a-f]{64}$/u;
 const sourceKey = (notice) =>
@@ -51,9 +56,14 @@ function matchingRecord(notice, record) {
   )
     return record;
   const fields = { ...record.fields };
+  const previousRules = record.tableRules ?? 0;
   const reopens = [
-    ['spreadsheetRent', spreadsheetScope(notice)],
-    ['incomeLimits', incomeScope(notice)],
+    ['spreadsheetRent', previousRules < 1 && spreadsheetScope(notice)],
+    ['incomeLimits', previousRules < 1 && incomeScope(notice)],
+    ...['supply', 'rentTerms', 'stages'].map((field) => [
+      field,
+      previousRules < 2 && longLeaseScope(notice),
+    ]),
   ].filter(
     ([field, applies]) =>
       applies && !['published', 'not_applicable'].includes(fields[field]?.status),
@@ -272,7 +282,9 @@ async function publishParsedSections({ client, notice, lease, fields, main, stat
   const amounts =
     notice.pdfAnnexPending || fields[field]?.status === 'published'
       ? []
-      : main.pages.flatMap((page) => page[field] ?? []);
+      : main.pages
+          .flatMap((page) => page[field] ?? [])
+          .filter((row) => !row.sourceLabel || longLeaseScope(notice));
   const matches = new Map();
   for (const row of amounts) {
     const key = JSON.stringify([row.unit, row.audience, row.condition]);
@@ -292,6 +304,21 @@ async function publishParsedSections({ client, notice, lease, fields, main, stat
     fields.incomeLimits?.status !== 'published'
       ? verifyIncomeTables(main.pages)
       : null;
+  const longLease =
+    longLeaseScope(notice) && main.documentHash === notice.pdfHash && !notice.pdfAnnexPending
+      ? Object.fromEntries(
+          ['supply', 'stages'].flatMap((name) => {
+            if (fields[name]?.status === 'published') return [];
+            const unique = new Map();
+            for (const row of main.pages.flatMap((page) => page[name] ?? [])) {
+              const identity = JSON.stringify(rowIdentity(name, row));
+              unique.set(identity, unique.has(identity) ? null : row);
+            }
+            const rows = [...unique.values()].filter(Boolean);
+            return rows.length ? [[name, rows]] : [];
+          }),
+        )
+      : {};
   if (income && (income.accepted.length || income.withheld)) {
     state.stages.validation.incomeLimits = {
       accepted: income.accepted.length,
@@ -301,6 +328,7 @@ async function publishParsedSections({ client, notice, lease, fields, main, stat
     };
   }
   const found = {
+    ...longLease,
     ...(prices.length && { [field]: prices }),
     ...(income?.accepted.length && { incomeLimits: income.accepted }),
     ...(!fields.overview && totals.length === 1 && { overview: totals }),
@@ -343,6 +371,10 @@ async function publishParsedSections({ client, notice, lease, fields, main, stat
           };
   }
   if (found.overview) fields.overview = { status: 'waiting', rows: confirmed.overview ?? 0 };
+  for (const [name, rows] of Object.entries(longLease)) {
+    state.stages.validation[name] = { accepted: rows.length, withheld: 0 };
+    fields[name] = { status: 'waiting', rows: confirmed[name] ?? 0 };
+  }
   if (found.incomeLimits)
     fields.incomeLimits = {
       status:
@@ -362,6 +394,7 @@ async function prepareSections({
   budget,
   jobRoot,
   cacheErrors,
+  museDir,
 }) {
   const main = await json(path.join(documentFolder(root, notice.pdfHash), 'extracted.json'));
   const annexes = notice.pdfAnnexes ?? [];
@@ -458,7 +491,7 @@ async function prepareSections({
       (!notice.pdfAnnexPending || field === 'overview'),
   );
   if (!requested.length) return;
-  if (budget.parserOnly) {
+  if (budget.parserOnly && !museDir) {
     const code = state.stages.parsing.pdf.errors.length
       ? 'pdf_parse_error'
       : state.stages.parsing.pdf.ocrPages.length
@@ -509,37 +542,39 @@ async function prepareSections({
   await writeFile(path.join(dir, 'job.json'), JSON.stringify(job));
   const batchId = (key) => `${notice.slug}/worker/batch/${key}`;
   let remainingForNotice = 2;
-  const candidate = await json(
-    await run(jobRoot, dir, state.attempts ? 'sol' : 'luna', false, {
-      beforeBatch: async (checkAuth) => {
-        if (budget.remaining <= 0 || remainingForNotice <= 0 || Date.now() >= budget.deadline)
-          throw new Deferred('이번 실행의 Codex 호출 한도에 도달했어요.', 'extraction_limit');
-        await saveQueue(client, notice.slug, lease, state);
-        if (!budget.authenticated) {
-          try {
-            checkAuth();
-            budget.authenticated = true;
-          } catch (error) {
-            budget.remaining = 0;
-            throw new StageFailure('extraction_auth', error.message);
-          }
-        }
-        budget.remaining--;
-        remainingForNotice--;
-      },
-      readBatch: async (key) => {
-        const { data, error } = await client
-          .from('myhome_detail_work')
-          .select('record')
-          .eq('work_id', batchId(key))
-          .maybeSingle();
-        if (error) throw new Error(error.message);
-        return data?.record;
-      },
-      writeBatch: (key, record) =>
-        recordDetailWork(client, batchId(key), notice.slug, 'candidate', record),
-    }),
-  );
+  const candidate = museDir
+    ? await readMuseExtraction(museDir, job, notice, state.version)
+    : await json(
+        await run(jobRoot, dir, state.attempts ? 'sol' : 'luna', false, {
+          beforeBatch: async (checkAuth) => {
+            if (budget.remaining <= 0 || remainingForNotice <= 0 || Date.now() >= budget.deadline)
+              throw new Deferred('이번 실행의 Codex 호출 한도에 도달했어요.', 'extraction_limit');
+            await saveQueue(client, notice.slug, lease, state);
+            if (!budget.authenticated) {
+              try {
+                checkAuth();
+                budget.authenticated = true;
+              } catch (error) {
+                budget.remaining = 0;
+                throw new StageFailure('extraction_auth', error.message);
+              }
+            }
+            budget.remaining--;
+            remainingForNotice--;
+          },
+          readBatch: async (key) => {
+            const { data, error } = await client
+              .from('myhome_detail_work')
+              .select('record')
+              .eq('work_id', batchId(key))
+              .maybeSingle();
+            if (error) throw new Error(error.message);
+            return data?.record;
+          },
+          writeBatch: (key, record) =>
+            recordDetailWork(client, batchId(key), notice.slug, 'candidate', record),
+        }),
+      );
   if (candidate.run.deferred)
     state.stages.extraction = { status: 'held', ...candidate.run.deferred };
   const published = {};
@@ -547,7 +582,9 @@ async function prepareSections({
   const outcomes = {};
   for (const field of requested) {
     const rows = candidate.output[field] ?? [];
-    const { accepted, withheld } = verifyDetailRows(field, rows, job.input.pages);
+    const { accepted, withheld: evidenceHolds } = verifyDetailRows(field, rows, job.input.pages);
+    const rejectedRows = candidate.run.rejectedRows?.[field] ?? 0;
+    const withheld = evidenceHolds + rejectedRows;
     const incomplete = Boolean(
       withheld ||
       candidate.run.deferred ||
@@ -564,13 +601,14 @@ async function prepareSections({
       ...priorValidation,
       accepted: (priorValidation?.accepted ?? 0) + accepted.length,
       withheld: (priorValidation?.withheld ?? 0) + withheld,
-      ...(withheld && { code: 'evidence_mismatch' }),
+      ...(rejectedRows && { candidateRejected: rejectedRows }),
+      ...(withheld && { code: evidenceHolds ? 'evidence_mismatch' : 'candidate_invalid' }),
     };
     if (accepted.length) {
       published[field] = accepted;
       reviews[field] = {
         partial: true,
-        source: 'pdf',
+        source: museDir ? 'muse' : 'pdf',
         ...(notice.pdfAnnexPending && field === 'overview' && { independentOfMissingAnnex: true }),
       };
     }
@@ -622,6 +660,17 @@ async function prepareSections({
     const { code, reason } = candidate.run.deferred;
     if (code === 'extraction_limit') throw new Deferred(reason, code);
     throw new StageFailure(code, reason);
+  }
+}
+
+async function readMuseExtraction(directory, job, notice, version) {
+  try {
+    const file = path.join(directory, `${notice.slug}.json`);
+    return checkMuseCandidate(job, notice, version, await json(file));
+  } catch (error) {
+    if (error.code === 'ENOENT')
+      throw new Deferred('Muse 결과 파일을 기다리고 있어요.', 'muse_pending');
+    throw new StageFailure('muse_candidate', error.message);
   }
 }
 
@@ -712,7 +761,17 @@ async function processNotice(client, slug, options, budget) {
       state.stages.source.status = Object.keys(cacheErrors).length ? 'partial' : 'confirmed';
       await mkdir(jobRoot, { recursive: true, mode: 0o700 });
       await symlink(path.join(root, 'pdfs'), path.join(jobRoot, 'pdfs'), 'dir');
-      await prepareSections({ client, root, notice, lease, state, budget, jobRoot, cacheErrors });
+      await prepareSections({
+        client,
+        root,
+        notice,
+        lease,
+        state,
+        budget,
+        jobRoot,
+        cacheErrors,
+        museDir: options.museDir,
+      });
       const statuses = Object.values(state.fields ?? {}).map(({ status }) => status);
       if (Object.keys(cacheErrors).length) {
         throw new StageFailure(
@@ -814,14 +873,24 @@ async function main() {
     );
     return;
   }
-  if (args[0] !== 'run')
-    throw new Error('사용법: process-details.mjs run [--notice=공고ID] | report');
+  if (!['run', 'muse-jobs'].includes(args[0]))
+    throw new Error(
+      '사용법: process-details.mjs run [--notice=공고ID] [--muse-dir=경로] | muse-jobs [--notice=공고ID] | report',
+    );
   const selected = args.find((arg) => arg.startsWith('--notice='))?.slice('--notice='.length);
+  const museOption = args.find((arg) => arg.startsWith('--muse-dir'));
+  const museDir = museOption?.slice('--muse-dir='.length);
+  if (
+    museOption &&
+    (args[0] !== 'run' || !museOption.startsWith('--muse-dir=') || !museDir?.trim())
+  )
+    throw new Error('--muse-dir에는 Muse 결과 폴더를 지정해 주세요.');
   const root = path.resolve(process.env.MYHOME_DATA_DIR || '.cache/myhome');
   const options = {
     root,
     today,
     force: Boolean(selected),
+    museDir: museDir ? path.resolve(museDir) : undefined,
     retries: integerOption('MYHOME_DETAIL_RETRIES', 3, 1, 10),
     retryDelay: integerOption('MYHOME_DETAIL_RETRY_MINUTES', 60, 1, 1440) * 60000,
   };
@@ -839,8 +908,39 @@ async function main() {
     ? new Map([...records].map(([slug, record]) => [slug, { ...record, nextAttempt: null }]))
     : records;
   const candidates = selectDetailNotices(notices, queue, today, Date.now());
+  if (args[0] === 'muse-jobs') {
+    const jobs = candidates.flatMap((notice) => {
+      const version = versionFor(notice);
+      return version && !notice.pdfAnnexPending ? [createMuseJob(notice, version)] : [];
+    });
+    console.log(
+      JSON.stringify(
+        { jobs: jobs.slice(0, limit), waitingForSource: candidates.length - jobs.length },
+        null,
+        2,
+      ),
+    );
+    return;
+  }
+  const available = options.museDir
+    ? new Set(
+        (await readdir(options.museDir, { withFileTypes: true }))
+          .filter((entry) => entry.isFile())
+          .map(({ name }) => name),
+      )
+    : undefined;
+  const pending = available
+    ? [
+        ...candidates.filter(({ slug }) => available.has(`${slug}.json`)),
+        ...candidates.filter(
+          (notice) =>
+            !available.has(`${notice.slug}.json`) &&
+            (!versionFor(notice) || notice.pdfAnnexPending),
+        ),
+      ]
+    : candidates;
   const results = [];
-  for (const notice of candidates) {
+  for (const notice of pending) {
     if (results.length >= limit || Date.now() >= budget.deadline) break;
     const result = await processNotice(client, notice.slug, options, budget);
     if (result) results.push(result);

@@ -146,7 +146,7 @@
 
 소득 기준이 여러 구간(70%, 100%, 맞벌이 등)이면 `income`에 구간마다 한 항목씩 넣는다. 자산 기준도 자녀 수 등으로 나뉘면 나뉜 만큼 넣는다.
 
-소득 기준 없이 신청할 수 있는 공급 유형이나 순위가 하나라도 있으면(예: 일반공급은 소득을 보지 않음) `income`에 `label`을 "기준 없음(일반공급)"처럼 적고 `percent`·`basis`·`monthlyLimitKrwByHouseholdSize`를 모두 `null`로 둔 항목을 하나 더 넣는다. 자산도 같다(`totalAssetsKrw`·`carKrw`가 `null`). 이 항목이 없으면 적힌 기준을 넘는 사람에게 신청할 수 없는 공고로 보인다.
+소득 기준 없이 신청할 수 있는 공급 유형이나 순위가 하나라도 있으면(예: 일반공급은 소득을 보지 않음) `income`에 `label`을 "기준 없음(일반공급)"처럼 적고 `percent`·`basis`·`monthlyLimitKrwByHouseholdSize`를 모두 `null`로 둔 항목을 하나 더 넣는다. 자산도 같다(`totalAssetsKrw`·`carKrw`가 `null`). 이 항목이 없으면 적힌 기준을 넘는 사람에게 신청할 수 없는 공고로 보인다. 수급자·차상위·지원대상 한부모가족만 소득·자산 검증을 면제받는 것은 이 항목으로 넣지 말고 `incomeAssets` 섹션에 적는다.
 
 `ageRange`, `marriage`, `residency`의 `null`은 "요건이 없다"는 뜻이다. 요건은 있는데 값을 확정하지 못했으면 `{ "min": null, "max": null }`처럼 안쪽 값을 `null`로 두고 `unresolved`에 이유를 적는다. 일부 공급 유형에만 걸리는 요건(예: 청년 유형만 미혼)은 여기에 넣지 말고 `eligibility` 섹션에 적는다.
 

@@ -8,7 +8,8 @@
 | ------------------------------------------------------------------ | ---------------------------------------------- |
 | `DATA_GO_KR_SERVICE_KEY`                                           | 공공데이터포털 인증키 (보조금24·청약홈·마이홈) |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | 혜택 조회                                      |
-| `SUPABASE_SECRET_KEY`                                              | 적재 스크립트 전용                             |
+| `SUPABASE_SECRET_KEY`                                              | 적재 스크립트와 Muse 결과 게시 (서버 전용)     |
+| `HOUSING_MUSE_TOKEN`                                               | Muse 예약이 쓰는 토큰                          |
 
 ## 개발 / 빌드
 
@@ -55,9 +56,40 @@ MYHOME_PYTHON=.cache/myhome-venv/bin/python node --env-file=.env.local scripts/m
 - 운영 DB에 `20261122000100_myhome_catalog.sql`과 `20261206000000_housing_detail_publication.sql`을 적용한다. `--publish`는 기존 카탈로그와 로컬 목록을 이어받아 화면용 목록을 Supabase에 게시한다. 검증 대상 추출물은 운영 저장 경로에서 관리한다.
 - SH·GH·LH 신규 상세 주소의 관심 공고 저장을 위해 운영 DB에 `20261129000000_saved_housing_notice_sources.sql`을 적용한다.
 - GitHub 저장소의 **Settings → Secrets and variables → Actions**에 `DATA_GO_KR_SERVICE_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`를 저장소 시크릿으로 등록한다. Supabase 설정은 Vercel 운영 배포가 조회하는 프로젝트와 일치해야 한다.
-- 기본 브랜치의 **Sync Myhome notices** 작업은 매일 오전 7시 23분(한국 시간)에 예약된다. 첫 목록 게시와 전체 갱신은 **Actions → Sync Myhome notices → Run workflow**에서 실행한다. 당일 특정 공고의 정정을 재확인할 때는 운영 환경에서 `node --env-file=.env.local scripts/myhome/sync.mjs --publish --notice=공고ID`를 사용한다.
+- 기본 브랜치의 **Sync Myhome notices** 작업은 매일 오후 4시 7분(한국 시간)에 예약된다. 첫 목록 게시와 전체 갱신은 **Actions → Sync Myhome notices → Run workflow**에서 실행한다. 당일 특정 공고의 정정을 재확인할 때는 운영 환경에서 `node --env-file=.env.local scripts/myhome/sync.mjs --publish --notice=공고ID`를 사용한다.
 - GitHub 러너에서 PDF 원본과 전체 텍스트는 실행 중에만 보관한다. 별도 작업자에서 파일을 보관하려면 영속 디스크를 `MYHOME_DATA_DIR`로 지정한다.
 - 강제 종료로 `sync.lock`이 남으면 실행 중인 동기화 작업이 없는 것을 확인한 다음 해당 빈 디렉터리를 제거한다.
+
+## Muse 예약으로 공고 상세 정리
+
+GitHub Actions가 원문 주소와 해시를 카탈로그에 올리면, Muse 예약이 사이트의 대기 목록을 읽고 공고를 정리해 다시 보낸다. 사이트는 형식과 상식만 검사해 바로 게시한다.
+
+| 주소                             | 하는 일                                                                             |
+| -------------------------------- | ----------------------------------------------------------------------------------- |
+| `GET /api/housing/muse/queue`    | 작업 지시문과 정리할 공고(하루 10건까지)를 돌려준다                                 |
+| `POST /api/housing/muse/results` | 결과 한 건을 검사해 게시한다. 떨어지면 오류를 돌려주고 같은 원문에 세 번까지 받는다 |
+
+처음 한 번 준비한다.
+
+1. 운영 DB에 `20261212000000_housing_notice_details.sql`을 적용한다.
+2. `openssl rand -hex 32`로 토큰을 만들어 사이트 환경변수 `HOUSING_MUSE_TOKEN`에 넣는다. 게시에 쓰는 `SUPABASE_SECRET_KEY`도 사이트 환경변수에 등록한다. 두 값은 서버에서만 읽는다.
+3. 배포한 뒤 주소를 확인한다.
+
+```bash
+curl -H "Authorization: Bearer <토큰>" https://<사이트 주소>/api/housing/muse/queue
+```
+
+4. Muse 채팅에 아래 문장을 붙여넣어 예약을 건다.
+
+```
+매일 17:00(한국 시각)에 https://<사이트 주소>/api/housing/muse/queue 를 "Authorization: Bearer <토큰>" 헤더로 읽고, 응답의 instructions에 적힌 지시를 notices의 모든 공고에 그대로 수행해 줘.
+```
+
+규격이나 문구는 `entities/housing-notices/data/muse-task.md`를 고쳐 배포하면 다음 실행부터 적용된다. 예약은 그대로 둔다.
+
+- 예약이 끝났는지는 Supabase의 `housing_detail_submissions`에서 본다. 게시·거절, 오류, 제출 시각이 남는다.
+- 새 상세의 숫자를 원문과 대조한 결과와 세 번 거절된 공고는 다음 날 **Sync Myhome notices** 실행 요약에 나온다. 바로 보려면 `node --env-file=.env.local scripts/myhome/quality-report.mjs`를 실행한다(결과를 운영 DB에 기록한다).
+- 토큰이 새면 `HOUSING_MUSE_TOKEN`을 바꿔 배포하고 예약 문장의 토큰도 바꾼다. 잘못 올라간 상세는 `housing_notice_details`에서 해당 행을 지운다. 공고가 아직 접수 중이면 다음 대기 목록에 다시 들어간다.
 
 ## 공고문 추출 후보 검토
 

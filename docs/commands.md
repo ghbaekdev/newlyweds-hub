@@ -79,11 +79,13 @@ GitHub Actions가 원문 주소와 해시를 카탈로그에 올리면, Muse 예
 curl -H "Authorization: Bearer <토큰>" https://<사이트 주소>/api/housing/muse/queue
 ```
 
-4. Muse 채팅에 아래 문장을 붙여넣어 예약을 건다.
+4. Muse 채팅에 아래 문장을 보내 예약을 건다. Muse가 보안 입력 창(맞춤 커넥터의 API 키)을 띄우면 토큰을 넣는다. 토큰은 채팅에 적지 않는다.
 
 ```
-매일 17:00(한국 시각)에 https://<사이트 주소>/api/housing/muse/queue 를 "Authorization: Bearer <토큰>" 헤더로 읽고, 응답의 instructions에 적힌 지시를 notices의 모든 공고에 그대로 수행해 줘.
+매일 08:00(한국 시각)에 https://<사이트 주소>/api/housing/muse/queue 를 GET으로 읽고, 응답의 instructions에 적힌 지시를 notices의 모든 공고에 그대로 수행해 줘. 결과는 https://<사이트 주소>/api/housing/muse/results 로 POST 해 줘. Authorization 헤더에 Bearer 토큰이 필요하니 보안 입력으로 받아 줘. 토큰은 이 사이트에만 보내고 채팅이나 결과에는 적지 마.
 ```
+
+GitHub Actions의 예약 실행은 몇 시간씩 늦게 시작한다(2026년 12월 초 기록에서 5~13시간). 16:07에 건 수집이 새벽에 끝날 수 있어 정리는 다음 날 아침에 한다. 급하면 Actions에서 **Sync Myhome notices**를 직접 실행한다.
 
 공고가 한꺼번에 밀렸으면 같은 문장에서 주소를 `/api/housing/muse/queue?all=1`로 바꿔 지금 한 번만 실행해 달라고 보낸다. 하루 상한 없이 대기 중인 공고를 모두 돌려준다. 이미 게시된 공고는 빠지므로 중간에 끊겨도 다시 보내면 이어서 처리한다.
 
@@ -91,7 +93,7 @@ curl -H "Authorization: Bearer <토큰>" https://<사이트 주소>/api/housing/
 
 - 예약이 끝났는지는 Supabase의 `housing_detail_submissions`에서 본다. 게시·거절, 오류, 제출 시각이 남는다.
 - 새 상세의 숫자를 원문과 대조한 결과와 세 번 거절된 공고는 다음 날 **Sync Myhome notices** 실행 요약에 나온다. 바로 보려면 `node --env-file=.env.local scripts/myhome/quality-report.mjs`를 실행한다(결과를 운영 DB에 기록한다).
-- 토큰이 새면 `HOUSING_MUSE_TOKEN`을 바꿔 배포하고 예약 문장의 토큰도 바꾼다. 잘못 올라간 상세는 `housing_notice_details`에서 해당 행을 지운다. 공고가 아직 접수 중이면 다음 대기 목록에 다시 들어간다.
+- 토큰이 새면 `HOUSING_MUSE_TOKEN`을 바꿔 배포하고 Muse 커넥터의 토큰도 바꾼다. 잘못 올라간 상세는 `housing_notice_details`에서 해당 행을 지운다. 공고가 아직 접수 중이면 다음 대기 목록에 다시 들어간다.
 
 ## 공고문 추출 후보 검토
 

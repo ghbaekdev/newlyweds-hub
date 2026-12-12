@@ -510,7 +510,11 @@ function ConditionQuestionFields({
           section="residence"
         />
       </fieldset>
-      <HousingConditionFields initial={profile?.housing_conditions} questions={questions} />
+      <HousingConditionFields
+        initial={profile?.housing_conditions}
+        questions={questions}
+        hasPartner={hasPartner}
+      />
     </div>
   );
 }

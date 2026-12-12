@@ -128,11 +128,6 @@ export default function HousingBenefitResults({
             . 계약 시 금액은 달라질 수 있어요.
           </p>
         )}
-        {context.optionSourceUrl && (
-          <a href={context.optionSourceUrl} className={`inline-block text-sm ${linkClass}`}>
-            LH 공식 주택내역
-          </a>
-        )}
         {!selectedOption && kind === MyhomeKind.RENT && (
           <p className="text-hub-muted text-sm">
             보증금과 계약 조건은 공고의 주택형이나 첨부 원문에서 확인해 주세요.

@@ -13,12 +13,20 @@ function koreanTime(value: string | null | undefined, defaultTime: string) {
 }
 
 /** 공고문에서 정리한 기간을 먼저 쓰고, 없는 값은 카탈로그에서 채운다. */
-export function housingApplicationPeriod(notice: MyhomeCatalogItem, facts?: Facts | null) {
+export function housingApplicationDates(notice: MyhomeCatalogItem, facts?: Facts | null) {
   // 정정 중인 공고의 카탈로그 기간은 정정 전 값일 수 있다.
   const catalog = notice.pdfStatus === MyhomePdfStatus.CORRECTION_PENDING ? undefined : notice;
   return {
-    opensAt: koreanTime(facts?.application.opensAt ?? catalog?.startsOn, '00:00:00'),
-    closesAt: koreanTime(facts?.application.closesAt ?? catalog?.endsOn, '23:59:59'),
+    opensAt: facts?.application.opensAt ?? catalog?.startsOn ?? null,
+    closesAt: facts?.application.closesAt ?? catalog?.endsOn ?? null,
+  };
+}
+
+export function housingApplicationPeriod(notice: MyhomeCatalogItem, facts?: Facts | null) {
+  const { opensAt, closesAt } = housingApplicationDates(notice, facts);
+  return {
+    opensAt: koreanTime(opensAt, '00:00:00'),
+    closesAt: koreanTime(closesAt, '23:59:59'),
   };
 }
 

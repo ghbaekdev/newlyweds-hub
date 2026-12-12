@@ -15,6 +15,7 @@ import {
   BenefitMode,
 } from '@/entities/benefits/model/personalizedBenefits';
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
+import { getHousingDetail } from '@/entities/housing-notices/api/getHousingDetail';
 import { getMyhomeNotice } from '@/entities/housing-notices/api/getMyhomeNotice';
 
 import { parseBenefitAnswers } from '../lib/benefitQuestions';
@@ -48,9 +49,16 @@ export async function assessBenefit(
     const asOf = benefitDate(now);
     let context: BenefitContext = { mode: BenefitMode.CURRENT, profile };
     if (scope.mode === BenefitMode.NOTICE) {
-      const notice = await getMyhomeNotice(scope.slug);
-      if (!notice) return { message: '현재 공고를 확인할 수 없어요.' };
-      const housing = housingBenefitContext(notice, scope.region, scope.option, now);
+      const result = await getMyhomeNotice(scope.slug);
+      if (!result) return { message: '현재 공고를 확인할 수 없어요.' };
+      const { notice, verified } = result;
+      const detail = await getHousingDetail(notice);
+      const housing = housingBenefitContext(
+        { notice, facts: detail?.result.facts, unverified: !verified },
+        scope.region,
+        scope.option,
+        now,
+      );
       if (housing.referenceOnly || housing.unverified)
         return { message: '공고의 현재 접수 일정과 최신 원문을 확인해 주세요.' };
       if (!findBenefitCandidates([benefit], housing, housing.kind).length)

@@ -26,7 +26,6 @@ export type NoticeBenefitContext = Extract<BenefitContext, { mode: typeof Benefi
   regions: { value: string; label: string }[];
   options: HousingCostOption[];
   selectedOption: string;
-  optionSourceUrl?: string;
   kind: MyhomeKind;
   unverified: boolean;
   cancelled: boolean;

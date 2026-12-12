@@ -1,13 +1,11 @@
 import regions from '../../../data/regions.json' with { type: 'json' };
 import type { HouseholdProfile } from '../../household-profiles/model/types';
-import {
-  ApplicationStatus,
-  getApplicationStatus,
-} from '../../housing-notices/lib/getApplicationStatus.ts';
+import { ApplicationStatus } from '../../housing-notices/lib/getApplicationStatus.ts';
 import { getNoticeHousingCosts } from '../../housing-notices/lib/getNoticeHousingCosts.ts';
+import { housingApplicationStatus } from '../../housing-notices/lib/housingApplicationPeriod.ts';
+import type { HousingFacts } from '../../housing-notices/model/housingDetail';
 import type { MyhomeCatalogItem } from '../../housing-notices/model/myhomeCatalog';
 import { HousingCostContract, MyhomePdfStatus } from '../../housing-notices/model/myhomeCatalog.ts';
-import type { MyhomeNoticeDetail } from '../../housing-notices/model/myhomeNoticeDetails';
 import { MyhomeKind } from '../../housing-notices/model/types.ts';
 import type {
   AddressRole,
@@ -106,22 +104,25 @@ export function findBenefitCandidates(
   });
 }
 
-type NoticeResult =
-  | { source: 'sample'; notice: MyhomeNoticeDetail; current?: MyhomeCatalogItem }
-  | { source: 'catalog'; notice: MyhomeCatalogItem; current?: MyhomeCatalogItem };
+type NoticeResult = {
+  notice: MyhomeCatalogItem;
+  facts?: Pick<HousingFacts, 'regions' | 'application'> | null;
+  /** 공식 목록에서 지금 상태를 확인하지 못한 공고 */
+  unverified: boolean;
+};
 
 export function housingBenefitContext(
-  result: NoticeResult,
+  { notice, facts, unverified }: NoticeResult,
   regionValue: string,
   optionValue: string,
   now: number,
 ): NoticeBenefitContext {
-  const catalog = result.source === 'catalog' ? result.notice : result.current;
-  const { kind } = result.notice;
-  const costs = getNoticeHousingCosts(catalog);
+  const { kind } = notice;
+  const costOptions = getNoticeHousingCosts(notice);
   const rawRegions =
-    catalog?.regions ?? (result.source === 'sample' ? [result.notice.location] : []);
-  const normalized = [...rawRegions, ...new Set(costs.options.map(({ region }) => region))]
+    facts?.regions.map(({ sido, sigungu }) => [sido, sigungu].filter(Boolean).join(' ')) ??
+    notice.regions;
+  const normalized = [...rawRegions, ...new Set(costOptions.map(({ region }) => region))]
     .map(parseBenefitRegion)
     .filter((region) => region !== undefined);
   const supplyRegions = Array.from(
@@ -139,28 +140,14 @@ export function housingBenefitContext(
   const region =
     supplyRegions.find(({ value }) => value === regionValue)?.value ??
     (supplyRegions.length === 1 ? supplyRegions[0].value : '');
-  const options = costs.options.filter((option) => option.region === region);
+  const options = costOptions.filter((option) => option.region === region);
   const option = options.find(({ id }) => id === optionValue);
-  const periodStatus =
-    result.source === 'sample' && result.notice.applicationPeriods.length
-      ? result.notice.applicationPeriods.map(({ opensOn, closesOn, opensAt, closesAt }) =>
-          getApplicationStatus({ startsOn: opensOn, endsOn: closesOn, opensAt, closesAt }, now),
-        )
-      : [
-          getApplicationStatus(
-            catalog && { startsOn: catalog.startsOn, endsOn: catalog.endsOn },
-            now,
-          ),
-        ];
-  const cancelled = catalog?.pdfStatus === MyhomePdfStatus.CANCELLED;
+  const status = housingApplicationStatus(notice, facts, now);
+  const cancelled = notice.pdfStatus === MyhomePdfStatus.CANCELLED;
   const referenceOnly =
     cancelled ||
-    periodStatus.every((status) => status === ApplicationStatus.CLOSED) ||
-    /^(접수마감|모집완료|마감|종료)$/.test(catalog?.noticeStatus?.replace(/\s/g, '') ?? '');
-  const unverified =
-    !result.current ||
-    catalog?.pdfStatus === MyhomePdfStatus.CORRECTION_PENDING ||
-    periodStatus.every((status) => status === ApplicationStatus.UNKNOWN);
+    status === ApplicationStatus.CLOSED ||
+    /^(접수마감|모집완료|마감|종료)$/.test(notice.noticeStatus?.replace(/\s/g, '') ?? '');
 
   return {
     mode: BenefitMode.NOTICE,
@@ -168,14 +155,16 @@ export function housingBenefitContext(
     regions: supplyRegions,
     options,
     selectedOption: option?.id ?? '',
-    optionSourceUrl: costs.sourceUrl,
     kind,
     property: {
       kind: option?.kind ?? (kind === MyhomeKind.SALE ? HousingCostContract.SALE : undefined),
       depositKrw: option?.depositKrw,
     },
     referenceOnly,
-    unverified,
+    unverified:
+      unverified ||
+      notice.pdfStatus === MyhomePdfStatus.CORRECTION_PENDING ||
+      status === ApplicationStatus.UNKNOWN,
     cancelled,
   };
 }

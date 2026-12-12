@@ -32,7 +32,16 @@ export default function SiteNavigation() {
           className="flex w-full flex-1 basis-full flex-wrap sm:w-auto sm:basis-auto"
         >
           {links.map(({ href, label }) => (
-            <NavigationLink key={href} href={href} label={label} className={linkClass} />
+            <Suspense
+              key={href}
+              fallback={
+                <Link href={href} className={linkClass}>
+                  {label}
+                </Link>
+              }
+            >
+              <NavigationLink href={href} label={label} className={linkClass} />
+            </Suspense>
           ))}
           <div className="ml-auto flex items-center">
             <Suspense fallback={<span aria-hidden="true" className="h-11 w-14 sm:w-20" />}>

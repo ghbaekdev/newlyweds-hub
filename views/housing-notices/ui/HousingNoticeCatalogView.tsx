@@ -1,6 +1,16 @@
 import type { ReactNode } from 'react';
 
+import HousingDetailSections from '@/widgets/housing-notice-details/ui/HousingDetailSections';
+
+import {
+  formatHousingPeriod,
+  housingFactsLine,
+} from '@/entities/housing-notices/lib/formatHousingFacts';
 import { formatHousingLocations } from '@/entities/housing-notices/lib/formatHousingLocations';
+import { ApplicationStatus } from '@/entities/housing-notices/lib/getApplicationStatus';
+import { housingDocuments } from '@/entities/housing-notices/lib/housingDocuments';
+import { ApplicationMethod } from '@/entities/housing-notices/model/housingDetail';
+import type { HousingDetail } from '@/entities/housing-notices/model/housingDetail';
 import { myhomePdfLabels, MyhomePdfStatus } from '@/entities/housing-notices/model/myhomeCatalog';
 import type { MyhomeCatalogItem } from '@/entities/housing-notices/model/myhomeCatalog';
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
@@ -8,36 +18,40 @@ import { MyhomeKind } from '@/entities/housing-notices/model/types';
 import HousingNoticeHeader from './HousingNoticeHeader';
 
 type Props = {
-  backLink: ReactNode;
   notice: MyhomeCatalogItem;
-  saveControl?: ReactNode;
-  benefitControl?: ReactNode;
-  matchControl?: ReactNode;
-  publicationControl?: ReactNode;
-  applicationStatus: ReactNode;
+  detail?: HousingDetail;
+  /** 상세가 없는 이유 */
+  detailMessage: string;
+  applicationStatus: ApplicationStatus;
+  backLink: ReactNode;
+  saveControl: ReactNode;
+  benefitControl: ReactNode;
 };
 
 export default function HousingNoticeCatalogView({
   notice,
+  detail,
+  detailMessage,
+  applicationStatus,
   backLink,
   saveControl,
   benefitControl,
-  matchControl,
-  publicationControl,
-  applicationStatus,
 }: Props) {
-  const { summary, locations } = formatHousingLocations(notice.regions);
-  const official = notice.resolvedOfficialUrl ?? notice.officialUrl;
-  const documentAvailable =
-    notice.pdfStatus === MyhomePdfStatus.PARSED || notice.pdfStatus === MyhomePdfStatus.NO_TEXT;
-  const pdf = documentAvailable ? notice.pdfUrl : null;
-  const scheduleAvailable =
-    notice.pdfStatus !== MyhomePdfStatus.CANCELLED &&
-    notice.pdfStatus !== MyhomePdfStatus.CORRECTION_PENDING &&
-    (!notice.documentRevision || documentAvailable);
+  const { summary, locations } = formatHousingLocations(
+    detail?.facts.regions.map(({ sido, sigungu }) => [sido, sigungu].filter(Boolean).join(' ')) ??
+      notice.regions,
+  );
+  const officialUrl = notice.resolvedOfficialUrl ?? notice.officialUrl;
+  const cancelled = notice.pdfStatus === MyhomePdfStatus.CANCELLED;
+  const correcting = notice.pdfStatus === MyhomePdfStatus.CORRECTION_PENDING;
+  const online =
+    !cancelled &&
+    applicationStatus !== ApplicationStatus.CLOSED &&
+    detail?.facts.application.methods.includes(ApplicationMethod.ONLINE);
+  const documents = housingDocuments(notice);
   const sources = new Map(
-    (notice.aliases ?? []).flatMap(({ slug, officialUrl }) =>
-      officialUrl && officialUrl !== official ? [[officialUrl, slug] as const] : [],
+    (notice.aliases ?? []).flatMap(({ slug, officialUrl: url }) =>
+      url && url !== officialUrl ? [[url, slug] as const] : [],
     ),
   );
 
@@ -50,21 +64,22 @@ export default function HousingNoticeCatalogView({
             saveControl={saveControl}
             title={notice.title}
             metadata={[
-              notice.kind === MyhomeKind.RENT ? '공공임대' : '공공분양',
               notice.supplier,
-              notice.supplyType,
+              notice.supplyType || (notice.kind === MyhomeKind.RENT ? '공공임대' : '공공분양'),
               summary,
             ]
               .filter(Boolean)
               .join(' · ')}
-            status={scheduleAvailable ? applicationStatus : myhomePdfLabels[notice.pdfStatus]}
-            period={
-              scheduleAvailable && (notice.startsOn || notice.endsOn)
-                ? `${notice.startsOn ?? '시작일 미정'} ~ ${notice.endsOn ?? '마감일 미정'}`
+            announceDate={notice.announceDate}
+            status={cancelled || correcting ? myhomePdfLabels[notice.pdfStatus] : applicationStatus}
+            period={formatHousingPeriod(notice, detail?.facts)}
+            facts={detail && housingFactsLine(detail.facts)}
+            official={
+              officialUrl
+                ? { url: officialUrl, label: online ? '온라인 신청' : '공식 공고 보기' }
                 : undefined
             }
-            officialUrl={official}
-            pdfUrl={pdf}
+            pdfUrl={documents[0]?.url}
           >
             {locations.length > 1 && (
               <details className="mt-2 text-sm">
@@ -89,35 +104,17 @@ export default function HousingNoticeCatalogView({
             )}
           </HousingNoticeHeader>
           <div className="min-w-0 space-y-8">
-            {matchControl}
-            {scheduleAvailable && (notice.announceDate || notice.noticeStatus) && (
-              <section className="border-hub-line border-t pt-6" aria-labelledby="catalog-schedule">
-                <h2 id="catalog-schedule" className="text-xl font-bold tracking-tight">
-                  공고 일정
+            {detail ? (
+              <HousingDetailSections detail={detail} documents={documents} />
+            ) : (
+              <section className="border-hub-line border-t pt-6" aria-labelledby="detail-pending">
+                <h2 id="detail-pending" className="text-xl font-bold tracking-tight">
+                  공고 상세
                 </h2>
-                <dl className="mt-3 grid grid-cols-[5.5rem_1fr] gap-x-4 gap-y-2 text-sm">
-                  {notice.announceDate && (
-                    <>
-                      <dt className="font-semibold">공고일</dt>
-                      <dd>{notice.announceDate}</dd>
-                    </>
-                  )}
-                  {notice.noticeStatus && (
-                    <>
-                      <dt className="font-semibold">공고 구분</dt>
-                      <dd>{notice.noticeStatus}</dd>
-                    </>
-                  )}
-                </dl>
+                <p className="text-hub-muted mt-2">{detailMessage}</p>
               </section>
             )}
-            {publicationControl}
             {benefitControl}
-            {!pdf && scheduleAvailable && (
-              <p className="text-hub-muted text-sm">
-                공고문 상태 · {myhomePdfLabels[notice.pdfStatus]}
-              </p>
-            )}
           </div>
         </article>
       </div>

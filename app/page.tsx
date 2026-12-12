@@ -1,3 +1,4 @@
+import { connection } from 'next/server';
 import { Suspense } from 'react';
 
 import BenefitsPreview from '@/views/support-hubs/ui/BenefitsPreview';
@@ -6,10 +7,13 @@ import SupportHubView from '@/views/support-hubs/ui/SupportHubView';
 
 import { getBenefits } from '@/entities/benefits/api/getBenefits';
 import { BenefitRelevance } from '@/entities/benefits/model/types';
+import { getHousingDetails } from '@/entities/housing-notices/api/getHousingDetails';
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
-import { getMyhomeNoticeDetails } from '@/entities/housing-notices/api/getMyhomeNoticeDetails';
+import { currentHousingDetail } from '@/entities/housing-notices/lib/currentHousingDetail';
+import { isHousingDetailTarget } from '@/entities/housing-notices/lib/isHousingDetailTarget';
 import { isNewlywedNotice } from '@/entities/housing-notices/lib/isNewlywedNotice';
-import { toMyhomeNoticeSummary } from '@/entities/housing-notices/lib/toMyhomeNoticeSummary';
+import { toHousingNoticeSummary } from '@/entities/housing-notices/lib/toHousingNoticeSummary';
+import { HousingTarget } from '@/entities/housing-notices/model/housingDetail';
 
 import LoadingSkeleton from '@/shared/ui/LoadingSkeleton';
 
@@ -38,16 +42,32 @@ export default function Home() {
   );
 }
 
+const newlywedTargets: HousingTarget[] = [
+  HousingTarget.NEWLYWED,
+  HousingTarget.ENGAGED,
+  HousingTarget.NEWBORN,
+];
+
 async function RecentNotices() {
-  const catalog = await getMyhomeCatalog().catch(() => undefined);
-  const notices = catalog
-    ? catalog.notices
-        .filter(({ title, duplicateOf }) => !duplicateOf && isNewlywedNotice(title))
-        .slice(0, 4)
-        .map(toMyhomeNoticeSummary)
-    : catalog === null
-      ? getMyhomeNoticeDetails().slice(0, 4)
-      : null;
+  const [now, catalog, details] = await Promise.all([
+    requestTime(),
+    getMyhomeCatalog().catch(() => null),
+    getHousingDetails().catch(() => []),
+  ]);
+  if (!catalog) return <HousingPreview notices={null} />;
+
+  const rows = new Map(details.map((row) => [row.notice_slug, row]));
+  const notices = catalog.notices
+    .flatMap((notice) => {
+      const facts = currentHousingDetail(notice, rows.get(notice.slug))?.facts;
+      const forNewlyweds =
+        isNewlywedNotice(notice.title) ||
+        facts?.targetGroups.some((target) => newlywedTargets.includes(target));
+      return forNewlyweds && isHousingDetailTarget(notice, facts, now)
+        ? [toHousingNoticeSummary(notice, facts, now)]
+        : [];
+    })
+    .slice(0, 4);
   return <HousingPreview notices={notices} />;
 }
 
@@ -57,4 +77,9 @@ async function RecentBenefits() {
     ?.filter((item) => item.relevance === BenefitRelevance.CORE && !item.stale_suspect)
     .slice(0, 4);
   return <BenefitsPreview benefits={previews ?? null} />;
+}
+
+async function requestTime() {
+  await connection();
+  return Date.now();
 }

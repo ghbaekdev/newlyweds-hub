@@ -4,6 +4,7 @@ export const ApplicationStatus = {
   CLOSED: '접수 종료',
   UNKNOWN: '접수 일정 확인 필요',
 } as const;
+export type ApplicationStatus = (typeof ApplicationStatus)[keyof typeof ApplicationStatus];
 
 type Period = {
   startsOn: string | null;

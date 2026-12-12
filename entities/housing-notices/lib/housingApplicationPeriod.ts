@@ -1,7 +1,7 @@
+import { ApplicationStatus } from '../model/applicationStatus.ts';
 import type { HousingFacts } from '../model/housingDetail';
 import type { MyhomeCatalogItem } from '../model/myhomeCatalog';
 import { MyhomePdfStatus } from '../model/myhomeCatalog.ts';
-import { ApplicationStatus } from './getApplicationStatus.ts';
 
 type Facts = Pick<HousingFacts, 'application'>;
 

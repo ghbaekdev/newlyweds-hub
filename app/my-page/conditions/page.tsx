@@ -11,7 +11,10 @@ import {
   reviewStep,
 } from '@/features/household-profiles/lib/conditionDraft';
 import HouseholdProfileForm from '@/features/household-profiles/ui/HouseholdProfileForm';
-import { housingSearchParams } from '@/features/housing-filters/lib/housingSearchParams';
+import {
+  CONDITIONS_ON,
+  housingSearchParams,
+} from '@/features/housing-filters/lib/housingSearchParams';
 
 import { isWithdrawalPending } from '@/entities/account-withdrawals/api/isWithdrawalPending';
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
@@ -73,8 +76,8 @@ async function ConditionsContent({ searchParams }: Props) {
     return <p role="alert">저장한 조건을 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p>;
   }
   const returnSearch = filters.size ? `?${filters}` : '';
-  filters.delete('conditions');
-  if (notice) filters.set('conditions', 'on');
+  // 목록에서 조건을 입력하러 왔으면 저장한 뒤 바로 내 조건으로 검색한다.
+  if (!notice) filters.set('conditions', CONDITIONS_ON);
   const afterSave = fromHousing
     ? `${housingPath}${filters.size ? `?${filters}` : ''}${notice ? '#housing-match' : '#my-conditions'}`
     : '/my-page#household-conditions';

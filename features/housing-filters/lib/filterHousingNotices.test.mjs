@@ -1,61 +1,95 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { filterHousingNotices } from './personalizeNotices.ts';
+import { filterHousingNotices } from './filterHousingNotices.ts';
 
-const notices = [
-  {
-    slug: 'open',
-    kind: '임대',
-    supplier: 'LH',
-    applicationStatus: '접수 중',
-  },
-  { slug: 'unknown', kind: '임대', supplier: 'LH' },
-  { slug: 'closed', kind: '임대', supplier: 'LH', applicationStatus: '접수 종료' },
-  { slug: 'cancelled', kind: '임대', supplier: 'LH', cancelled: true },
-  { slug: 'sale', kind: '분양', supplier: 'LH' },
-  { slug: 'sh', kind: '임대', supplier: 'SH' },
-];
-
-const filters = {
-  query: '',
-  kind: '임대',
+const notice = (slug, fields) => ({
+  slug,
+  title: '',
   supplier: 'LH',
   supplyType: '',
-  applicationStatus: '',
+  regions: ['서울특별시|마포구'],
+  announceDate: null,
+  tenure: null,
+  targetGroups: [],
+  applicationStatus: '접수 중',
+  opensAt: null,
+  closesAt: null,
+  ...fields,
+});
+const filters = {
+  query: '',
+  region: '',
+  tenure: '',
+  target: '',
+  status: '',
+  sort: 'latest',
+  hideIneligible: false,
 };
+const slugs = (notices, fields) =>
+  filterHousingNotices(notices, { ...filters, ...fields }).visible.map(({ slug }) => slug);
 
-test('combines supply filters across application statuses', () => {
-  assert.deepEqual(
-    filterHousingNotices(notices, filters).map(({ slug }) => slug),
-    ['open', 'unknown', 'closed', 'cancelled'],
-  );
-});
-
-test('excludes cancelled and closed notices when filtering for open applications', () => {
-  assert.deepEqual(
-    filterHousingNotices(notices, {
-      ...filters,
-      applicationStatus: '접수 중',
-    }).map(({ slug }) => slug),
-    ['open'],
-  );
-});
-
-test('combines a publicly selected region with a search term and supply filters', () => {
-  const regional = [
-    { ...notices[0], title: '신혼부부 행복주택', regions: ['경기도|의왕시'] },
-    { ...notices[1], title: '신혼부부 매입임대', regions: ['경기도|군포시'] },
-    { ...notices[5], title: '신혼부부 임대', regions: ['서울특별시|마포구'] },
+test('a district includes notices that only name its province', () => {
+  const notices = [
+    notice('district', { regions: ['경기도|구리시', '경기도|남양주시'] }),
+    notice('province', { regions: ['경기도'] }),
+    notice('other', { regions: ['경기도|파주시'] }),
+    notice('seoul'),
   ];
+  assert.deepEqual(slugs(notices, { region: '경기도|남양주시' }), ['district', 'province']);
+  assert.deepEqual(slugs(notices, { region: '경기도' }), ['district', 'province', 'other']);
+});
+
+test('tenure, target and status leave out notices without the value', () => {
+  const notices = [
+    notice('a', { tenure: '전세', targetGroups: ['신혼부부', '청년'] }),
+    notice('b', { tenure: '월세', targetGroups: ['청년'], applicationStatus: '접수 예정' }),
+    notice('c'),
+  ];
+  assert.deepEqual(slugs(notices, { tenure: '전세' }), ['a']);
+  assert.deepEqual(slugs(notices, { target: '청년' }), ['a', 'b']);
+  assert.deepEqual(slugs(notices, { status: '접수 예정' }), ['b']);
+  assert.deepEqual(slugs(notices), ['a', 'b', 'c']);
+});
+
+test('search reads the title, supplier, type and region', () => {
+  const notices = [
+    notice('title', { title: '신혼부부 행복주택' }),
+    notice('region', { regions: ['경기도|구리시'] }),
+  ];
+  assert.deepEqual(slugs(notices, { query: '행복' }), ['title']);
+  assert.deepEqual(slugs(notices, { query: '경기도 구리' }), ['region']);
+});
+
+test('sorts by the newest notice or the nearest deadline, unknown last', () => {
+  const notices = [
+    notice('none'),
+    notice('old', { announceDate: '2026-12-01', closesAt: 10 }),
+    notice('new', { announceDate: '2026-12-10', closesAt: 20 }),
+  ];
+  assert.deepEqual(slugs(notices), ['new', 'old', 'none']);
+  assert.deepEqual(slugs(notices, { sort: 'deadline' }), ['old', 'new', 'none']);
+});
+
+test('hides only ineligible notices and counts those the other filters kept', () => {
+  const assessed = (slug, status, fields) =>
+    notice(slug, { assessment: { status, items: [] }, ...fields });
+  const notices = [
+    assessed('yes', '적합'),
+    assessed('maybe', '확인 필요'),
+    assessed('no', '부적합'),
+    assessed('no-elsewhere', '부적합', { regions: ['경기도'] }),
+    notice('plain'),
+  ];
+  const result = filterHousingNotices(notices, {
+    ...filters,
+    region: '서울특별시',
+    hideIneligible: true,
+  });
   assert.deepEqual(
-    filterHousingNotices(regional, { ...filters, query: '신혼부부', region: '경기도|의왕시' }).map(
-      ({ slug }) => slug,
-    ),
-    ['open'],
+    result.visible.map(({ slug }) => slug),
+    ['yes', 'maybe', 'plain'],
   );
-  assert.deepEqual(
-    filterHousingNotices(regional, { ...filters, region: '경기도 의왕시' }).map(({ slug }) => slug),
-    ['open'],
-  );
+  assert.equal(result.hidden, 1);
+  assert.equal(filterHousingNotices(notices, filters).hidden, 0);
 });

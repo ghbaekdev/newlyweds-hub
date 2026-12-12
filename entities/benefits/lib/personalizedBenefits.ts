@@ -1,8 +1,8 @@
 import regions from '../../../data/regions.json' with { type: 'json' };
 import type { HouseholdProfile } from '../../household-profiles/model/types';
-import { ApplicationStatus } from '../../housing-notices/lib/getApplicationStatus.ts';
 import { getNoticeHousingCosts } from '../../housing-notices/lib/getNoticeHousingCosts.ts';
 import { housingApplicationStatus } from '../../housing-notices/lib/housingApplicationPeriod.ts';
+import { ApplicationStatus } from '../../housing-notices/model/applicationStatus.ts';
 import type { HousingFacts } from '../../housing-notices/model/housingDetail';
 import type { MyhomeCatalogItem } from '../../housing-notices/model/myhomeCatalog';
 import { HousingCostContract, MyhomePdfStatus } from '../../housing-notices/model/myhomeCatalog.ts';

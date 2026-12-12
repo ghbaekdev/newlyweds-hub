@@ -2,6 +2,7 @@ import type { HousingFacts } from '../model/housingDetail';
 import type { MyhomeCatalogItem } from '../model/myhomeCatalog';
 import { MyhomePdfStatus } from '../model/myhomeCatalog.ts';
 import { housingApplicationPeriod } from './housingApplicationPeriod.ts';
+import { koreanToday } from './koreanToday.ts';
 
 const UNDATED_DAYS = 60;
 const DAY = 86_400_000;
@@ -20,7 +21,7 @@ export function isHousingDetailTarget(
   if (opensAt !== null && opensAt > now) return true;
 
   // 마감을 모르는 공고는 공고일로 판단한다. 날짜끼리 비교하도록 한국 날짜로 자른다.
-  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(now);
+  const today = koreanToday(now);
   return (
     notice.announceDate !== null &&
     Date.parse(today) - Date.parse(notice.announceDate) <= UNDATED_DAYS * DAY

@@ -92,8 +92,9 @@ export type HousingFacts = {
   subscriptionAccount: { required: boolean | null; minPayments: number | null };
   income: {
     label: string;
-    percent: number;
-    basis: IncomeBasis;
+    /** 소득 기준이 없는 공급 유형이면 percent·basis·금액이 모두 null */
+    percent: number | null;
+    basis: IncomeBasis | null;
     monthlyLimitKrwByHouseholdSize: Record<string, number> | null;
     source: HousingSource;
   }[];

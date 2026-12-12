@@ -11,6 +11,7 @@ type Result = Pick<AssessmentItem, 'status' | 'reason'>;
 type Range = { min: number | null; max: number | null };
 
 const { ELIGIBLE, UNKNOWN, INELIGIBLE } = AssessmentStatus;
+// 공고가 기준을 밝히지 않았을 때 쓰는 흔한 기준. 적합의 근거로만 쓰고 부적합의 근거로는 쓰지 않는다.
 const NEWLYWED_YEARS = 7;
 const YOUTH = { min: 19, max: 39 };
 const SENIOR = { min: 65, max: null };
@@ -281,13 +282,26 @@ function assessMarriage(facts: HousingFacts, profile: HouseholdProfile, asOf: st
     : unknown(`혼인 ${maxYears}년이 지났어요. 다른 대상에 해당하는지 확인해 주세요`);
 }
 
+/** 공고의 나이 요건으로 판정한다. 공고에 없으면 흔한 기준 밖이어도 null */
+function inTargetAge(
+  { ageRange }: HousingFacts,
+  usual: Range,
+  profile: HouseholdProfile,
+  asOf: string,
+) {
+  if (ageRange && (ageRange.min !== null || ageRange.max !== null))
+    return coupleInAgeRange(profile, ageRange, asOf);
+  return coupleInAgeRange(profile, usual, asOf) || null;
+}
+
 /** 대상 계층에 해당하면 true, 아니면 false, 조건이 비었거나 경계면 null */
 function inTarget(
   target: HousingTarget,
-  { marriage }: HousingFacts,
+  facts: HousingFacts,
   profile: HouseholdProfile,
   asOf: string,
 ): boolean | null {
+  const { marriage } = facts;
   const status = profile.marriage_status;
   const conditions = profile.housing_conditions;
   switch (target) {
@@ -295,7 +309,9 @@ function inTarget(
       return true;
     case HousingTarget.NEWLYWED:
       if (status === MarriageStatus.MARRIED)
-        return marriedWithin(profile, marriage?.maxYears ?? NEWLYWED_YEARS, asOf);
+        return marriage?.maxYears == null
+          ? marriedWithin(profile, NEWLYWED_YEARS, asOf) || null
+          : marriedWithin(profile, marriage.maxYears, asOf);
       if (status === MarriageStatus.PROSPECTIVE) return marriage?.includesEngaged ?? null;
       return status === null ? null : false;
     case HousingTarget.ENGAGED:
@@ -313,9 +329,9 @@ function inTarget(
       return count === 2 ? null : count > 2;
     }
     case HousingTarget.SENIOR:
-      return coupleInAgeRange(profile, SENIOR, asOf);
+      return inTargetAge(facts, SENIOR, profile, asOf);
     case HousingTarget.YOUTH: {
-      const inside = coupleInAgeRange(profile, YOUTH, asOf);
+      const inside = inTargetAge(facts, YOUTH, profile, asOf);
       // 청년 유형은 미혼만 받는 공고가 많다.
       return inside && status !== MarriageStatus.OTHER ? null : inside;
     }

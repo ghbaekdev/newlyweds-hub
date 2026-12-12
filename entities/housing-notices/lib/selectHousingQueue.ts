@@ -11,6 +11,7 @@ export const SubmissionOutcome = {
   ACCEPT: 'accept',
   PUBLISHED: 'published',
   CLOSED: 'closed',
+  STALE: 'stale',
 } as const;
 export type SubmissionOutcome = (typeof SubmissionOutcome)[keyof typeof SubmissionOutcome];
 
@@ -48,18 +49,27 @@ export function pendingHousingNotices({ notices, details, rejections, now }: Que
 
 export function selectHousingQueue({
   publishedToday,
+  limit = HOUSING_DAILY_LIMIT - publishedToday,
   ...input
-}: QueueInput & { publishedToday: number }) {
+}: QueueInput & { publishedToday: number; limit?: number }) {
   const deadline = (notice: MyhomeCatalogItem) =>
     housingApplicationPeriod(notice).closesAt ?? Number.MAX_SAFE_INTEGER;
   return pendingHousingNotices(input)
     .sort((a, b) => deadline(a) - deadline(b))
-    .slice(0, Math.max(0, HOUSING_DAILY_LIMIT - publishedToday));
+    .slice(0, Math.max(0, limit));
 }
 
-export function submissionOutcome(input: QueueInput, slug: string): SubmissionOutcome {
+/** documentVersion은 결과를 쓸 때 읽은 원문 버전이다. 그 사이 원문이 바뀌었으면 받지 않는다. */
+export function submissionOutcome(
+  input: QueueInput,
+  slug: string,
+  documentVersion: unknown,
+): SubmissionOutcome {
   const notice = input.notices.find((item) => item.slug === slug);
-  if (notice && findCurrent(notice, input.details)) return SubmissionOutcome.PUBLISHED;
+  const version = notice && housingDocumentVersion(notice);
+  if (!notice || !version) return SubmissionOutcome.CLOSED;
+  if (documentVersion !== version) return SubmissionOutcome.STALE;
+  if (findCurrent(notice, input.details)) return SubmissionOutcome.PUBLISHED;
   return pendingHousingNotices(input).some((item) => item.slug === slug)
     ? SubmissionOutcome.ACCEPT
     : SubmissionOutcome.CLOSED;

@@ -85,6 +85,8 @@ curl -H "Authorization: Bearer <토큰>" https://<사이트 주소>/api/housing/
 매일 17:00(한국 시각)에 https://<사이트 주소>/api/housing/muse/queue 를 "Authorization: Bearer <토큰>" 헤더로 읽고, 응답의 instructions에 적힌 지시를 notices의 모든 공고에 그대로 수행해 줘.
 ```
 
+공고가 한꺼번에 밀렸으면 같은 문장에서 주소를 `/api/housing/muse/queue?all=1`로 바꿔 지금 한 번만 실행해 달라고 보낸다. 하루 상한 없이 대기 중인 공고를 모두 돌려준다. 이미 게시된 공고는 빠지므로 중간에 끊겨도 다시 보내면 이어서 처리한다.
+
 규격이나 문구는 `entities/housing-notices/data/muse-task.md`를 고쳐 배포하면 다음 실행부터 적용된다. 예약은 그대로 둔다.
 
 - 예약이 끝났는지는 Supabase의 `housing_detail_submissions`에서 본다. 게시·거절, 오류, 제출 시각이 남는다.

@@ -155,6 +155,9 @@ export function checkHousingDetail(result: unknown, notice: Notice) {
       if (days < -1 || days > 365)
         warn(where, `공고일(${notice.announceDate})과 접수 시작이 어긋나 보여요.`);
     }
+    // 연도를 잘못 적으면 접수가 끝난 공고로 보여 목록에서 사라진다.
+    if (isDate(closesAt) && notice.announceDate && closesAt.slice(0, 10) < notice.announceDate)
+      fail(`${where}.closesAt`, `공고일(${notice.announceDate})보다 빨라요. 연도를 확인하세요.`);
     if (!isDate(opensAt) || !isDate(closesAt)) return;
     // 시각이 없는 마감일은 그날 끝까지다.
     if (opensAt > (closesAt.length === 10 ? `${closesAt}T23:59` : closesAt))
@@ -169,11 +172,17 @@ export function checkHousingDetail(result: unknown, notice: Notice) {
       const where = `facts.income[${index}]`;
       const row = record(item);
       if (!isText(row.label)) fail(where, 'label이 없어요.');
-      if (!(typeof row.percent === 'number' && row.percent > 0 && row.percent <= 300))
-        fail(where, 'percent는 0~300 사이 숫자예요.');
-      if (!bases.includes(row.basis)) fail(where, `basis는 ${bases.join('/')} 중 하나예요.`);
       checkSource(where, row.source);
       const limits = row.monthlyLimitKrwByHouseholdSize;
+      // 소득 기준이 없는 공급 유형은 셋 다 null이다.
+      const open = limits === null;
+      if (
+        !(open && row.percent === null) &&
+        !(typeof row.percent === 'number' && row.percent > 0 && row.percent <= 300)
+      )
+        fail(where, 'percent는 0~300 사이 숫자예요.');
+      if (!(open && row.basis === null) && !bases.includes(row.basis))
+        fail(where, `basis는 ${bases.join('/')} 중 하나예요.`);
       if (limits === null) return;
       if (!isRecord(limits))
         return fail(where, 'monthlyLimitKrwByHouseholdSize는 객체 또는 null이에요.');

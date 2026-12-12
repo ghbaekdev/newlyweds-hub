@@ -272,7 +272,12 @@ test('targets match any group the household can be recognized in', () => {
   assert.equal(target(['신혼부부']), '적합');
   assert.equal(target(['대학생', '자립준비청년']), '확인 필요');
   assert.equal(
-    target(['청년', '신혼부부'], nineYears, { applicantBirthYear: 1981, partnerBirthYear: 1981 }),
+    target(
+      ['청년', '신혼부부'],
+      nineYears,
+      { applicantBirthYear: 1981, partnerBirthYear: 1981 },
+      { ageRange: { min: 19, max: 39 } },
+    ),
     '부적합',
   );
   assert.equal(target(['청년'], {}, { applicantBirthYear: 1995 }), '확인 필요');
@@ -288,6 +293,33 @@ test('targets match any group the household can be recognized in', () => {
   );
   assert.equal(target(['한부모가족'], {}, { singleParent: false }), '부적합');
   assert.equal(target(['수급자·차상위'], {}, { benefitRecipient: true }), '적합');
+});
+
+test('a target is never rejected by a standard the notice does not state', () => {
+  const target = (targetGroups, facts, fields, conditions) =>
+    status('target', { targetGroups, ...facts }, couple(fields, conditions));
+  const nineYears = { marriage_registered_on: '2017-12-01' };
+  const born = (year) => ({ applicantBirthYear: year, partnerBirthYear: year });
+  const openYears = { maxYears: null, includesEngaged: null, unmarriedRequired: null };
+  assert.equal(target(['신혼부부'], { marriage: openYears }, nineYears), '확인 필요');
+  assert.equal(target(['신혼부부'], { marriage: null }, nineYears), '확인 필요');
+  assert.equal(target(['신혼부부'], {}, nineYears), '부적합');
+  assert.equal(target(['청년'], { ageRange: null }, {}, born(1980)), '확인 필요');
+  assert.equal(target(['고령자'], { ageRange: null }, {}, born(1965)), '확인 필요');
+  const single = { marriage_status: 'other' };
+  const until45 = { ageRange: { min: 19, max: 45 } };
+  assert.equal(target(['청년'], until45, single, { applicantBirthYear: 1984 }), '적합');
+  assert.equal(target(['청년'], until45, single, { applicantBirthYear: 1970 }), '부적합');
+});
+
+test('a supply type without an income or asset limit keeps the notice open', () => {
+  const rich = couple({}, { assessedHouseholdIncomeKrw: 12_000_000, totalAssetsKrw: 9e8 });
+  const income = [tier('신혼부부 특별공급 130% 이하', { 3: 7_000_000 }, 130)];
+  const open = { ...tier('기준 없음(일반공급)', null, null), basis: null };
+  assert.equal(status('income', { income }, rich), '부적합');
+  assert.equal(status('income', { income: [...income, open] }, rich), '확인 필요');
+  const assets = [...lh.assets, asset('기준 없음(일반공급)', null, null)];
+  assert.equal(status('assets', { assets }, rich), '확인 필요');
 });
 
 test('targets read children', () => {

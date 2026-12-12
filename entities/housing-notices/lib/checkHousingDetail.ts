@@ -1,0 +1,331 @@
+import {
+  ApplicationMethod,
+  HousingBlockType,
+  HousingSectionId,
+  HousingTarget,
+  HousingTenure,
+  IncomeBasis,
+} from '../model/housingDetail.ts';
+import type { HousingDocument } from './housingDocuments';
+
+type Json = Record<string, unknown>;
+type Notice = { slug: string; announceDate: string | null; documents: HousingDocument[] };
+
+const sectionOrder: unknown[] = Object.values(HousingSectionId);
+const requiredSections = [
+  HousingSectionId.OVERVIEW,
+  HousingSectionId.ELIGIBILITY,
+  HousingSectionId.SCHEDULE,
+  HousingSectionId.HOW_TO_APPLY,
+  HousingSectionId.CONTACT,
+];
+const tenures: unknown[] = Object.values(HousingTenure);
+const targets: unknown[] = Object.values(HousingTarget);
+const methods: unknown[] = Object.values(ApplicationMethod);
+const bases: unknown[] = Object.values(IncomeBasis);
+const costRanges = [
+  ['depositMinKrw', 'depositMaxKrw'],
+  ['monthlyRentMinKrw', 'monthlyRentMaxKrw'],
+  ['salePriceMinKrw', 'salePriceMaxKrw'],
+] as const;
+const DAY = 86_400_000;
+
+const isRecord = (value: unknown): value is Json =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+const record = (value: unknown): Json => (isRecord(value) ? value : {});
+const isText = (value: unknown): value is string =>
+  typeof value === 'string' && value.trim().length > 0;
+const isTextList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.length > 0 && value.every(isText);
+const isOptionalText = (value: unknown) => value == null || typeof value === 'string';
+const isFlag = (value: unknown) => value === null || typeof value === 'boolean';
+const isCount = (value: unknown, max: number) =>
+  value === null ||
+  (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= max);
+const isWon = (value: unknown) => isCount(value, 5_000_000_000);
+
+function isDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(T([01]\d|2[0-3]):[0-5]\d)?$/.test(value))
+    return false;
+  const day = value.slice(0, 10);
+  const parsed = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(parsed.valueOf()) && parsed.toISOString().startsWith(day);
+}
+
+/** 게시를 막는 오류와, 게시하되 확인할 경고를 나눈다. 원문 내용과의 대조는 하지 않는다. */
+export function checkHousingDetail(result: unknown, notice: Notice) {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const fail = (where: string, message: string) => {
+    errors.push(`${where}: ${message}`);
+  };
+  const warn = (where: string, message: string) => {
+    warnings.push(`${where}: ${message}`);
+  };
+  if (!isRecord(result)) return { errors: ['결과가 JSON 객체가 아니에요.'], warnings };
+
+  const documents = new Map(notice.documents.map((item) => [item.documentHash, item]));
+
+  function checkSource(where: string, source: unknown) {
+    if (!isRecord(source)) return fail(where, 'source가 없어요.');
+    const document = documents.get(source.documentHash as string);
+    if (!document) return fail(where, '모르는 documentHash예요.');
+    if (document.format === 'xlsx') {
+      if (!isText(source.sheet)) fail(where, '엑셀 근거에는 sheet가 필요해요.');
+      return;
+    }
+    const { page } = source;
+    const last = document.pageCount ?? Number.MAX_SAFE_INTEGER;
+    if (typeof page !== 'number' || !Number.isInteger(page) || page < 1 || page > last)
+      fail(where, `page ${page}가 문서 범위(1~${document.pageCount ?? '마지막 쪽'}) 밖이에요.`);
+  }
+
+  function checkBlock(where: string, block: unknown) {
+    if (!isRecord(block)) return fail(where, '블록이 객체가 아니에요.');
+    if (block.source != null) checkSource(where, block.source);
+    switch (block.type) {
+      case HousingBlockType.TEXT:
+        if (!isText(block.text)) fail(where, 'text가 없어요.');
+        return;
+      case HousingBlockType.LIST:
+        if (!isTextList(block.items)) fail(where, 'items가 비었어요.');
+        return;
+      case HousingBlockType.TABLE: {
+        const { headers, rows } = block;
+        if (!isOptionalText(block.caption)) fail(where, 'caption은 문자열이에요.');
+        if (!isTextList(headers)) return fail(where, 'headers가 없어요.');
+        if (!Array.isArray(rows) || !rows.length) return fail(where, 'rows가 없어요.');
+        rows.forEach((row: unknown, index) => {
+          if (!Array.isArray(row) || row.length !== headers.length)
+            fail(`${where}.rows[${index}]`, `칸 수가 headers(${headers.length})와 달라요.`);
+          else if (!row.every((cell) => typeof cell === 'string'))
+            fail(`${where}.rows[${index}]`, '칸은 문자열이어야 해요.');
+        });
+        return;
+      }
+      case HousingBlockType.STEPS:
+        if (!Array.isArray(block.items) || !block.items.length)
+          return fail(where, 'items가 비었어요.');
+        block.items.forEach((item: unknown, index) => {
+          const step = record(item);
+          if (!isText(step.label) || !isText(step.when))
+            fail(`${where}.items[${index}]`, 'label과 when이 필요해요.');
+          if (!isOptionalText(step.how)) fail(`${where}.items[${index}]`, 'how는 문자열이에요.');
+        });
+        return;
+      default:
+        fail(where, `모르는 type(${block.type})이에요.`);
+    }
+  }
+
+  function checkSections(value: unknown) {
+    if (!Array.isArray(value) || !value.length) return fail('sections', '섹션이 없어요.');
+    const ids = value.map((section) => record(section).id);
+    for (const id of requiredSections)
+      if (!ids.includes(id)) fail('sections', `${id} 섹션이 없어요.`);
+    if (new Set(ids).size !== ids.length) fail('sections', '같은 id가 두 번 나와요.');
+    const order = ids.map((id) => sectionOrder.indexOf(id));
+    if (order.some((position, index) => index > 0 && position < order[index - 1]))
+      fail('sections', '정해진 순서가 아니에요.');
+    value.forEach((item: unknown, index) => {
+      const section = record(item);
+      const where = `sections[${index}:${section.id}]`;
+      if (!sectionOrder.includes(section.id)) return fail(where, '모르는 id예요.');
+      if (!isText(section.title)) fail(where, 'title이 없어요.');
+      checkSource(where, section.source);
+      if (!Array.isArray(section.blocks) || !section.blocks.length)
+        return fail(where, 'blocks가 없어요.');
+      section.blocks.forEach((block: unknown, position) =>
+        checkBlock(`${where}.blocks[${position}]`, block),
+      );
+    });
+  }
+
+  function checkApplication(value: unknown) {
+    const where = 'facts.application';
+    if (!isRecord(value)) return fail(where, '없어요.');
+    const { opensAt, closesAt } = value;
+    for (const key of ['opensAt', 'closesAt'])
+      if (value[key] !== null && !isDate(value[key]))
+        fail(`${where}.${key}`, 'YYYY-MM-DD 또는 YYYY-MM-DDTHH:mm, 모르면 null이에요.');
+    if (!Array.isArray(value.methods) || value.methods.some((method) => !methods.includes(method)))
+      fail(`${where}.methods`, `${methods.join('/')}만 쓸 수 있어요.`);
+    if (isDate(opensAt) && notice.announceDate) {
+      const days = (Date.parse(opensAt) - Date.parse(notice.announceDate)) / DAY;
+      if (days < -1 || days > 365)
+        warn(where, `공고일(${notice.announceDate})과 접수 시작이 어긋나 보여요.`);
+    }
+    if (!isDate(opensAt) || !isDate(closesAt)) return;
+    // 시각이 없는 마감일은 그날 끝까지다.
+    if (opensAt > (closesAt.length === 10 ? `${closesAt}T23:59` : closesAt))
+      fail(where, '시작이 마감보다 늦어요.');
+    const days = (Date.parse(closesAt) - Date.parse(opensAt)) / DAY;
+    if (days > 120) warn(where, `접수 기간이 ${Math.round(days)}일이에요.`);
+  }
+
+  function checkIncome(value: unknown) {
+    if (!Array.isArray(value)) return fail('facts.income', '배열이어야 해요(없으면 []).');
+    value.forEach((item: unknown, index) => {
+      const where = `facts.income[${index}]`;
+      const row = record(item);
+      if (!isText(row.label)) fail(where, 'label이 없어요.');
+      if (!(typeof row.percent === 'number' && row.percent > 0 && row.percent <= 300))
+        fail(where, 'percent는 0~300 사이 숫자예요.');
+      if (!bases.includes(row.basis)) fail(where, `basis는 ${bases.join('/')} 중 하나예요.`);
+      checkSource(where, row.source);
+      const limits = row.monthlyLimitKrwByHouseholdSize;
+      if (limits === null) return;
+      if (!isRecord(limits))
+        return fail(where, 'monthlyLimitKrwByHouseholdSize는 객체 또는 null이에요.');
+      let smaller = 0;
+      for (const size of Object.keys(limits).sort((a, b) => Number(a) - Number(b))) {
+        const limit = limits[size];
+        if (!/^[1-9]$/.test(size)) fail(where, `가구원 수 키(${size})가 이상해요.`);
+        if (
+          typeof limit !== 'number' ||
+          !Number.isInteger(limit) ||
+          limit < 500_000 ||
+          limit > 40_000_000
+        ) {
+          fail(where, `${size}인 금액(${limit})이 월 소득 범위를 벗어나요. 원 단위로 적어 주세요.`);
+          continue;
+        }
+        if (limit < smaller) fail(where, `${size}인 금액이 더 작은 가구보다 적어요.`);
+        smaller = limit;
+      }
+    });
+  }
+
+  function checkAssets(value: unknown) {
+    if (!Array.isArray(value)) return fail('facts.assets', '배열이어야 해요(없으면 []).');
+    value.forEach((item: unknown, index) => {
+      const where = `facts.assets[${index}]`;
+      const row = record(item);
+      if (!isText(row.label)) fail(where, 'label이 없어요.');
+      for (const key of ['totalAssetsKrw', 'carKrw'])
+        if (!isWon(row[key])) fail(`${where}.${key}`, '원 단위 정수 또는 null이에요.');
+      const { totalAssetsKrw: total, carKrw: car } = row;
+      if (typeof total === 'number' && total < 10_000_000)
+        warn(where, '총자산 한도가 1천만원 미만이에요. 단위(만원/천원)를 확인하세요.');
+      if (typeof car === 'number' && (car < 5_000_000 || car > 100_000_000))
+        warn(where, '자동차 한도가 흔한 범위를 벗어나요. 단위를 확인하세요.');
+      checkSource(where, row.source);
+    });
+  }
+
+  function checkCosts(costs: unknown, tenure: unknown) {
+    const where = 'facts.costs';
+    if (!isRecord(costs)) return fail(where, '없어요.');
+    for (const [low, high] of costRanges) {
+      for (const key of [low, high])
+        if (!isWon(costs[key])) fail(`${where}.${key}`, '원 단위 정수 또는 null이에요.');
+      const [min, max] = [costs[low], costs[high]];
+      if (typeof min === 'number' && typeof max === 'number' && min > max)
+        fail(`${where}.${low}`, '최소가 최대보다 커요.');
+    }
+    if (typeof costs.monthlyRentMaxKrw === 'number' && costs.monthlyRentMaxKrw > 5_000_000)
+      warn(where, '월세가 500만원을 넘어요. 단위를 확인하세요.');
+    if (tenure === HousingTenure.SALE && costs.salePriceMinKrw === null)
+      warn(where, '분양인데 분양가가 비었어요.');
+    if (tenure !== HousingTenure.SALE && costs.depositMinKrw === null)
+      warn(where, '임대인데 보증금이 비었어요.');
+  }
+
+  function checkRequirements(facts: Json) {
+    const { ageRange, marriage, residency } = facts;
+    if (ageRange !== null) {
+      const { min, max } = record(ageRange);
+      if (!isRecord(ageRange) || !isCount(min, 120) || !isCount(max, 120))
+        fail(
+          'facts.ageRange',
+          'min·max는 정수 또는 null이고, 요건이 없으면 ageRange가 null이에요.',
+        );
+      else if (typeof min === 'number' && typeof max === 'number' && min > max)
+        fail('facts.ageRange', '최소가 최대보다 커요.');
+    }
+    if (marriage !== null) {
+      const { maxYears, includesEngaged, unmarriedRequired } = record(marriage);
+      if (
+        !isRecord(marriage) ||
+        !isCount(maxYears, 50) ||
+        !isFlag(includesEngaged) ||
+        !isFlag(unmarriedRequired ?? null)
+      )
+        fail(
+          'facts.marriage',
+          'maxYears는 정수 또는 null, includesEngaged·unmarriedRequired는 true/false/null이고, 요건이 없으면 marriage가 null이에요.',
+        );
+      else if (unmarriedRequired === undefined)
+        warn('facts.marriage', 'unmarriedRequired가 없어 확인하지 못한 값으로 다뤄요.');
+    }
+    if (residency !== null) {
+      const { regions, note } = record(residency);
+      if (
+        !isRecord(residency) ||
+        !Array.isArray(regions) ||
+        !regions.every(isText) ||
+        !isOptionalText(note)
+      )
+        fail('facts.residency', 'regions 목록과 note 문자열, 요건이 없으면 null이에요.');
+    }
+  }
+
+  function checkFacts(facts: unknown) {
+    if (!isRecord(facts)) return fail('facts', '없어요.');
+    if (!tenures.includes(facts.tenure))
+      fail('facts.tenure', `${tenures.join('/')} 중 하나여야 해요.`);
+    if (!Array.isArray(facts.regions) || !facts.regions.length) fail('facts.regions', '비었어요.');
+    else
+      facts.regions.forEach((item: unknown, index) => {
+        const { sido, sigungu } = record(item);
+        const where = `facts.regions[${index}]`;
+        if (!isText(sido)) fail(where, 'sido가 필요해요.');
+        else if (!/^(서울특별시|경기도|인천광역시)$/.test(sido))
+          warn(where, `시·도 표기를 확인하세요(${sido}).`);
+        if (sigungu !== null && !isText(sigungu)) fail(where, 'sigungu는 문자열 또는 null이에요.');
+      });
+    if (!Array.isArray(facts.targetGroups) || !facts.targetGroups.length)
+      fail('facts.targetGroups', '비었어요.');
+    else
+      for (const target of facts.targetGroups)
+        if (!targets.includes(target)) fail('facts.targetGroups', `모르는 값(${target})이에요.`);
+
+    checkApplication(facts.application);
+    if (!isCount(facts.recruitUnits, 1_000_000) || facts.recruitUnits === 0)
+      fail('facts.recruitUnits', '양의 정수 또는 null이에요.');
+    if (!isFlag(facts.homelessRequired)) fail('facts.homelessRequired', 'true/false/null이에요.');
+    const account = facts.subscriptionAccount;
+    if (!isRecord(account) || !isFlag(account.required) || !isCount(account.minPayments, 1_000))
+      fail(
+        'facts.subscriptionAccount',
+        'required는 true/false/null, minPayments는 정수 또는 null이에요.',
+      );
+    checkIncome(facts.income);
+    checkAssets(facts.assets);
+    checkCosts(facts.costs, facts.tenure);
+    checkRequirements(facts);
+
+    const area = record(facts.exclusiveAreaM2);
+    for (const key of ['min', 'max']) {
+      const value = area[key];
+      if (value !== null && !(typeof value === 'number' && value > 5 && value < 300))
+        fail(`facts.exclusiveAreaM2.${key}`, '5~300 사이 숫자 또는 null이에요.');
+    }
+    if (typeof area.min === 'number' && typeof area.max === 'number' && area.min > area.max)
+      fail('facts.exclusiveAreaM2', '최소가 최대보다 커요.');
+  }
+
+  if (result.slug !== notice.slug) fail('slug', `${notice.slug}여야 해요.`);
+  if (result.documentHash !== notice.documents.find(({ main }) => main)?.documentHash)
+    fail('documentHash', '본문 해시와 달라요.');
+  for (const key of ['startedAt', 'finishedAt'])
+    if (!isText(result[key]) || Number.isNaN(Date.parse(result[key])))
+      fail(key, 'ISO 시각이 아니에요.');
+  if (!isTextList(result.summary) || result.summary.length < 2 || result.summary.length > 4)
+    fail('summary', '2~4개의 문장이어야 해요.');
+  checkSections(result.sections);
+  checkFacts(result.facts);
+  if (!Array.isArray(result.unresolved) || !result.unresolved.every(isText))
+    fail('unresolved', '문자열 배열이어야 해요(없으면 []).');
+  return { errors, warnings };
+}

@@ -1,0 +1,28 @@
+import type { HousingFacts } from '../model/housingDetail';
+import type { MyhomeCatalogItem } from '../model/myhomeCatalog';
+import { MyhomePdfStatus } from '../model/myhomeCatalog.ts';
+import { housingApplicationPeriod } from './housingApplicationPeriod.ts';
+
+const UNDATED_DAYS = 60;
+const DAY = 86_400_000;
+
+/** 목록에 보여주고 상세를 정리할 공고: 수도권의 접수 중·예정 공고 */
+export function isHousingDetailTarget(
+  notice: MyhomeCatalogItem,
+  facts: Pick<HousingFacts, 'application'> | null | undefined,
+  now: number,
+) {
+  if (notice.duplicateOf || notice.pdfStatus === MyhomePdfStatus.CANCELLED) return false;
+  if (!notice.regions.some((region) => /^(서울|경기|인천)/.test(region.trim()))) return false;
+
+  const { opensAt, closesAt } = housingApplicationPeriod(notice, facts);
+  if (closesAt !== null) return closesAt >= now;
+  if (opensAt !== null && opensAt > now) return true;
+
+  // 마감을 모르는 공고는 공고일로 판단한다. 날짜끼리 비교하도록 한국 날짜로 자른다.
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(now);
+  return (
+    notice.announceDate !== null &&
+    Date.parse(today) - Date.parse(notice.announceDate) <= UNDATED_DAYS * DAY
+  );
+}

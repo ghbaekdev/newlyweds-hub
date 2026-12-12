@@ -115,6 +115,8 @@ const broken = {
   'a spreadsheet source has no sheet': (r) =>
     (r.sections[1].blocks[0].source = { documentHash: sheet, page: 1 }),
   'a step detail is not text': (r) => (r.sections[3].blocks[0].items[0].how = { a: 1 }),
+  'the application closes before the notice is announced': (r) =>
+    (r.facts.application = { opensAt: null, closesAt: '2025-12-17', methods: [] }),
   'the application closes before it opens': (r) => (r.facts.application.closesAt = '2026-12-13'),
   'a date does not exist': (r) => (r.facts.application.opensAt = '2026-02-30'),
   'a larger household has a lower income limit': (r) =>
@@ -185,4 +187,23 @@ test('a requirement that could not be settled keeps its fields null', () => {
     notice,
   );
   assert.deepEqual(check.errors, []);
+});
+
+test('a supply type without an income limit has no percent or basis', () => {
+  const open = (fields) =>
+    checkHousingDetail(
+      validResult((r) =>
+        r.facts.income.push({
+          label: '기준 없음(일반공급)',
+          percent: null,
+          basis: null,
+          monthlyLimitKrwByHouseholdSize: null,
+          source,
+          ...fields,
+        }),
+      ),
+      notice,
+    ).errors;
+  assert.deepEqual(open(), []);
+  assert.equal(open({ monthlyLimitKrwByHouseholdSize: { 1: 4317797 } }).length, 2);
 });

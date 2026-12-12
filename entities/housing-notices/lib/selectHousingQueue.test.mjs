@@ -59,18 +59,39 @@ test('hands out what is left of the daily limit, closest deadline first', () => 
   assert.deepEqual(slugs({ notices: notices.slice(0, 2) }), ['gh-0', 'undated']);
 });
 
+test('hands out the whole backlog when the daily limit is lifted', () => {
+  const notices = Array.from({ length: 12 }, (_, index) => notice(`gh-${index}`));
+  assert.equal(slugs({ notices, publishedToday: 10, limit: Infinity }).length, 12);
+});
+
+test('a result written from other documents is neither published nor counted', () => {
+  const current = notice('gh-1');
+  const previous = row(notice('gh-1', { documentRevision: 'old', pdfHash: 'b'.repeat(64) }));
+  assert.equal(submissionOutcome(input(), 'gh-1', previous.document_version), 'stale');
+  assert.equal(submissionOutcome(input(), 'gh-1', undefined), 'stale');
+  assert.equal(
+    submissionOutcome(input({ details: [row(current)] }), 'gh-1', previous.document_version),
+    'stale',
+  );
+});
+
 test('a repeated submission of published documents is not a new attempt', () => {
   const current = notice('gh-1');
-  assert.equal(submissionOutcome(input(), 'gh-1'), 'accept');
-  assert.equal(submissionOutcome(input({ details: [row(current)] }), 'gh-1'), 'published');
-  assert.equal(submissionOutcome(input(), 'gh-404'), 'closed');
+  const version = housingDocumentVersion(current);
+  assert.equal(submissionOutcome(input(), 'gh-1', version), 'accept');
+  assert.equal(submissionOutcome(input({ details: [row(current)] }), 'gh-1', version), 'published');
+  assert.equal(submissionOutcome(input(), 'gh-404', version), 'closed');
   assert.equal(
-    submissionOutcome(input({ notices: [notice('gh-1', { endsOn: '2026-12-01' })] }), 'gh-1'),
+    submissionOutcome(
+      input({ notices: [notice('gh-1', { endsOn: '2026-12-01' })] }),
+      'gh-1',
+      version,
+    ),
     'closed',
   );
   const rejected = row(current);
   assert.equal(
-    submissionOutcome(input({ rejections: [rejected, rejected, rejected] }), 'gh-1'),
+    submissionOutcome(input({ rejections: [rejected, rejected, rejected] }), 'gh-1', version),
     'closed',
   );
 });

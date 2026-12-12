@@ -58,7 +58,16 @@ export async function POST(request: Request) {
     const input = await readQueueInput();
     const notice = input.notices.find(({ slug }) => slug === result.slug);
     const version = notice && housingDocumentVersion(notice);
-    const outcome = submissionOutcome(input, String(result.slug));
+    const outcome = submissionOutcome(
+      input,
+      String(result.slug),
+      'documentVersion' in result ? result.documentVersion : undefined,
+    );
+    if (outcome === SubmissionOutcome.STALE)
+      return museResponse(
+        { error: 'documentVersion이 지금 원문과 달라요. 다음 대기 목록에서 다시 받아 주세요.' },
+        409,
+      );
     // 응답을 못 받고 다시 보낸 경우다. 새 시도로 세지 않는다.
     if (outcome === SubmissionOutcome.PUBLISHED) return museResponse({ status: 'published' });
     if (outcome === SubmissionOutcome.CLOSED || !notice || !version)

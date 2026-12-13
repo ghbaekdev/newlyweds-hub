@@ -4,8 +4,6 @@ import { Suspense } from 'react';
 import HousingMapLoading from '@/views/housing-maps/ui/HousingMapLoading';
 import HousingMapView from '@/views/housing-maps/ui/HousingMapView';
 
-import { initialMapBounds } from '@/features/housing-map/lib/initialMapBounds';
-import { mapSearchParams } from '@/features/housing-map/lib/mapSearchParams';
 import { toMapNotices } from '@/features/housing-map/lib/toMapNotices';
 
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
@@ -28,28 +26,25 @@ export const metadata = pageMetadata(
   '신혼부부가 신청할 수 있는 수도권 임대와 전국 분양 공고를 지도에서 위치와 주택형별로 비교하세요.',
 );
 
-export default function Page({ searchParams }: PageProps<'/housing/map'>) {
+export default function Page() {
   return (
     <Suspense fallback={<HousingMapLoading />}>
-      <HousingMap searchParams={searchParams} />
+      <HousingMap />
     </Suspense>
   );
 }
 
-async function HousingMap({ searchParams }: Pick<PageProps<'/housing/map'>, 'searchParams'>) {
+async function HousingMap() {
   // 상세·위치·분양·주소 사전을 못 불러와도 카탈로그만으로 화면은 연다.
-  const [now, params, catalog, details, locations, snapshot, geocoded, account] = await Promise.all(
-    [
-      requestTime(),
-      searchParams,
-      getMyhomeCatalog(),
-      getHousingDetails().catch(() => []),
-      getHousingLocations().catch(() => []),
-      getSaleSnapshot().catch(() => null),
-      getGeocodedAddresses().catch(() => []),
-      getCurrentAccount(),
-    ],
-  );
+  const [now, catalog, details, locations, snapshot, geocoded, account] = await Promise.all([
+    requestTime(),
+    getMyhomeCatalog(),
+    getHousingDetails().catch(() => []),
+    getHousingLocations().catch(() => []),
+    getSaleSnapshot().catch(() => null),
+    getGeocodedAddresses().catch(() => []),
+    getCurrentAccount(),
+  ]);
   if (!catalog) throw new Error('주택 공고 목록이 없어요.');
   const [saved, household] = account
     ? await Promise.all([
@@ -72,22 +67,12 @@ async function HousingMap({ searchParams }: Pick<PageProps<'/housing/map'>, 'sea
     ),
     now,
   });
-  const { filters, selection } = mapSearchParams({
-    get: (key) => {
-      const value = params[key];
-      return typeof value === 'string' ? value : null;
-    },
-  });
 
   return (
     <HousingMapView
       notices={notices}
       appKey={process.env.KAKAO_JAVASCRIPT_KEY}
-      initial={{
-        filters,
-        selection,
-        fitTo: initialMapBounds(notices, selection, household?.desired_regions ?? []),
-      }}
+      desiredRegions={household?.desired_regions ?? []}
       today={koreanToday(now)}
       signedIn={Boolean(account)}
       hasConditions={Boolean(household)}

@@ -2,6 +2,7 @@
 
 import { ArrowLeft, LocateFixed, RotateCw } from 'lucide-react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import MapNoticePanel, {
@@ -9,8 +10,9 @@ import MapNoticePanel, {
 } from '@/widgets/housing-map-panels/ui/MapNoticePanel';
 
 import { placeUnitCount } from '@/features/housing-map/lib/describeMapNotice';
-import type { MapFilters, MapSelection } from '@/features/housing-map/lib/mapSearchParams';
-import { emptyMapFilters } from '@/features/housing-map/lib/mapSearchParams';
+import { initialMapBounds } from '@/features/housing-map/lib/initialMapBounds';
+import { emptyMapFilters, mapSearchParams } from '@/features/housing-map/lib/mapSearchParams';
+import { selectedPinPlaces } from '@/features/housing-map/lib/selectedPinPlaces';
 import { MapSort } from '@/features/housing-map/lib/sortMapResults';
 import type { MapNotice } from '@/features/housing-map/model/types';
 import { useHousingMap } from '@/features/housing-map/model/useHousingMap';
@@ -20,7 +22,6 @@ import MapSheet from '@/features/housing-map/ui/MapSheet';
 
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
 
-import type { Bounds } from '@/shared/lib/geo/bounds';
 import Button from '@/shared/ui/Button';
 import KakaoMap, { type MapPoint, MapPointTone } from '@/shared/ui/KakaoMap';
 import Select, { SelectItem } from '@/shared/ui/Select';
@@ -32,7 +33,8 @@ type Props = {
   notices: MapNotice[];
   /** 카카오 지도 JavaScript 키. 없으면 지도 자리에 안내를 그린다. */
   appKey: string | undefined;
-  initial: { filters: MapFilters; selection: MapSelection; fitTo: Bounds | null };
+  /** 내 조건의 희망 지역. 처음 지도 범위를 정할 때 쓴다. */
+  desiredRegions: string[];
   /** 한국 날짜 YYYY-MM-DD */
   today: string;
   signedIn: boolean;
@@ -65,13 +67,20 @@ function pinText(notice: MapNotice, place: number) {
 export default function HousingMapView({
   notices,
   appKey,
-  initial,
+  desiredRegions,
   today,
   signedIn,
   hasConditions,
   conditionsFailed,
   preferNewlywed,
 }: Props) {
+  const searchParams = useSearchParams();
+  // 처음 값은 서버 props가 아니라 지금 주소에서 읽는다. 주소는 history.replaceState로만 바뀌어서,
+  // 뒤로 가기로 돌아오면 라우터가 처음 검색 파라미터로 그린 화면을 다시 쓰기 때문이다.
+  const [initial] = useState(() => {
+    const { filters, selection } = mapSearchParams(searchParams);
+    return { filters, selection, fitTo: initialMapBounds(notices, selection, desiredRegions) };
+  });
   const map = useHousingMap(notices, initial);
   const toast = useToast();
   const [expanded, setExpanded] = useState(false);
@@ -104,21 +113,19 @@ export default function HousingMapView({
               accessibleName: `${pinText(notice, index).name}. ${notice.title}`,
             })),
           ),
-        ...selected.notice.places.flatMap((item, index) => {
-          if (!item.position) return [];
+        ...selectedPinPlaces(selected.notice, map.matching).map((index) => {
+          const item = selected.notice.places[index];
           const text = pinText(selected.notice, index);
-          return [
-            {
-              id: pinId(selected.notice.key, index),
-              position: item.position,
-              // 주소가 하나면 번호는 뜻이 없다.
-              label: selected.notice.places.length > 1 ? `${order(index)} ${item.name}` : item.name,
-              sublabel: text.sublabel,
-              tone: index === selected.place ? MapPointTone.ACTIVE : MapPointTone.DEFAULT,
-              approximate: item.approximate,
-              accessibleName: `${order(index)} ${text.name}`,
-            },
-          ];
+          return {
+            id: pinId(selected.notice.key, index),
+            position: item.position!,
+            // 주소가 하나면 번호는 뜻이 없다.
+            label: selected.notice.places.length > 1 ? `${order(index)} ${item.name}` : item.name,
+            sublabel: text.sublabel,
+            tone: index === selected.place ? MapPointTone.ACTIVE : MapPointTone.DEFAULT,
+            approximate: item.approximate,
+            accessibleName: `${order(index)} ${text.name}`,
+          };
         }),
       ]
     : map.matching.flatMap(({ notice, places }) =>

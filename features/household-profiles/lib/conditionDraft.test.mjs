@@ -3,14 +3,23 @@ import test from 'node:test';
 
 import regions from '../../../data/regions.json' with { type: 'json' };
 import {
+  married,
+  prospective,
+  singleOlder,
+  singleYouth,
+} from '../../../entities/household-profiles/lib/testProfiles.mjs';
+import {
   changedConditionFields,
+  conditionGroupsFor,
   conditionSteps,
   mergeConditionProfile,
   readConditionGroup,
   readConditionStep,
   rebaseConditionDraft,
+  resumeConditionStep,
   skipConditionStep,
 } from './conditionDraft.ts';
+import { conditionSummary } from './conditionSummary.ts';
 
 test('validates only the submitted question and preserves an explicit zero amount', () => {
   const form = new FormData();
@@ -251,4 +260,61 @@ test('a child without a birth month is kept', () => {
   assert.deepEqual(readConditionStep(4, form, regions).patch.housing_conditions, {
     children: [{ bornOn: null }],
   });
+});
+
+const youthSteps = (profile) => conditionSteps(profile).filter((step) => step >= 10);
+test('youth questions show only for single users who can still be youth', () => {
+  assert.deepEqual(youthSteps(singleYouth), [10, 11, 12]);
+  assert.deepEqual(youthSteps({ marriage_status: 'other' }), [10, 11, 12]);
+  assert.deepEqual(youthSteps(singleOlder), [12]);
+  assert.deepEqual(youthSteps(married), [12]);
+  assert.deepEqual(youthSteps(prospective), [12]);
+});
+
+test('moving from single to married drops youth answers', () => {
+  const { profile, excluded } = mergeConditionProfile(singleYouth, { marriage_status: 'married' });
+  assert.equal(profile.housing_conditions.currentHousing, undefined);
+  assert.equal(profile.housing_conditions.employmentStatus, undefined);
+  assert.deepEqual(excluded, ['지금 사는 집', '하는 일']);
+});
+
+test('a birth year past youth drops youth answers', () => {
+  const { profile, excluded } = mergeConditionProfile(singleYouth, {
+    housing_conditions: { applicantBirthYear: 1980 },
+  });
+  assert.equal(profile.housing_conditions.currentHousing, undefined);
+  assert.ok(excluded.includes('지금 사는 집'));
+});
+
+test('leaving a job drops the SME answer', () => {
+  const working = {
+    ...singleYouth,
+    housing_conditions: {
+      ...singleYouth.housing_conditions,
+      employmentStatus: 'employed',
+      smeEmployee: true,
+    },
+  };
+  const { profile } = mergeConditionProfile(working, {
+    housing_conditions: { employmentStatus: 'student' },
+  });
+  assert.equal(profile.housing_conditions.smeEmployee, undefined);
+});
+
+test('group titles follow the household', () => {
+  assert.equal(conditionGroupsFor(married)[1].title, '우리 부부');
+  assert.equal(conditionGroupsFor(singleYouth)[1].title, '나와 가구');
+  assert.equal(conditionGroupsFor(singleOlder).at(-1).title, '거주지·기타');
+});
+
+test('a youth answer of other is not read as a marriage status', () => {
+  const values = conditionSummary({ housing_conditions: { currentHousing: 'other' } }, 10).map(
+    ({ value }) => value,
+  );
+  assert.deepEqual(values, ['그 외']);
+});
+
+test('an old draft parked at review resumes where the household now belongs', () => {
+  assert.equal(resumeConditionStep(10, singleYouth), 10);
+  assert.equal(resumeConditionStep(10, married), 12);
 });

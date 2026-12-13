@@ -3,6 +3,7 @@ import type {
   HousingConditions,
 } from '@/entities/household-profiles/model/types';
 
+import { EmploymentStatus } from '../../../entities/household-profiles/model/types.ts';
 import {
   MarriageStatusChoice,
   parseHouseholdProfile,
@@ -25,6 +26,8 @@ export const ConditionStep = {
   RESIDENCE: 7,
   PARTNER_RESIDENCE: 8,
   EXTRA: 9,
+  YOUTH_HOUSING: 10,
+  YOUTH_WORK: 11,
 } as const;
 
 /** 순서는 ConditionStep의 번호와 같다. */
@@ -36,7 +39,7 @@ export const conditionQuestions = [
     housing: [],
   },
   {
-    title: '현재 혼인 상태를 알려주세요',
+    title: '어떤 상황인가요?',
     label: '혼인 상태',
     fields: ['marriage_status'],
     housing: [],
@@ -93,6 +96,18 @@ export const conditionQuestions = [
     fields: [],
     housing: ['lowIncomeEligible', 'hasHousingSubscription', 'subscriptionPayments'],
   },
+  {
+    title: '지금 어디에 살고 있나요?',
+    label: '지금 사는 집',
+    fields: [],
+    housing: ['currentHousing'],
+  },
+  {
+    title: '지금 하는 일을 알려주세요',
+    label: '하는 일',
+    fields: [],
+    housing: ['employmentStatus', 'smeEmployee'],
+  },
 ] as const satisfies readonly {
   title: string;
   label: string;
@@ -103,6 +118,15 @@ export const conditionQuestions = [
 const partnerSteps = [ConditionStep.MARRIAGE_DATE, ConditionStep.PARTNER_RESIDENCE] as const;
 const partnerHousing = { partnerBirthYear: '배우자 출생 연도', dualIncome: '맞벌이' } as const;
 const partnerHousingKeys = Object.keys(partnerHousing) as (keyof typeof partnerHousing)[];
+const youthSteps = [ConditionStep.YOUTH_HOUSING, ConditionStep.YOUTH_WORK] as const;
+const youthHousing = {
+  currentHousing: '지금 사는 집',
+  employmentStatus: '하는 일',
+  smeEmployee: '중소기업 재직',
+} as const;
+const youthHousingKeys = Object.keys(youthHousing) as (keyof typeof youthHousing)[];
+/** 청년 정책이 보는 가장 많은 만 나이 */
+const youthMaxAge = 39;
 
 /** 만원 단위로 입력받는 금액. 저장은 원 단위다. */
 export const manwonInputNames = {
@@ -114,7 +138,7 @@ export const manwonInputNames = {
 export type ManwonKey = keyof typeof manwonInputNames;
 
 export const reviewStep = conditionQuestions.length;
-export const conditionGroups = [
+const conditionGroups = [
   { title: '희망 지역', steps: [ConditionStep.REGION] },
   {
     title: '우리 부부',
@@ -130,6 +154,7 @@ export const conditionGroups = [
     title: '거주지·기타',
     steps: [ConditionStep.RESIDENCE, ConditionStep.PARTNER_RESIDENCE, ConditionStep.EXTRA],
   },
+  { title: '나의 집과 일', steps: youthSteps },
 ] as const;
 
 const emptyProfile = {
@@ -171,15 +196,49 @@ export function hasPartner(status: HouseholdProfile['marriage_status'] | undefin
   return status === MarriageStatusChoice.MARRIED || status === MarriageStatusChoice.PROSPECTIVE;
 }
 
+/** 미혼이고 출생 연도를 모르거나 올해 만 나이가 청년 상한 이하일 수 있는지 */
+export function youthConditionsApply(
+  profile: ConditionPatch | null,
+  year = new Date().getFullYear(),
+) {
+  if (profile?.marriage_status !== MarriageStatusChoice.OTHER) return false;
+  const birthYear = profile.housing_conditions?.applicantBirthYear;
+  return birthYear == null || year - birthYear - 1 <= youthMaxAge;
+}
+
 export function conditionSteps(profile: ConditionPatch | null) {
   const status = profile?.marriage_status;
+  const youth = youthConditionsApply(profile);
   return [...conditionQuestions.keys()]
     .filter((step) => {
       if (step === ConditionStep.MARRIAGE_DATE) return status === MarriageStatusChoice.MARRIED;
       if (step === ConditionStep.PARTNER_RESIDENCE) return hasPartner(status);
+      if ((youthSteps as readonly number[]).includes(step)) return youth;
       return true;
     })
     .concat(reviewStep);
+}
+
+/** 가구에 맞춘 질문 묶음. 보이는 질문이 없는 묶음은 뺀다. */
+export function conditionGroupsFor(
+  profile: ConditionPatch | HouseholdProfile | null,
+): { title: string; steps: readonly number[] }[] {
+  const available = conditionSteps(profile);
+  const partnered = hasPartner(profile?.marriage_status);
+  return conditionGroups
+    .map((group, index) => (index === 1 && !partnered ? { ...group, title: '나와 가구' } : group))
+    .filter(({ steps }) => steps.some((step) => available.includes(step)));
+}
+
+/** 저장된 다음 단계에서 이어 갈 묶음의 첫 단계. 남은 묶음이 없으면 확인 단계다. */
+export function resumeConditionStep(
+  nextStep: number,
+  profile: ConditionPatch | HouseholdProfile | null,
+) {
+  return (
+    conditionGroupsFor(profile).find(({ steps }) => steps.some((step) => step >= nextStep))
+      ?.steps[0] ?? reviewStep
+  );
 }
 
 export function mergeConditionProfile(base: ConditionPatch | null, patch: ConditionPatch) {
@@ -213,6 +272,18 @@ export function mergeConditionProfile(base: ConditionPatch | null, patch: Condit
     const change = patch.housing_conditions;
     if (Object.hasOwn(patch, 'marriage_status') && !hasPartner(profile.marriage_status))
       for (const key of partnerHousingKeys) omitHousing(key, partnerHousing[key]);
+    if (
+      (Object.hasOwn(patch, 'marriage_status') ||
+        Object.hasOwn(change ?? {}, 'applicantBirthYear')) &&
+      !youthConditionsApply(profile)
+    )
+      for (const key of youthHousingKeys) omitHousing(key, youthHousing[key]);
+    if (
+      (Object.hasOwn(change ?? {}, 'employmentStatus') &&
+        change?.employmentStatus !== EmploymentStatus.EMPLOYED) ||
+      patch.clearHousing?.includes('employmentStatus')
+    )
+      omitHousing('smeEmployee', youthHousing.smeEmployee);
     if (
       (Object.hasOwn(change ?? {}, 'hasVehicle') && change?.hasVehicle !== true) ||
       patch.clearHousing?.includes('hasVehicle')
@@ -277,6 +348,18 @@ export function rebaseConditionDraft(
     if (!hasPartner(applied.marriage_status)) housing.push(...partnerHousingKeys);
   }
   if (
+    (Object.hasOwn(change, 'marriage_status') ||
+      Object.hasOwn(change.housing_conditions ?? {}, 'applicantBirthYear')) &&
+    !youthConditionsApply(applied)
+  )
+    housing.push(...youthHousingKeys);
+  if (
+    (Object.hasOwn(change.housing_conditions ?? {}, 'employmentStatus') &&
+      change.housing_conditions?.employmentStatus !== EmploymentStatus.EMPLOYED) ||
+    change.clearHousing?.includes('employmentStatus')
+  )
+    housing.push('smeEmployee');
+  if (
     (Object.hasOwn(change.housing_conditions ?? {}, 'hasVehicle') &&
       change.housing_conditions?.hasVehicle !== true) ||
     change.clearHousing?.includes('hasVehicle')
@@ -301,6 +384,7 @@ export function visibleHousingKeys(
     if (key === 'partnerBirthYear' || key === 'dualIncome') return hasPartner(marriageStatus);
     if (key === 'vehicleValueKrw') return submitted.hasVehicle === true;
     if (key === 'subscriptionPayments') return submitted.hasHousingSubscription === true;
+    if (key === 'smeEmployee') return submitted.employmentStatus === EmploymentStatus.EMPLOYED;
     return true;
   });
 }

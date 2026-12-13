@@ -2,7 +2,7 @@ import type { HouseholdProfile } from '@/entities/household-profiles/model/types
 
 import Button from '@/shared/ui/Button';
 
-import { conditionGroups, type ConditionPatch, conditionSteps } from '../lib/conditionDraft';
+import { conditionGroupsFor, type ConditionPatch, conditionSteps } from '../lib/conditionDraft';
 import ConditionAnswers from './ConditionAnswers';
 
 type Props = {
@@ -18,7 +18,7 @@ export default function ConditionReview({ profile, patch, excluded, hasApplied, 
   const available = conditionSteps(profile);
   return (
     <>
-      {conditionGroups.map(({ title, steps }) => (
+      {conditionGroupsFor(profile).map(({ title, steps }) => (
         <section key={title} className="border-hub-line grid gap-2 border-b pb-3">
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-semibold">{title}</h2>

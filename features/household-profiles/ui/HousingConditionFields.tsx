@@ -2,7 +2,11 @@
 
 import { type ReactNode, useState } from 'react';
 
-import type { HousingConditions } from '@/entities/household-profiles/model/types';
+import {
+  CurrentHousing,
+  EmploymentStatus,
+  type HousingConditions,
+} from '@/entities/household-profiles/model/types';
 
 import ChoiceGroup from '@/shared/ui/ChoiceGroup';
 import FieldSet, { FieldLegend } from '@/shared/ui/FieldSet';
@@ -38,6 +42,7 @@ const answers = {
   hasVehicle: '세대에 자동차가 있나요?',
   lowIncomeEligible: '수급자나 차상위계층에 해당하나요?',
   hasHousingSubscription: '청약통장에 가입했나요?',
+  smeEmployee: '중소기업에 다니나요?',
 } as const;
 
 const Answer = { YES: 'yes', NO: 'no', UNKNOWN: 'unknown' } as const;
@@ -47,6 +52,21 @@ const answerOptions = [
   { value: Answer.UNKNOWN, label: '잘 모르겠어요' },
 ] as const;
 const answerValues = { [Answer.YES]: true, [Answer.NO]: false, [Answer.UNKNOWN]: null } as const;
+
+const currentHousingOptions = [
+  { value: CurrentHousing.MONTHLY_RENT, label: '월세' },
+  { value: CurrentHousing.JEONSE, label: '전세' },
+  { value: CurrentHousing.PARENTS, label: '부모님 집' },
+  { value: CurrentHousing.OTHER, label: '그 외' },
+] as const;
+
+const employmentOptions = [
+  { value: EmploymentStatus.EMPLOYED, label: '재직' },
+  { value: EmploymentStatus.JOB_SEEKING, label: '구직 중' },
+  { value: EmploymentStatus.STUDENT, label: '학생' },
+  { value: EmploymentStatus.FOUNDER, label: '창업' },
+  { value: EmploymentStatus.OTHER, label: '그 외' },
+] as const;
 
 const ownershipOptions = [
   { value: HomeOwnershipChoice.NOT_OWNED, label: '모두 무주택' },
@@ -188,6 +208,31 @@ export default function HousingConditionFields({ initial, questions, hasPartner 
             {answer('hasHousingSubscription')}
             <Reveal show={conditions.hasHousingSubscription === true}>
               <div className="pt-4">{number('subscriptionPayments')}</div>
+            </Reveal>
+          </div>
+        </Section>
+      )}
+      {questions.includes(ConditionStep.YOUTH_HOUSING) && (
+        <Section legend="지금 사는 집">
+          <ChoiceGroup
+            label="지금 어디에 살고 있나요?"
+            options={currentHousingOptions}
+            value={conditions.currentHousing ?? ''}
+            onValueChange={(value) => change({ currentHousing: value || undefined })}
+          />
+        </Section>
+      )}
+      {questions.includes(ConditionStep.YOUTH_WORK) && (
+        <Section legend="하는 일">
+          <div>
+            <ChoiceGroup
+              label="지금 하는 일을 알려주세요"
+              options={employmentOptions}
+              value={conditions.employmentStatus ?? ''}
+              onValueChange={(value) => change({ employmentStatus: value || undefined })}
+            />
+            <Reveal show={conditions.employmentStatus === EmploymentStatus.EMPLOYED}>
+              <div className="pt-4">{answer('smeEmployee')}</div>
             </Reveal>
           </div>
         </Section>

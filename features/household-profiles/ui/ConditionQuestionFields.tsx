@@ -20,7 +20,7 @@ type Props = { profile: HouseholdProfile | null; questions: readonly number[] };
 const marriageOptions = [
   { value: MarriageStatusChoice.PROSPECTIVE, label: '예비부부' },
   { value: MarriageStatusChoice.MARRIED, label: '혼인신고 함' },
-  { value: MarriageStatusChoice.OTHER, label: '그 외' },
+  { value: MarriageStatusChoice.OTHER, label: '미혼' },
 ] as const;
 
 export default function ConditionQuestionFields({ profile, questions }: Props) {
@@ -48,7 +48,7 @@ export default function ConditionQuestionFields({ profile, questions }: Props) {
       {questions.includes(ConditionStep.MARRIAGE) && (
         <div>
           <ChoiceGroup
-            label="혼인 상태"
+            label="어떤 상황인가요?"
             name="marriage_status"
             options={marriageOptions}
             value={marriageStatus}

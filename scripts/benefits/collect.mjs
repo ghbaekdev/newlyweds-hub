@@ -5,13 +5,15 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-import { fetchConditions, fetchDetail, fetchServiceList } from './gov24.mjs';
+import { fetchConditions, fetchDetail, fetchServiceList, sleep } from './gov24.mjs';
 import { mergeSources, serializeData } from './merge.mjs';
 
 const SOURCES_PATH = 'data/benefits.sources.json';
 const CANDIDATES_PATH = '.cache/benefits/youth-candidates.json';
 const MAX_CANDIDATES = 600;
-const CONCURRENCY = 4;
+const CONCURRENCY = 2;
+const REQUEST_GAP_MS = 100;
+const PROGRESS_EVERY = 50;
 const AGE_FROM_CODE = 'JA0110';
 const AGE_TO_CODE = 'JA0111';
 
@@ -89,11 +91,13 @@ async function main() {
     process.exit(2);
   }
 
+  let done = 0;
   const fetched = await mapLimit(candidates, CONCURRENCY, async (service) => {
-    const [detail, conditions] = await Promise.all([
-      fetchDetail(service.서비스ID),
-      fetchConditions(service.서비스ID),
-    ]);
+    const detail = await fetchDetail(service.서비스ID);
+    await sleep(REQUEST_GAP_MS);
+    const conditions = await fetchConditions(service.서비스ID);
+    await sleep(REQUEST_GAP_MS);
+    if (++done % PROGRESS_EVERY === 0) console.log(`상세 ${done}/${candidates.length}`);
     return toSource(service, detail, conditions);
   });
 

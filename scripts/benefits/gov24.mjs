@@ -13,23 +13,58 @@ function serviceKey() {
   return raw.includes('%') ? decodeURIComponent(raw) : raw;
 }
 
-async function gov24Get(endpoint, params) {
+const RATE_LIMIT_CODE = -10;
+const MAX_ATTEMPTS = 6;
+const BASE_DELAY_MS = 1000;
+
+/** 재시도 전 대기 시간: 1s, 2s, 4s ... (attempt는 0부터) */
+export function backoffMs(attempt) {
+  return BASE_DELAY_MS * 2 ** attempt;
+}
+
+export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+class RetryableError extends Error {}
+
+async function requestOnce(endpoint, params, fetchImpl) {
   const qs = new URLSearchParams({ serviceKey: serviceKey(), returnType: 'JSON' });
   for (const [k, v] of Object.entries(params)) qs.set(k, String(v));
-  const res = await fetch(`${BASE_URL}/${endpoint}?${qs}`, { cache: 'no-store' });
-  const body = await res.text();
+  let res;
+  let body;
+  try {
+    res = await fetchImpl(`${BASE_URL}/${endpoint}?${qs}`, { cache: 'no-store' });
+    body = await res.text();
+  } catch (e) {
+    throw new RetryableError(`gov24 ${endpoint}: 네트워크 오류 (${e.message})`);
+  }
   let json;
   try {
     json = JSON.parse(body);
   } catch {
-    throw new Error(`gov24 ${endpoint}: JSON이 아닌 응답 (${res.status}) ${body.slice(0, 200)}`);
+    const message = `gov24 ${endpoint}: JSON이 아닌 응답 (${res.status}) ${body.slice(0, 200)}`;
+    throw res.status === 429 || res.status >= 500
+      ? new RetryableError(message)
+      : new Error(message);
   }
   if (!res.ok || (typeof json.code === 'number' && json.code < 0)) {
-    throw new Error(
-      `gov24 ${endpoint}: ${json.msg ?? res.statusText} (code ${json.code ?? res.status})`,
-    );
+    const message = `gov24 ${endpoint}: ${json.msg ?? res.statusText} (code ${json.code ?? res.status})`;
+    const retryable = json.code === RATE_LIMIT_CODE || res.status === 429 || res.status >= 500;
+    throw retryable ? new RetryableError(message) : new Error(message);
   }
   return json;
+}
+
+/** 트래픽 초과(-10)·네트워크 오류·HTTP 429/5xx는 지수 백오프로 재시도한다 */
+export async function gov24Get(endpoint, params, options = {}) {
+  const { fetchImpl = fetch, sleepImpl = sleep, maxAttempts = MAX_ATTEMPTS } = options;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await requestOnce(endpoint, params, fetchImpl);
+    } catch (e) {
+      if (!(e instanceof RetryableError) || attempt + 1 >= maxAttempts) throw e;
+      await sleepImpl(backoffMs(attempt));
+    }
+  }
 }
 
 /** 전체 서비스 목록(약 1만 건) */

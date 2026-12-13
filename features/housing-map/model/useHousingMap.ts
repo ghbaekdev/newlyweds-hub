@@ -16,7 +16,7 @@ type Initial = { filters: MapFilters; selection: MapSelection; fitTo: Bounds | n
 /** 지도 범위를 옮겨 달라는 요청. 같은 범위로 다시 옮길 때도 request가 바뀐다. */
 export type MapFit = { bounds: Bounds | null; request: number };
 
-const MAP_PATH = '/housing/map';
+const MAP_PATH = '/map';
 const EPSILON = 1e-9;
 
 function sameBounds(a: Bounds | null, b: Bounds | null) {

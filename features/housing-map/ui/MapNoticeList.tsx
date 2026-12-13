@@ -3,7 +3,9 @@
 import { cn } from '@/shared/lib/cn';
 
 import { describeMapNotice, noticeTiming } from '../lib/describeMapNotice';
+import { nearestStation } from '../lib/stationLabel';
 import type { MapNotice } from '../model/types';
+import StationLine from './StationLine';
 
 type Props = {
   entries: { notice: MapNotice }[];
@@ -22,6 +24,7 @@ export default function MapNoticeList({ entries, today, hovered, onHover, onSele
       {entries.map(({ notice }) => {
         const timing = noticeTiming(notice, today);
         const [first, second] = describeMapNotice(notice);
+        const station = nearestStation(notice.places);
         return (
           <li key={notice.key}>
             <button
@@ -56,6 +59,7 @@ export default function MapNoticeList({ entries, today, hovered, onHover, onSele
               {second && (
                 <span className="text-hub-muted block text-sm leading-relaxed">{second}</span>
               )}
+              {station && <StationLine station={station} compact className="mt-1.5" />}
               {notice.conditionLabel && (
                 <span className="bg-hub-filter-blue-surface text-hub-filter-blue mt-1.5 inline-block rounded px-1.5 py-0.5 text-xs font-bold">
                   {notice.conditionLabel}

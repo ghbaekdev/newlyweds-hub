@@ -68,8 +68,8 @@ app → views → widgets → features → entities → shared
 | `housing-notices` (마이홈·SH·GH·LH 카탈로그) | ✓        | ✓        | ✓       | ✓     | `/housing`, `/housing/[slug]`, `/api/housing/muse/*` |
 | `sale-notices` (청약홈 분양)                 | ✓        | ✓        | ✓       | ✓     | `/housing/sales`, `/housing/sales/[id]`              |
 | `home-highlights` (첫 화면의 임대·분양 공고) |          | ✓        |         |       | `/`                                                  |
-| `housing-map` (임대·분양 공고 지도)          | —        | ✓        | ✓       | ✓     | `/housing/map`                                       |
-| `geocoded-addresses` (주소 좌표 사전)        | ✓        | —        | —       | —     | (`/housing/map`에서 사용)                            |
+| `housing-map` (임대·분양 공고 지도)          | —        | ✓        | ✓       | ✓     | `/map`                                               |
+| `geocoded-addresses` (주소 좌표 사전)        | ✓        | —        | —       | —     | (`/map`에서 사용)                                    |
 
 ## Important Paths
 

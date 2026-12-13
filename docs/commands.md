@@ -105,7 +105,7 @@ node --env-file=.env.local scripts/applyhome/sync.mjs --publish  # Supabase appl
 
 ## 주소 좌표 동기화
 
-`/housing/map`은 공고 주소를 주소 사전(`geocoded_addresses`)의 좌표로 찍는다. 사전은 두 곳에서 채운다.
+`/map`은 공고 주소를 주소 사전(`geocoded_addresses`)의 좌표로 찍는다. 사전은 두 곳에서 채운다.
 
 ```bash
 node --env-file=.env.local scripts/geocode/sync.mjs            # 조회해 사전에 저장

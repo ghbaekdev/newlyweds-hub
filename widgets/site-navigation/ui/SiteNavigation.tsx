@@ -11,6 +11,7 @@ import NavigationLink from './NavigationLink';
 const links = [
   { href: '/', label: '홈' },
   { href: '/housing', label: '주택 공고' },
+  { href: '/map', label: '주택 지도' },
   { href: '/benefits', label: '지원 혜택' },
 ] as const;
 

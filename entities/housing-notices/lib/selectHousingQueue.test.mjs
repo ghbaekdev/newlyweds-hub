@@ -163,6 +163,28 @@ test('notices without a detail come before old-schema re-extraction', () => {
   assert.deepEqual(slugs({ notices: [a, b], details: [schemaRow(a, 1)] }), ['b', 'a']);
 });
 
+test('a current detail that left locations empty without a reason goes back to the queue', () => {
+  const a = notice('gh-1');
+  const pending = (detail) =>
+    pendingHousingNotices({ notices: [a], details: [detail], rejections: [], now }).length;
+  const current = schemaRow(a, 2);
+  assert.equal(pending({ ...current, first_location: null, unresolved: [], tenure: '월세' }), 1);
+  assert.equal(
+    pending({ ...current, first_location: null, unresolved: ['주소가 없어요.'], tenure: '월세' }),
+    0,
+  );
+  assert.equal(
+    pending({ ...current, first_location: null, unresolved: ['주소가 없어요.'], tenure: '분양' }),
+    1,
+  );
+  assert.equal(
+    pending({ ...current, first_location: { name: 'A' }, unresolved: [], tenure: '분양' }),
+    0,
+  );
+  // 위치 열을 읽지 않은 행은 판단하지 않는다.
+  assert.equal(pending(current), 0);
+});
+
 test('daily limit can be overridden', () => {
   assert.equal(housingDailyLimit(undefined), 10);
   assert.equal(housingDailyLimit('40'), 40);

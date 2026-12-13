@@ -18,10 +18,10 @@ import { koreanToday } from '@/entities/housing-notices/lib/koreanToday';
 import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
 import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
 
-import { pageMetadata } from '../../_lib/seo';
+import { pageMetadata } from '../_lib/seo';
 
 export const metadata = pageMetadata(
-  '/housing/map',
+  '/map',
   '주택 공고 지도',
   '신혼부부가 신청할 수 있는 수도권 임대와 전국 분양 공고를 지도에서 위치와 주택형별로 비교하세요.',
 );

@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { nearestStation, splitStationName } from './stationLabel.ts';
+
+test('splitStationName separates the station from its line', () => {
+  assert.deepEqual(splitStationName('남한산성입구역 8호선'), {
+    name: '남한산성입구역',
+    line: '8호선',
+  });
+  assert.deepEqual(splitStationName('양정역 부산1호선'), { name: '양정역', line: '부산1호선' });
+  assert.deepEqual(splitStationName('강남역 신분당선'), { name: '강남역', line: '신분당선' });
+});
+
+test('splitStationName keeps a name with no line as it is', () => {
+  assert.deepEqual(splitStationName('서울역'), { name: '서울역', line: null });
+  assert.deepEqual(splitStationName('  '), { name: '', line: null });
+});
+
+const place = (station, values = {}) => ({
+  name: 'A',
+  address: '서울특별시 A',
+  position: { lat: 37.5, lng: 127 },
+  approximate: false,
+  station,
+  units: [],
+  sourcePage: null,
+  ...values,
+});
+
+test('nearestStation picks the closest station among exact places', () => {
+  const near = nearestStation([
+    place({ name: '신천역 서해선', distanceM: 1196 }),
+    place({ name: '남한산성입구역 8호선', distanceM: 169 }),
+    place(null),
+  ]);
+  assert.deepEqual(near, { name: '남한산성입구역', line: '8호선', distanceM: 169 });
+});
+
+test('nearestStation ignores approximate or unplaced places and returns null when none', () => {
+  assert.equal(
+    nearestStation([
+      place({ name: '양정역 부산1호선', distanceM: 100 }, { approximate: true }),
+      place({ name: '양정역 부산1호선', distanceM: 100 }, { position: null }),
+    ]),
+    null,
+  );
+  assert.equal(nearestStation([]), null);
+});

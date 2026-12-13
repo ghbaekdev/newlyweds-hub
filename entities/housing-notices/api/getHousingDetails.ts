@@ -14,6 +14,10 @@ export type HousingDetailRow = {
   document_version: string;
   schema_version?: number;
   facts: HousingFacts;
+  /** Muse 경로(fresh)에서만 읽는다. 비운 위치를 다시 정리할지 판단한다. */
+  first_location?: unknown;
+  unresolved?: unknown;
+  tenure?: unknown;
   organized_at: string;
 };
 
@@ -22,7 +26,7 @@ export type HousingDetailRow = {
  * 화면에는 캐시한 값을 쓰고, 게시 여부를 판단하는 Muse 경로만 fresh로 새로 읽는다.
  */
 export async function getHousingDetails(fresh = false): Promise<HousingDetailRow[]> {
-  return fresh ? readDetails() : readCachedDetails();
+  return fresh ? readDetails(true) : readCachedDetails();
 }
 
 async function readCachedDetails() {
@@ -32,7 +36,7 @@ async function readCachedDetails() {
   return readDetails();
 }
 
-async function readDetails() {
+async function readDetails(withLocations = false) {
   await io();
   const client = createServerSupabase();
   const read = (columns: string) =>
@@ -42,7 +46,12 @@ async function readDetails() {
       .order('organized_at', { ascending: false })
       .limit(1000)
       .overrideTypes<HousingDetailRow[], { merge: false }>();
-  const columns = 'notice_slug, document_version, organized_at, facts:result->facts';
+  const columns = [
+    'notice_slug, document_version, organized_at, facts:result->facts',
+    ...(withLocations
+      ? ['tenure, first_location:result->locations->0, unresolved:result->unresolved']
+      : []),
+  ].join(', ');
   let { data, error } = await read(`${columns}, schema_version`);
   // schema_version 열을 만들기 전의 DB에서는 열 없이 읽는다.
   if (error?.code === UNDEFINED_COLUMN) ({ data, error } = await read(columns));

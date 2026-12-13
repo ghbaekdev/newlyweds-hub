@@ -11,6 +11,7 @@ import LocationPreview from '@/widgets/housing-map-panels/ui/LocationPreview';
 
 import { mapNoticeKey } from '@/features/housing-map/lib/mapNoticeKey';
 import { toPreviewPlaces } from '@/features/housing-map/lib/toPreviewPlaces';
+import NoticeMapLink from '@/features/housing-map/ui/NoticeMapLink';
 import { saleSearchParams } from '@/features/sale-filters/lib/saleSearchParams';
 
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
@@ -62,6 +63,11 @@ export default async function Page({ params, searchParams }: Props) {
           <RegionMarks notice={notice} />
         </Suspense>
       }
+      mapLink={
+        <Suspense>
+          <SaleMapButton notice={notice} now={now} />
+        </Suspense>
+      }
       locationPreview={
         <Suspense fallback={<p>{notice.address}</p>}>
           <SaleLocation notice={notice} now={now} />
@@ -75,25 +81,35 @@ export default async function Page({ params, searchParams }: Props) {
  * 좌표를 찾지 못했거나 주소 사전을 읽지 못하면 주소만 보여준다.
  * 지도 화면이 이 공고를 보여주지 않으면(마감 등) "지도에서 보기"를 뺀다.
  */
-async function SaleLocation({ notice, now }: { notice: SaleNotice; now: number }) {
+async function SaleLocation({ notice, now }: SaleMapProps) {
+  const { places, href } = await saleMapState({ notice, now });
+  if (!places) return <p>{notice.address}</p>;
+  return (
+    <LocationPreview places={places} mapHref={href} appKey={process.env.KAKAO_JAVASCRIPT_KEY} />
+  );
+}
+
+async function SaleMapButton(props: SaleMapProps) {
+  const { places, href } = await saleMapState(props);
+  return places && href ? <NoticeMapLink href={href} /> : null;
+}
+
+type SaleMapProps = { notice: SaleNotice; now: number };
+
+/** 미리보기에 찍을 주소와, 지도 화면이 이 공고를 보여줄 때의 주소. 읽기는 모두 캐시된다. */
+async function saleMapState({ notice, now }: SaleMapProps) {
   const [geocoded, catalog, snapshot] = await Promise.all([
     getGeocodedAddresses().catch(() => []),
     getMyhomeCatalog().catch(() => null),
     getSaleSnapshot().catch(() => null),
   ]);
   const places = toPreviewPlaces([{ name: notice.title, address: notice.address }], geocoded);
-  if (!places) return <p>{notice.address}</p>;
+  if (!places) return { places: null, href: undefined };
   const key = mapNoticeKey(
     { catalog: catalog?.notices ?? [], facts: [], locations: [], snapshot, geocoded, now },
     { applyhomeId: notice.id },
   );
-  return (
-    <LocationPreview
-      places={places}
-      mapHref={key ? `/housing/map?notice=${encodeURIComponent(key)}` : undefined}
-      appKey={process.env.KAKAO_JAVASCRIPT_KEY}
-    />
-  );
+  return { places, href: key ? `/map?notice=${encodeURIComponent(key)}` : undefined };
 }
 
 async function SaleListReturn({ searchParams }: Pick<Props, 'searchParams'>) {

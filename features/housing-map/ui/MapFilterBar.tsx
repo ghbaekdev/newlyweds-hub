@@ -230,7 +230,7 @@ export default function MapFilterBar({
         </button>
       ) : (
         <Link
-          href={signedIn ? '/my-page/conditions' : loginPath('/housing/map?conditions=on')}
+          href={signedIn ? '/my-page/conditions' : loginPath('/map?conditions=on')}
           className={cn(
             chipClass,
             plainChipClass,

@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 
 import { cn } from '@/shared/lib/cn';
 import type { Bounds } from '@/shared/lib/geo/bounds';
-import { clusterPoints } from '@/shared/lib/kakao/clusterPoints';
+import { clusterPoints, type PinSize } from '@/shared/lib/kakao/clusterPoints';
 import { loadKakaoMap } from '@/shared/lib/kakao/loadKakaoMap';
 
 import Button from './Button';
@@ -219,7 +219,7 @@ export default function KakaoMap({
   const fixed = points.filter((point) => point.tone !== MapPointTone.DEFAULT);
   const grouped =
     cluster && view && view.level > MAX_CLUSTER_FREE_LEVEL
-      ? clusterPoints(clusterable, view.metersPerPixel)
+      ? clusterPoints(clusterable, view.metersPerPixel, pinSize)
       : clusterable.map((point) => ({ kind: 'point' as const, point }));
 
   return (
@@ -342,6 +342,23 @@ function ZoomButton({ label, onClick, children }: ZoomButtonProps) {
 }
 
 type MapPinProps = { point: MapPoint; interactive: boolean };
+
+/** 글자 폭(px). 한글·한자는 글자 크기만큼, 나머지는 그 절반쯤이다. */
+function textWidth(text: string, fontPx: number): number {
+  let width = 0;
+  for (const char of text)
+    width += /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af\u4e00-\u9fff]/.test(char)
+      ? fontPx
+      : fontPx * 0.58;
+  return width;
+}
+
+/** 말풍선 핀의 화면 크기 어림. 묶을지 정할 때만 쓰므로 조금 넉넉하게 잡는다. */
+function pinSize(point: MapPoint): PinSize {
+  const label = textWidth(point.label, 13);
+  const sublabel = point.sublabel ? 6 + textWidth(point.sublabel, 12) : 0;
+  return { width: Math.max(44, Math.ceil(label + sublabel + 22)), height: 30 };
+}
 
 function MapPin({ point, interactive }: MapPinProps) {
   // 톤이 바뀌어도 div와 button은 같은 요소로 남아야 한다. 키보드로 누른 핀이

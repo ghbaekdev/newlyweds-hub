@@ -19,6 +19,8 @@ type Props = {
   regionMarks: ReactNode;
   /** 주택 위치 미리보기. 좌표가 없으면 비워 둔다. */
   locationPreview?: ReactNode;
+  /** 머리의 "지도에서 보기". 지도에 없는 공고면 비운다. */
+  mapLink?: ReactNode;
 };
 
 export default function SaleNoticeView({
@@ -27,6 +29,7 @@ export default function SaleNoticeView({
   backLink,
   regionMarks,
   locationPreview,
+  mapLink,
 }: Props) {
   const prices = notice.houseTypes.flatMap(({ topPriceManwon }) => topPriceManwon ?? []);
   return (
@@ -36,6 +39,7 @@ export default function SaleNoticeView({
         <article className="min-w-0">
           <HousingNoticeHeader
             backLink={backLink}
+            mapLink={mapLink}
             title={notice.title}
             status={status}
             metadata={[notice.kind, notice.location].join(' · ')}

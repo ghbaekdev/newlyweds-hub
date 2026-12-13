@@ -1,0 +1,35 @@
+import { cacheLife, io } from 'next/cache';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import 'server-only';
+
+import { missingTable } from '@/entities/housing-notices/lib/missingTable';
+
+import { createServerSupabase } from '@/shared/lib/supabase/serverClient';
+
+import type { SaleSnapshot } from '../model/types';
+
+/** 하루 한 번 수집한 청약홈 분양 공고. 아직 게시한 적이 없으면 로컬 수집 결과를, 그것도 없으면 null을 돌려준다. */
+export async function getSaleSnapshot(): Promise<SaleSnapshot | null> {
+  'use cache';
+  cacheLife('minutes');
+  await io();
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
+    const { data, error } = await createServerSupabase()
+      .from('applyhome_sales')
+      .select('snapshot')
+      .eq('id', 1)
+      .maybeSingle<{ snapshot: SaleSnapshot }>();
+    if (error && !missingTable(error)) {
+      throw new Error(`청약홈 분양 조회 실패: ${error.message}`);
+    }
+    if (data) return data.snapshot;
+  }
+  try {
+    const file = path.resolve(process.env.MYHOME_DATA_DIR || '.cache/myhome', 'applyhome.json');
+    return JSON.parse(await readFile(file, 'utf8')) as SaleSnapshot;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    return null;
+  }
+}

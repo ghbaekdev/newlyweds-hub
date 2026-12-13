@@ -3,9 +3,9 @@ import type { MyhomeCatalogItem } from '../../housing-notices/model/myhomeCatalo
 import { MyhomeKind } from '../../housing-notices/model/types.ts';
 import type { SaleNotice } from '../model/types';
 import { SaleKind } from '../model/types.ts';
+import { announcementKey, latestCorrectionFirst } from './saleCorrections.ts';
 
 const BLOCK = /((?:[A-Z]{1,2}|주복)?[\s-]?\d+)\s*(?:블록|블럭|BL)|(\d+단지)/i;
-const CORRECTION = /\[[^\]]*정정[^\]]*\]/;
 
 const squash = (value: string) =>
   value
@@ -26,9 +26,6 @@ export function saleBlockKey(title: string) {
   return district ? `${district}|${squash(match[1] ?? match[2])}` : null;
 }
 
-const plainTitle = ({ title, supplier }: MyhomeCatalogItem) =>
-  `${supplier}|${title.replace(CORRECTION, '').replace(/\s/g, '')}`;
-
 /** 공고일과 지구·블록이 같은 카탈로그 분양 공고를 잇는다. 어느 공고인지 확실하지 않으면 잇지 않는다. */
 export function linkSaleNotices(sales: SaleNotice[], catalog: MyhomeCatalogItem[]): SaleNotice[] {
   const candidates = [...new Set(indexHousingRecruitments(catalog).values())].filter(
@@ -42,15 +39,10 @@ export function linkSaleNotices(sales: SaleNotice[], catalog: MyhomeCatalogItem[
         )
       : [];
     // 공급기관이 연결하지 않은 정정공고는 제목으로 알아본다.
-    const same = new Set(matches.map(plainTitle)).size === 1;
-    const corrected = (item: MyhomeCatalogItem) => Number(CORRECTION.test(item.title));
+    const same = new Set(matches.map(announcementKey)).size === 1;
     return {
       ...sale,
-      catalogSlugs: same
-        ? matches
-            .toSorted((a, b) => corrected(b) - corrected(a) || b.slug.localeCompare(a.slug))
-            .map(({ slug }) => slug)
-        : [],
+      catalogSlugs: same ? matches.toSorted(latestCorrectionFirst).map(({ slug }) => slug) : [],
     };
   });
 }

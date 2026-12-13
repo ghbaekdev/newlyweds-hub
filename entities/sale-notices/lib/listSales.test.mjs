@@ -1,0 +1,156 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { listSales } from './listSales.ts';
+
+const noon = Date.parse('2026-12-13T12:00:00+09:00');
+const sale = (fields) => ({
+  id: '1',
+  title: '트리븐 가흥',
+  kind: '민영',
+  region: '경상북도|영주시',
+  location: '경북 영주시 가흥동',
+  totalUnits: 765,
+  announceDate: '2026-11-20',
+  application: { startsOn: '2026-12-10', endsOn: '2026-12-13' },
+  special: { startsOn: '2026-12-10', endsOn: '2026-12-10' },
+  firstRank: [
+    { area: '해당지역', startsOn: '2026-12-11', endsOn: '2026-12-11' },
+    { area: '기타지역', startsOn: '2026-12-12', endsOn: '2026-12-12' },
+  ],
+  secondRank: [],
+  winnersOn: '2026-12-20',
+  houseTypes: [
+    { topPriceManwon: 60000, newlywedUnits: 40, newbornUnits: 30 },
+    { topPriceManwon: 52700, newlywedUnits: 5, newbornUnits: 0 },
+    { topPriceManwon: null, newlywedUnits: 0, newbornUnits: 0 },
+  ],
+  catalogSlugs: [],
+  ...fields,
+});
+const item = (slug, fields) => ({
+  slug,
+  kind: '분양',
+  title: '안산신길2 B-1블록 공공분양주택',
+  supplier: 'LH',
+  supplyType: '분양주택',
+  noticeStatus: '',
+  regions: ['경기도'],
+  announceDate: '2026-12-01',
+  startsOn: '2026-12-10',
+  endsOn: '2026-12-20',
+  pdfStatus: 'parsed',
+  ...fields,
+});
+const list = (fields) =>
+  listSales({ snapshot: null, catalog: [], household: null, now: noon, ...fields });
+const snapshot = (...notices) => ({ fetchedAt: '', notices });
+const hrefs = (fields) => list(fields).map(({ href }) => href);
+
+test('describes an Applyhome sale', () => {
+  assert.deepEqual(list({ snapshot: snapshot(sale()) }), [
+    {
+      href: '/housing/sales/1',
+      title: '트리븐 가흥',
+      kind: '민영',
+      regions: ['경상북도|영주시'],
+      location: '경북 영주시 가흥동',
+      status: '접수 중',
+      closesOn: '2026-12-13',
+      announceDate: '2026-11-20',
+      totalUnits: 765,
+      minPriceManwon: 52700,
+      newlywed: '신혼부부 특공 45세대 · 신생아 특공 30세대',
+      hasNewlywedUnits: true,
+      schedule: ['특별공급 12.10', '1순위 12.11', '발표 12.20'],
+      marks: [],
+    },
+  ]);
+});
+
+test('follows the Korean date at both ends of the application period', () => {
+  const statusAt = (time) =>
+    list({ snapshot: snapshot(sale()), now: Date.parse(`${time}+09:00`) })[0].status;
+  assert.equal(statusAt('2026-12-09T23:59:59'), '접수 예정');
+  assert.equal(statusAt('2026-12-10T00:00:00'), '접수 중');
+  assert.equal(statusAt('2026-12-13T23:59:59'), '접수 중');
+  assert.equal(statusAt('2026-12-14T00:00:00'), '마감');
+});
+
+test('shows catalog sales even without the Applyhome snapshot', () => {
+  const [town, plain] = list({
+    catalog: [item('lh-1', { title: '인천계양 A17블록 신혼희망타운(공공분양)' }), item('lh-2')],
+  });
+  assert.equal(town.href, '/housing/lh-1');
+  assert.equal(town.kind, '신혼희망타운');
+  assert.equal(town.hasNewlywedUnits, true);
+  assert.equal(plain.kind, '공공분양');
+  assert.equal(plain.hasNewlywedUnits, false);
+  assert.equal(plain.newlywed, null);
+  assert.equal(plain.status, '접수 중');
+  assert.equal(plain.closesOn, '2026-12-20');
+  assert.deepEqual(plain.schedule, ['접수 12.10 ~ 12.20']);
+});
+
+test('leaves out rentals, cancelled notices and superseded ones', () => {
+  assert.deepEqual(
+    hrefs({
+      catalog: [
+        item('rent-1', { kind: '임대' }),
+        item('lh-1', { pdfStatus: 'cancelled' }),
+        item('lh-2', { duplicateOf: 'lh-3' }),
+        item('lh-3'),
+      ],
+    }),
+    ['/housing/lh-3'],
+  );
+});
+
+test('a linked notice appears once, even after a later correction replaced it', () => {
+  const linked = snapshot(sale({ kind: '공공분양', catalogSlugs: ['lh-1'] }));
+  assert.deepEqual(hrefs({ snapshot: linked, catalog: [item('lh-1')] }), ['/housing/sales/1']);
+  assert.deepEqual(
+    hrefs({ snapshot: linked, catalog: [item('lh-1', { duplicateOf: 'lh-2' }), item('lh-2')] }),
+    ['/housing/sales/1'],
+  );
+});
+
+test('shows only the latest correction of a catalog notice', () => {
+  const title = '선운지구다사로움 일반공급 잔여세대 (선착순) 입주자 모집공고';
+  const catalog = [
+    item('lh-1', { title }),
+    item('lh-2', { title: `[정정공고]${title}` }),
+    item('lh-3', { title: `[정정공고]${title}` }),
+    item('lh-4', { title, announceDate: '2026-12-02' }),
+  ];
+  assert.deepEqual(hrefs({ catalog }), ['/housing/lh-3', '/housing/lh-4']);
+});
+
+test('writes the year of a closing date in another year and skips unknown dates', () => {
+  const schedule = (fields) => list({ catalog: [item('lh-1', fields)] })[0].schedule;
+  assert.deepEqual(schedule({ endsOn: '2027-10-31' }), ['접수 12.10 ~ 2027.10.31']);
+  assert.deepEqual(schedule({ startsOn: null }), ['12.20 마감']);
+  assert.deepEqual(schedule({ endsOn: null }), ['12.10 접수 시작']);
+  assert.deepEqual(schedule({ startsOn: null, endsOn: null }), []);
+});
+
+test('keeps closed sales for 60 days', () => {
+  const closed = (endsOn) => ({
+    snapshot: snapshot(sale({ application: { startsOn: '2026-10-01', endsOn } })),
+    catalog: [item('lh-1', { startsOn: '2026-10-01', endsOn })],
+  });
+  assert.equal(hrefs(closed('2026-10-14')).length, 2);
+  assert.equal(hrefs(closed('2026-10-13')).length, 0);
+});
+
+test('marks the regions of the household', () => {
+  const household = {
+    desired_regions: ['경상북도'],
+    applicant_residence_province: '경기도',
+    partner_residence_province: null,
+  };
+  assert.deepEqual(
+    list({ snapshot: snapshot(sale()), catalog: [item('lh-1')], household }).map((x) => x.marks),
+    [['희망 지역'], ['거주 지역 공고']],
+  );
+});

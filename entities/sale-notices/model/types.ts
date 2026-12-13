@@ -81,3 +81,34 @@ export type SaleSnapshot = { fetchedAt: string; notices: SaleNotice[] };
 
 /** 청약홈 응답 한 줄 */
 export type ApplyhomeRow = Record<string, string | number | null>;
+
+export const SaleStatus = {
+  UPCOMING: '접수 예정',
+  OPEN: '접수 중',
+  CLOSED: '마감',
+  UNKNOWN: '접수 일정 확인 필요',
+} as const;
+export type SaleStatus = (typeof SaleStatus)[keyof typeof SaleStatus];
+
+export const SaleRegionMark = { DESIRED: '희망 지역', RESIDENCE: '거주 지역 공고' } as const;
+export type SaleRegionMark = (typeof SaleRegionMark)[keyof typeof SaleRegionMark];
+
+/** 분양 목록의 한 줄. 청약홈 공고이거나, 청약홈에 없는 카탈로그 분양 공고다. */
+export type SaleListItem = {
+  href: string;
+  title: string;
+  kind: SaleKind;
+  /** '시도|시군구' 또는 '시도' */
+  regions: string[];
+  location: string;
+  status: SaleStatus;
+  closesOn: string | null;
+  announceDate: string | null;
+  totalUnits: number | null;
+  minPriceManwon: number | null;
+  /** 신혼 물량 문구. 카탈로그 공고는 세대수를 몰라 null */
+  newlywed: string | null;
+  hasNewlywedUnits: boolean;
+  schedule: string[];
+  marks: SaleRegionMark[];
+};

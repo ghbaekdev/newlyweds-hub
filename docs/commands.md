@@ -97,6 +97,10 @@ GitHub Actions의 예약 실행은 몇 시간씩 늦게 시작한다(2026년 12�
 
 ## 저장한 주택 매칭 조건
 
-- 새로운 저장 화면을 배포하기 전에 `20261201000000_household_housing_conditions.sql`을 적용한다.
+- 소득과 주택 소유는 사람별이 아니라 세대 값 하나(`assessedHouseholdIncomeKrw`, `householdHomeOwnership`)만 저장한다. 이 구조로 바꾸는 배포는 아래 순서를 지킨다. 두 마이그레이션을 한꺼번에 적용하지 않는다.
+  1. 배포가 연결하는 Supabase 프로젝트에 `20261213000000`까지의 마이그레이션이 모두 적용됐는지 확인한다.
+  2. `20261213000100_backfill_household_conditions.sql`을 적용한다. 사람별 값을 세대 값으로 옮기며, 이전 코드도 그대로 동작한다.
+  3. 코드를 바로 이어서 배포한다.
+  4. `20261213000200_drop_person_conditions.sql`을 적용한다. 작성 중인 초안을 비우고 사람별 컬럼을 지운다. 적용한 뒤에는 이전 코드로 되돌릴 수 없다.
 - 기존 가구 조건 저장 액션의 `housing_conditions`는 선택 입력이다. 입력한 경우 [HousingConditions](../entities/household-profiles/model/types.ts)의 JSON 객체를 폼에 넣는다. 필드를 생략하면 기존 값을 유지하고, JSON `null`은 주택 매칭 조건을 지운다.
 - `assessedHouseholdIncomeKrw`는 공고가 요구하는 세대 범위로 사용자가 확인한 월평균소득이다. 예산·소득·자산은 원 단위이며 0원을 지원한다. 저장한 예산은 서버에서만 비교하고 링크에 넣지 않는다.

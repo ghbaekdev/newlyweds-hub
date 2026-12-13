@@ -50,7 +50,7 @@ export default function ConditionStepPanel({ direction, title, hidden, children,
       <h1
         ref={heading}
         tabIndex={-1}
-        className="text-[1.75rem] leading-tight font-bold text-balance"
+        className="text-[1.75rem] leading-tight font-bold text-balance outline-none"
       >
         {title}
       </h1>

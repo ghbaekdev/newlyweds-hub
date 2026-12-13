@@ -27,8 +27,12 @@ type Props = {
 export default function HousingDetailSections({ detail, documents, children }: Props) {
   return (
     <>
-      <section className="border-hub-line border-t pt-6" aria-labelledby="detail-summary">
-        <h2 id="detail-summary" className="text-xl font-bold tracking-tight">
+      <section
+        id="detail-summary"
+        className="border-hub-line scroll-mt-4 border-t pt-6"
+        aria-labelledby="detail-summary-heading"
+      >
+        <h2 id="detail-summary-heading" className="text-xl font-bold tracking-tight">
           핵심 요약
         </h2>
         <ul className="mt-3 list-disc space-y-1.5 pl-5 leading-relaxed">
@@ -41,7 +45,8 @@ export default function HousingDetailSections({ detail, documents, children }: P
         </p>
       </section>
       {children}
-      <nav aria-label="공고 상세 목차" className="border-hub-line border-t pt-5">
+      {/* 넓은 화면에서는 왼쪽 목차(PageToc)가 대신한다. */}
+      <nav aria-label="공고 상세 목차" className="border-hub-line border-t pt-5 lg:hidden">
         <ol className="flex flex-wrap gap-x-4 text-sm">
           {detail.sections.map(({ id, title }) => (
             <li key={id}>
@@ -84,8 +89,12 @@ export default function HousingDetailSections({ detail, documents, children }: P
         </section>
       ))}
       {detail.unresolved.length > 0 && (
-        <section className="border-hub-line border-t pt-6" aria-labelledby="detail-unresolved">
-          <h2 id="detail-unresolved" className="text-xl font-bold tracking-tight">
+        <section
+          id="detail-unresolved"
+          className="border-hub-line scroll-mt-4 border-t pt-6"
+          aria-labelledby="detail-unresolved-heading"
+        >
+          <h2 id="detail-unresolved-heading" className="text-xl font-bold tracking-tight">
             공고문에서 확인하지 못한 내용
           </h2>
           <ul className="mt-3 list-disc space-y-1.5 pl-5 leading-relaxed">

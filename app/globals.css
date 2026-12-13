@@ -107,6 +107,11 @@ body {
   @apply mx-auto w-full max-w-[54rem] px-5 sm:px-8;
 }
 
+/* 왼쪽 목차와 본문. 좁은 화면에서는 hub-reading과 같다. */
+@utility hub-detail {
+  @apply mx-auto w-full max-w-[54rem] px-5 sm:px-8 lg:grid lg:max-w-[74rem] lg:grid-cols-[12.5rem_minmax(0,50rem)] lg:gap-12;
+}
+
 @utility hub-source-link {
   @apply text-hub-muted hover:text-hub-ink underline underline-offset-4;
 }

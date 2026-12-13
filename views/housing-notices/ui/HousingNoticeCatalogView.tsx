@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { housingDetailToc } from '@/widgets/housing-notice-details/lib/housingDetailToc';
 import HousingDetailSections from '@/widgets/housing-notice-details/ui/HousingDetailSections';
 
 import {
@@ -14,6 +15,9 @@ import type { HousingDetail } from '@/entities/housing-notices/model/housingDeta
 import { myhomePdfLabels, MyhomePdfStatus } from '@/entities/housing-notices/model/myhomeCatalog';
 import type { MyhomeCatalogItem } from '@/entities/housing-notices/model/myhomeCatalog';
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
+
+import { cn } from '@/shared/lib/cn';
+import PageToc from '@/shared/ui/PageToc';
 
 import HousingNoticeHeader from './HousingNoticeHeader';
 
@@ -59,8 +63,9 @@ export default function HousingNoticeCatalogView({
 
   return (
     <main className="hub-page">
-      <div className="hub-reading hub-page-content">
-        <article>
+      <div className={cn(detail ? 'hub-detail' : 'hub-reading', 'hub-page-content')}>
+        {detail && <PageToc title="공고 목차" items={housingDetailToc(detail)} />}
+        <article className="min-w-0">
           <HousingNoticeHeader
             backLink={backLink}
             saveControl={saveControl}

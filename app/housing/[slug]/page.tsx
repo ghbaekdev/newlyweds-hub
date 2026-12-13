@@ -78,7 +78,7 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
     </Suspense>
   );
   const benefitControl = (
-    <details className="group border-hub-line border-t pt-6">
+    <details id="housing-support" className="group border-hub-line scroll-mt-4 border-t pt-6">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
         <h2 className="text-xl font-bold tracking-tight">이 주택과 함께 볼 주거비 지원</h2>
         <ChevronDown aria-hidden="true" className="size-5 shrink-0 group-open:rotate-180" />
@@ -222,7 +222,11 @@ async function NoticeAssessment({ notice, facts, now, searchParams }: NoticeAsse
   const [account, params] = await Promise.all([getCurrentAccount(), readListParams(searchParams)]);
   const profile = account ? await getHouseholdProfile(account.id).catch(() => undefined) : null;
   if (profile === undefined)
-    return <p role="status">저장한 내 조건을 불러오지 못했어요. 새로고침해 주세요.</p>;
+    return (
+      <p id="housing-match" role="status" className="scroll-mt-4">
+        저장한 내 조건을 불러오지 못했어요. 새로고침해 주세요.
+      </p>
+    );
   return (
     <HousingAssessmentPanel
       assessment={

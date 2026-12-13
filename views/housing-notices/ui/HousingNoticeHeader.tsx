@@ -30,7 +30,7 @@ export default function HousingNoticeHeader({
   children,
 }: Props) {
   return (
-    <header className="mb-8 sm:mb-10">
+    <header id="notice-overview" className="mb-8 scroll-mt-4 sm:mb-10">
       <div className="mb-5 sm:mb-7">{backLink}</div>
       <p className="text-hub-muted mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm font-medium">
         <strong className="text-hub-accent font-semibold">{status}</strong>

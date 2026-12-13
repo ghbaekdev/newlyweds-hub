@@ -37,6 +37,8 @@ type Props = {
   points: MapPoint[];
   /** 바뀌면 이 범위가 모두 보이도록 지도를 옮긴다. */
   fitTo?: Bounds | null;
+  /** 같은 fitTo로 다시 옮기고 싶을 때 바꾼다. 예: 사용자가 지도를 옮긴 뒤 같은 공고를 다시 고를 때 */
+  fitRequest?: number;
   interactive?: boolean;
   /** 멀리서 볼 때 가까운 기본 핀을 숫자 원으로 합친다. 강조·흐린 점은 합치지 않는다. */
   cluster?: boolean;
@@ -83,9 +85,14 @@ function moveTo(sdk: typeof kakao, map: kakao.maps.Map, bounds: Bounds, animate:
   const sw = new sdk.maps.LatLng(bounds.south, bounds.west);
   const ne = new sdk.maps.LatLng(bounds.north, bounds.east);
   if (bounds.south === bounds.north && bounds.west === bounds.east) {
-    map.setLevel(Math.min(map.getLevel(), MAX_CLUSTER_FREE_LEVEL), { anchor: sw, animate });
-    if (animate) map.panTo(sw);
-    else map.setCenter(sw);
+    // 확대와 이동을 함께 움직이면 서로 끌어당긴다. 확대할 일이 있으면 가운데를 먼저 옮긴다.
+    if (map.getLevel() <= MAX_CLUSTER_FREE_LEVEL) {
+      if (animate) map.panTo(sw);
+      else map.setCenter(sw);
+      return;
+    }
+    map.setCenter(sw);
+    map.setLevel(MAX_CLUSTER_FREE_LEVEL, { animate });
     return;
   }
   const target = new sdk.maps.LatLngBounds(sw, ne);
@@ -97,6 +104,7 @@ export default function KakaoMap({
   appKey,
   points,
   fitTo = null,
+  fitRequest = 0,
   interactive = true,
   cluster = true,
   onSelect,
@@ -144,20 +152,24 @@ export default function KakaoMap({
   }, [map, interactive]);
 
   // 처음 맞출 때는 바로, 그다음부터는 부드럽게(동작 줄이기 설정이면 바로) 옮긴다.
-  const fittedRef = useRef<string | null | undefined>(undefined);
-  const fitKey = fitTo ? `${fitTo.south},${fitTo.west},${fitTo.north},${fitTo.east}` : null;
+  const fittedRef = useRef<{ key: string | null; moved: boolean } | null>(null);
+  const fitKey = fitTo
+    ? `${fitTo.south},${fitTo.west},${fitTo.north},${fitTo.east},${fitRequest}`
+    : null;
   useEffect(() => {
-    if (!sdk || !map || fitKey === fittedRef.current) return;
-    const first = fittedRef.current === undefined;
-    fittedRef.current = fitKey;
+    if (!sdk || !map || fitKey === fittedRef.current?.key) return;
+    const moved = fittedRef.current?.moved ?? false;
+    fittedRef.current = { key: fitKey, moved: moved || fitKey !== null };
     if (!fitKey) return;
     const [south, west, north, east] = fitKey.split(',').map(Number);
-    moveTo(sdk, map, { south, west, north, east }, !first && !prefersReducedMotion());
+    moveTo(sdk, map, { south, west, north, east }, moved && !prefersReducedMotion());
   }, [sdk, map, fitKey]);
 
   const syncView = useEffectEvent(() => {
-    if (!sdk || !map || !containerRef.current) return;
-    setView(readView(map, containerRef.current.clientWidth));
+    const width = containerRef.current?.clientWidth ?? 0;
+    // 아직 자리를 잡지 못한(폭 0) 지도의 범위는 한 점이라 묶음 계산과 목록 범위를 망친다.
+    if (!sdk || !map || width === 0) return;
+    setView(readView(map, width));
     onBoundsChange?.(toBounds(map.getBounds()));
   });
 
@@ -167,7 +179,10 @@ export default function KakaoMap({
     sdk.maps.event.addListener(map, 'idle', onIdle);
     syncView();
     const container = containerRef.current;
-    const resize = new ResizeObserver(() => map.relayout());
+    const resize = new ResizeObserver(() => {
+      map.relayout();
+      syncView();
+    });
     if (container) resize.observe(container);
     return () => {
       sdk.maps.event.removeListener(map, 'idle', onIdle);
@@ -208,7 +223,7 @@ export default function KakaoMap({
 
       {failed && (
         <div className="bg-hub-soft absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 p-6 text-center">
-          <p role="alert" className="text-hub-ink text-sm font-semibold">
+          <p role="status" className="text-hub-ink text-sm font-semibold">
             지도를 불러오지 못했어요
           </p>
           {appKey && (
@@ -328,7 +343,7 @@ function MapPin({ point }: MapPinProps) {
           muted
             ? 'grid size-11 place-items-center rounded-full'
             : [
-                'relative block rounded-lg border px-2.5 py-1.5 text-[13px] leading-tight font-bold whitespace-nowrap shadow-[0_1px_5px_rgb(25_31_40/0.18)] focus-visible:outline-offset-3',
+                'relative block min-w-11 rounded-lg border px-2.5 py-1.5 text-center text-[13px] leading-tight font-bold whitespace-nowrap shadow-[0_1px_5px_rgb(25_31_40/0.18)] focus-visible:outline-offset-3',
                 // 누르는 자리를 44px 높이로 넓힌다.
                 "before:absolute before:-inset-x-1 before:-inset-y-2 before:content-['']",
                 "after:absolute after:-bottom-[5px] after:left-1/2 after:size-2 after:-translate-x-1/2 after:rotate-45 after:border-r after:border-b after:border-solid after:[border-color:inherit] after:bg-inherit after:content-['']",
@@ -428,6 +443,17 @@ function MapOverlay({
   useEffect(() => {
     overlayRef.current?.setZIndex(zIndex);
   }, [zIndex]);
+
+  // 카카오는 그릴 때 잰 크기로 xAnchor·yAnchor 자리를 잡는다. 말풍선이 점으로 바뀌는 것처럼
+  // 크기가 달라지면 같은 위치를 다시 넣어 새 크기로 다시 그리게 한다.
+  useEffect(() => {
+    const resize = new ResizeObserver(() => {
+      const overlay = overlayRef.current;
+      if (overlay) overlay.setPosition(overlay.getPosition());
+    });
+    resize.observe(element);
+    return () => resize.disconnect();
+  }, [element]);
 
   const activate = useEffectEvent(() => onActivate());
   const hover = useEffectEvent((hovered: boolean) => onHoverChange?.(hovered));

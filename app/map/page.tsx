@@ -9,7 +9,7 @@ import { toMapNotices } from '@/features/housing-map/lib/toMapNotices';
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
 import { getGeocodedAddresses } from '@/entities/geocoded-addresses/api/getGeocodedAddresses';
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
-import { MarriageStatus } from '@/entities/household-profiles/model/types';
+import { hasPartner } from '@/entities/household-profiles/lib/hasPartner';
 import { getHousingDetails } from '@/entities/housing-notices/api/getHousingDetails';
 import { getHousingLocations } from '@/entities/housing-notices/api/getHousingLocations';
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
@@ -74,10 +74,7 @@ async function HousingMap() {
       signedIn={Boolean(account)}
       hasConditions={Boolean(household)}
       conditionsFailed={household === undefined}
-      preferNewlywed={
-        household?.marriage_status === MarriageStatus.PROSPECTIVE ||
-        household?.marriage_status === MarriageStatus.MARRIED
-      }
+      preferNewlywed={hasPartner(household?.marriage_status)}
     />
   );
 }

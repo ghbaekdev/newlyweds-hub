@@ -1,3 +1,4 @@
+import { hasPartner } from '../../household-profiles/lib/hasPartner.ts';
 import type { HouseholdProfile } from '../../household-profiles/model/types';
 import {
   EmploymentStatus,
@@ -27,8 +28,6 @@ const ineligible = (reason: string): Result => ({ status: INELIGIBLE, reason });
 
 const addYears = (date: string, years: number) =>
   `${Number(date.slice(0, 4)) + years}${date.slice(4)}`;
-const hasPartner = ({ marriage_status: status }: HouseholdProfile) =>
-  status === MarriageStatus.MARRIED || status === MarriageStatus.PROSPECTIVE;
 
 /**
  * 공고와 저장한 조건을 항목별로 비교한다. 값이 없거나 애매하면 부적합으로 보지 않는다.
@@ -212,7 +211,7 @@ function birthYears(profile: HouseholdProfile) {
   const conditions = profile.housing_conditions;
   return [
     conditions?.applicantBirthYear ?? undefined,
-    ...(hasPartner(profile) ? [conditions?.partnerBirthYear ?? undefined] : []),
+    ...(hasPartner(profile.marriage_status) ? [conditions?.partnerBirthYear ?? undefined] : []),
   ];
 }
 

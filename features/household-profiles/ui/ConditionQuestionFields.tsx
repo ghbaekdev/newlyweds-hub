@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { hasPartner } from '@/entities/household-profiles/lib/hasPartner';
 import type { HouseholdProfile, MarriageStatus } from '@/entities/household-profiles/model/types';
 
 import ChoiceGroup from '@/shared/ui/ChoiceGroup';
@@ -9,7 +10,7 @@ import Input from '@/shared/ui/Input';
 import Label from '@/shared/ui/Label';
 import Reveal from '@/shared/ui/Reveal';
 
-import { ConditionStep, hasPartner } from '../lib/conditionDraft';
+import { ConditionStep } from '../lib/conditionDraft';
 import { MarriageStatusChoice } from '../lib/parseHouseholdProfile';
 import DesiredRegionFields from './DesiredRegionFields';
 import HousingConditionFields from './HousingConditionFields';

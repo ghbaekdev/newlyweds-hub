@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { housingDocumentVersion } from '../../../entities/housing-notices/lib/housingDocuments.ts';
+import { filterMapNotices } from './filterMapNotices.ts';
+import { emptyMapFilters } from './mapSearchParams.ts';
 import { toMapNotices } from './toMapNotices.ts';
 
 const now = Date.parse('2026-12-13T12:00:00+09:00');
@@ -387,4 +389,49 @@ test('only rentals are savable and saved follows savedSlugs', () => {
   assert.equal(byKind['분양'].savable, false);
   assert.equal(byKind['분양'].saved, false);
   assert.equal(toMapNotices(placed({}))[0].saved, false);
+});
+
+test('a 전세 rental reads an empty monthly rent as 0, a 월세 rental keeps null', () => {
+  const empty = { ...브릭스, units: [{ ...브릭스.units[0], monthlyRentKrw: null }] };
+  const rentOf = (tenure) =>
+    toMapNotices(
+      placed({
+        locations: [row(rental, 2, [empty])],
+        facts: [factsRow(rental, facts({ tenure }))],
+      }),
+    )[0].places[0].units[0].monthlyRentKrw;
+  assert.equal(rentOf('전세'), 0);
+  assert.equal(rentOf('월세'), null);
+  const underRent = (tenure) =>
+    filterMapNotices(
+      toMapNotices(
+        placed({
+          locations: [row(rental, 2, [empty])],
+          facts: [factsRow(rental, facts({ tenure }))],
+        }),
+      ),
+      { ...emptyMapFilters, rentMax: 300000 },
+      null,
+    ).length;
+  assert.equal(underRent('전세'), 1);
+  assert.equal(underRent('월세'), 0);
+  // 적힌 월세는 그대로 둔다.
+  const [n] = toMapNotices(placed({ facts: [factsRow(rental, facts({ tenure: '전세' }))] }));
+  assert.equal(n.places[0].units[0].monthlyRentKrw, 300000);
+});
+
+test('a catalog sale linked to an Applyhome notice is shown once, as the Applyhome notice', () => {
+  const linked = { ...applyhome, catalogSlugs: [catalogSale.slug] };
+  const notices = toMapNotices(
+    input({
+      catalog: [catalogSale],
+      sales: [linked],
+      locations: [row(catalogSale, 2, [브릭스])],
+      geocoded: [found(브릭스.address), found(applyhome.address)],
+    }),
+  );
+  assert.deepEqual(
+    notices.map((n) => n.key),
+    ['applyhome-1'],
+  );
 });

@@ -376,6 +376,9 @@ export function checkHousingDetail(result: unknown, notice: Notice) {
           if (!isWon(unit[key])) fail(`${unitWhere}.${key}`, '원 단위 정수 또는 null이에요.');
         if (tenure !== HousingTenure.SALE && unit.salePriceKrw != null)
           fail(`${unitWhere}.salePriceKrw`, '분양이 아닌 공고에는 분양가가 없어요.');
+        // 지어내게 하지 않도록 경고만 한다. 지도는 전세 공고의 빈 월세를 0으로 읽는다.
+        if (tenure === HousingTenure.JEONSE && unit.monthlyRentKrw === null)
+          warn(`${unitWhere}.monthlyRentKrw`, '전세는 월세를 0으로 적어요.');
         if (typeof unit.count === 'number') {
           total += unit.count;
           counted = true;

@@ -273,3 +273,22 @@ test('warns on unit total, unknown region and duplicate address', () => {
 test('empty locations are allowed', () => {
   assert.deepEqual(checkHousingDetail({ ...valid, locations: [] }, notice).errors, []);
 });
+test('a 전세 unit with an empty monthly rent is only a warning', () => {
+  const unit = { ...location.units[0], monthlyRentKrw: null };
+  const { errors, warnings } = checkHousingDetail(
+    { ...valid, locations: [{ ...location, units: [unit] }] },
+    notice,
+  );
+  assert.equal(valid.facts.tenure, '전세');
+  assert.deepEqual(errors, []);
+  assert.ok(warnings.some((w) => w.includes('monthlyRentKrw')));
+  const monthly = checkHousingDetail(
+    {
+      ...valid,
+      facts: { ...valid.facts, tenure: '월세' },
+      locations: [{ ...location, units: [unit] }],
+    },
+    notice,
+  );
+  assert.ok(!monthly.warnings.some((w) => w.includes('monthlyRentKrw')));
+});

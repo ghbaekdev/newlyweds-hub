@@ -16,7 +16,10 @@ import { isRentalListTarget } from '../../../entities/housing-notices/lib/isRent
 import { koreanToday } from '../../../entities/housing-notices/lib/koreanToday.ts';
 import { toHousingNoticeSummary } from '../../../entities/housing-notices/lib/toHousingNoticeSummary.ts';
 import { ApplicationStatus } from '../../../entities/housing-notices/model/applicationStatus.ts';
-import { HOUSING_DETAIL_SCHEMA } from '../../../entities/housing-notices/model/housingDetail.ts';
+import {
+  HOUSING_DETAIL_SCHEMA,
+  HousingTenure,
+} from '../../../entities/housing-notices/model/housingDetail.ts';
 import { AssessmentStatus } from '../../../entities/housing-notices/model/housingNotice.ts';
 import { MyhomeKind } from '../../../entities/housing-notices/model/types.ts';
 import { listSales } from '../../../entities/sale-notices/lib/listSales.ts';
@@ -96,15 +99,22 @@ export function toMapNotices(input: Input): MapNotice[] {
       sourcePage,
     };
   };
-  const catalogPlaces = (notice: MyhomeCatalogItem) =>
-    (currentLocations(notice) ?? []).map((location) =>
+  const catalogPlaces = (notice: MyhomeCatalogItem) => {
+    // 전세는 월세가 없다. 비워 둔 월세를 0으로 읽어 월세 필터에서 빠지지 않게 한다.
+    const jeonse = currentFacts(notice)?.tenure === HousingTenure.JEONSE;
+    return (currentLocations(notice) ?? []).map((location) =>
       place(
         location.name,
         location.address,
-        location.units.map((unit) => ({ ...unit, supplyAreaM2: null })),
+        location.units.map((unit) => ({
+          ...unit,
+          monthlyRentKrw: jeonse ? (unit.monthlyRentKrw ?? 0) : unit.monthlyRentKrw,
+          supplyAreaM2: null,
+        })),
         location.source.page ?? null,
       ),
     );
+  };
 
   const rentals = catalog.flatMap((notice): MapNotice[] => {
     const facts = currentFacts(notice);

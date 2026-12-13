@@ -60,11 +60,28 @@ async function fetchRows(endpoint, condition, key, wait) {
   }
 }
 
+/** 수집 범위의 첫날(한국 날짜). 이날부터 모집공고한 공고를 새로 받는다. */
+export function collectFrom(now) {
+  return koreanToday(now.getTime() - COLLECT_DAYS * DAY);
+}
+
+/**
+ * 새로 받은 공고 뒤에, 이전 스냅샷에서 수집 범위보다 먼저 모집공고한 공고를 이어 붙인다.
+ * 범위 안의 공고는 새로 받은 것만 쓴다. 범위 안에서 사라진 공고는 취소된 것이라 되살리지 않는다.
+ */
+export function archiveSales(previous, fresh, from) {
+  const ids = new Set(fresh.map(({ id }) => id));
+  return [
+    ...fresh,
+    ...previous.filter(({ id, announceDate }) => announceDate < from && !ids.has(id)),
+  ];
+}
+
 /** 최근 120일에 모집공고한 청약홈 APT 분양. 하나라도 받지 못하면 실패한다. */
 export async function collectSales(key, now, wait = delay) {
   const details = await fetchRows(
     DETAIL,
-    { 'cond[RCRIT_PBLANC_DE::GTE]': koreanToday(now.getTime() - COLLECT_DAYS * DAY) },
+    { 'cond[RCRIT_PBLANC_DE::GTE]': collectFrom(now) },
     key,
     wait,
   );
@@ -103,13 +120,36 @@ async function readCatalog(directory, client) {
   }
 }
 
+/**
+ * 지난 스냅샷의 공고. 없으면 빈 목록이다. 읽지 못하면 실패한다.
+ * 읽지 못한 채 쓰면 수집 범위 밖의 공고를 모두 잃는다.
+ */
+async function readPrevious(directory, client) {
+  if (client) {
+    const { data, error } = await client
+      .from('applyhome_sales')
+      .select('snapshot')
+      .eq('id', 1)
+      .maybeSingle();
+    if (error) throw new Error(`이전 청약홈 분양 조회 실패: ${error.message}`);
+    return data?.snapshot.notices ?? [];
+  }
+  try {
+    return JSON.parse(await readFile(path.join(directory, 'applyhome.json'), 'utf8')).notices;
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    return [];
+  }
+}
+
 export async function syncSales({ directory, publish, key, now, wait }) {
   const client = publish ? createPublicationClient() : undefined;
-  const [sales, catalog] = await Promise.all([
+  const [sales, catalog, previous] = await Promise.all([
     collectSales(key, now, wait),
     readCatalog(directory, client),
+    readPrevious(directory, client),
   ]);
-  const notices = linkSaleNotices(sales, catalog).sort(
+  const notices = linkSaleNotices(archiveSales(previous, sales, collectFrom(now)), catalog).sort(
     (a, b) => b.announceDate.localeCompare(a.announceDate) || a.id.localeCompare(b.id),
   );
   const snapshot = { fetchedAt: now.toISOString(), notices };

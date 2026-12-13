@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { collectSales, syncSales } from './sync.mjs';
+import { archiveSales, collectFrom, collectSales, syncSales } from './sync.mjs';
 
 const key = 'secret+key/==';
 const now = new Date('2026-12-13T01:00:00+09:00');
@@ -146,4 +146,55 @@ test('works before the catalog exists', async (t) => {
   mockApi(t, () => undefined);
   const { notices } = await syncSales({ directory, publish: false, key, now, wait });
   assert.deepEqual(notices[0].catalogSlugs, []);
+});
+
+test('collectFrom is 120 days before today in Korea', () => {
+  assert.equal(collectFrom(now), '2026-08-15');
+});
+
+test('archiveSales keeps only previous notices older than the collection window', () => {
+  const old = { id: 'old', announceDate: '2026-07-01' };
+  // 수집 범위 안에서 새로 받은 목록에 없으면 취소된 공고다. 되살리지 않는다.
+  const cancelled = { id: 'cancelled', announceDate: '2026-11-01' };
+  const both = { id: 'both', announceDate: '2026-07-02', title: 'previous' };
+  const fresh = [
+    { id: 'both', announceDate: '2026-07-02', title: 'fresh' },
+    { id: 'new', announceDate: '2026-12-01' },
+  ];
+  const result = archiveSales([old, cancelled, both], fresh, '2026-08-15');
+  assert.deepEqual(
+    result.map(({ id }) => id),
+    ['both', 'new', 'old'],
+  );
+  assert.equal(result[0].title, 'fresh');
+});
+
+test('syncSales carries notices older than the window from the previous snapshot', async (t) => {
+  const directory = await workspace(t);
+  const archived = {
+    id: 'old',
+    kind: '민영',
+    title: '지난 분양',
+    developer: '지난 시행사',
+    announceDate: '2026-07-01',
+    catalogSlugs: [],
+  };
+  await writeFile(
+    path.join(directory, 'applyhome.json'),
+    JSON.stringify({ fetchedAt: '2026-12-12T00:00:00.000Z', notices: [archived] }),
+  );
+  mockApi(t, () => undefined);
+  const { notices } = await syncSales({ directory, publish: false, key, now, wait });
+  assert.deepEqual(notices.map(({ id }) => id).toSorted(), ['1', 'old']);
+  const written = JSON.parse(await readFile(path.join(directory, 'applyhome.json'), 'utf8'));
+  assert.equal(written.notices.length, 2);
+});
+
+test('an unreadable previous snapshot fails without writing', async (t) => {
+  const directory = await workspace(t);
+  const file = path.join(directory, 'applyhome.json');
+  await writeFile(file, '{broken');
+  mockApi(t, () => undefined);
+  await assert.rejects(syncSales({ directory, publish: false, key, now, wait }));
+  assert.equal(await readFile(file, 'utf8'), '{broken');
 });

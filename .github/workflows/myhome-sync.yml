@@ -35,9 +35,10 @@ jobs:
           cache-dependency-path: scripts/myhome/requirements.txt
       - run: pnpm install --frozen-lockfile
       - run: python -m pip install -r scripts/myhome/requirements.txt
-      - run: node --test scripts/myhome/*.test.mjs
+      - run: node --test scripts/myhome/*.test.mjs scripts/applyhome/*.test.mjs
       - run: python scripts/myhome/document-text.test.py
       - name: Publish notices to Supabase
+        id: catalog
         run: |
           node scripts/myhome/sync.mjs --publish
         env:
@@ -46,6 +47,14 @@ jobs:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           MYHOME_PYTHON: python
           MYHOME_PARSE_LIMIT: 100
+      # 카탈로그 수집이 실패해도 이미 게시된 카탈로그와 묶어 분양 공고를 올린다.
+      - name: Publish Applyhome sales
+        if: ${{ !cancelled() && steps.catalog.outcome != 'skipped' }}
+        run: node scripts/applyhome/sync.mjs --publish
+        env:
+          DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       - name: Compare published details with the documents
         if: always()
         continue-on-error: true

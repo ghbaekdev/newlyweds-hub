@@ -235,7 +235,7 @@ export default function KakaoMap({
               sdk={sdk}
               map={map}
               position={point.position}
-              anchor={point.tone === MapPointTone.MUTED ? 'center' : 'bottom'}
+              anchor="bottom"
               zIndex={
                 point.tone === MapPointTone.ACTIVE
                   ? OverlayZ.ACTIVE
@@ -307,54 +307,60 @@ function ZoomButton({ label, onClick, children }: ZoomButtonProps) {
 type MapPinProps = { point: MapPoint };
 
 function MapPin({ point }: MapPinProps) {
-  if (point.tone === MapPointTone.MUTED) {
-    return (
-      <button
-        type="button"
-        aria-label={point.accessibleName}
-        className="group focus-visible:outline-hub-accent grid size-11 cursor-pointer place-items-center rounded-full focus-visible:outline-2"
-      >
-        <span
-          aria-hidden="true"
-          className={cn(
-            'border-hub-control group-hover:border-hub-accent block size-3 rounded-full border-[3px] bg-white motion-safe:transition-colors',
-            point.approximate && 'border-dashed',
-          )}
-        />
-      </button>
-    );
-  }
-
+  // 톤이 바뀌어도 div와 button은 같은 요소로 남아야 한다. 키보드로 누른 핀이
+  // 강조·흐림으로 바뀔 때 초점을 잃지 않게, 모양은 class만 바꾼다.
+  const muted = point.tone === MapPointTone.MUTED;
   const active = point.tone === MapPointTone.ACTIVE;
   return (
-    // 꼬리(after)가 아래로 6px 나오므로 그만큼 띄워 꼬리 끝이 좌표에 닿게 한다.
-    <div className="pb-1.5">
+    <div
+      className={cn(
+        // 오버레이는 아래 끝이 좌표다. 말풍선은 꼬리(after, 아래로 6px)만큼 띄우고,
+        // 점은 반만큼 내려 가운데가 좌표에 닿게 한다.
+        muted ? 'translate-y-1/2' : 'pb-1.5',
+      )}
+    >
       <button
         type="button"
         aria-label={point.accessibleName}
         aria-pressed={active}
         className={cn(
-          'group relative block cursor-pointer rounded-lg border px-2.5 py-1.5 text-[13px] leading-tight font-bold whitespace-nowrap shadow-[0_1px_5px_rgb(25_31_40/0.18)] motion-safe:transition-colors',
-          // 누르는 자리를 44px 높이로 넓힌다.
-          "before:absolute before:-inset-x-1 before:-inset-y-2 before:content-['']",
-          "after:absolute after:-bottom-[5px] after:left-1/2 after:size-2 after:-translate-x-1/2 after:rotate-45 after:border-r after:border-b after:border-solid after:[border-color:inherit] after:bg-inherit after:content-['']",
-          'focus-visible:outline-hub-accent focus-visible:outline-2 focus-visible:outline-offset-3',
-          point.approximate && 'border-dashed',
-          active
-            ? 'bg-hub-accent border-hub-accent text-white'
-            : 'border-hub-control text-hub-ink hover:bg-hub-accent hover:border-hub-accent bg-white hover:text-white',
+          'group focus-visible:outline-hub-accent cursor-pointer focus-visible:outline-2 motion-safe:transition-colors',
+          muted
+            ? 'grid size-11 place-items-center rounded-full'
+            : [
+                'relative block rounded-lg border px-2.5 py-1.5 text-[13px] leading-tight font-bold whitespace-nowrap shadow-[0_1px_5px_rgb(25_31_40/0.18)] focus-visible:outline-offset-3',
+                // 누르는 자리를 44px 높이로 넓힌다.
+                "before:absolute before:-inset-x-1 before:-inset-y-2 before:content-['']",
+                "after:absolute after:-bottom-[5px] after:left-1/2 after:size-2 after:-translate-x-1/2 after:rotate-45 after:border-r after:border-b after:border-solid after:[border-color:inherit] after:bg-inherit after:content-['']",
+                point.approximate && 'border-dashed',
+                active
+                  ? 'bg-hub-accent border-hub-accent text-white'
+                  : 'border-hub-control text-hub-ink hover:bg-hub-accent hover:border-hub-accent bg-white hover:text-white',
+              ],
         )}
       >
-        {point.label}
-        {point.sublabel && (
+        {muted ? (
           <span
+            aria-hidden="true"
             className={cn(
-              'ml-1.5 text-xs font-semibold',
-              active ? 'text-[#dbe6ff]' : 'text-hub-muted group-hover:text-[#dbe6ff]',
+              'border-hub-control group-hover:border-hub-accent block size-3 rounded-full border-[3px] bg-white motion-safe:transition-colors',
+              point.approximate && 'border-dashed',
             )}
-          >
-            {point.sublabel}
-          </span>
+          />
+        ) : (
+          <>
+            {point.label}
+            {point.sublabel && (
+              <span
+                className={cn(
+                  'ml-1.5 text-xs font-semibold',
+                  active ? 'text-[#dbe6ff]' : 'text-hub-muted group-hover:text-[#dbe6ff]',
+                )}
+              >
+                {point.sublabel}
+              </span>
+            )}
+          </>
         )}
       </button>
     </div>
@@ -365,7 +371,7 @@ type MapOverlayProps = {
   sdk: typeof kakao;
   map: kakao.maps.Map;
   position: { lat: number; lng: number };
-  /** 좌표에 닿는 곳: 말풍선은 아래 끝, 점과 숫자 원은 가운데 */
+  /** 좌표에 닿는 곳: 말풍선과 핀은 아래 끝, 숫자 원은 가운데. 오버레이를 만들 때 한 번만 읽는다. */
   anchor: 'bottom' | 'center';
   zIndex: number;
   onActivate: () => void;
@@ -391,18 +397,37 @@ function MapOverlay({
   const [element] = useState(() => document.createElement('div'));
   const { lat, lng } = position;
 
+  // 오버레이는 지도마다 한 번만 만든다. 위치나 z-index 때문에 다시 만들면 내용이 문서에서
+  // 잠깐 떨어지면서, 키보드로 누른 핀의 초점이 body로 빠진다.
+  const overlayRef = useRef<kakao.maps.CustomOverlay | null>(null);
+  const initialOptions = useEffectEvent(() => ({
+    position: new sdk.maps.LatLng(lat, lng),
+    yAnchor: anchor === 'bottom' ? 1 : 0.5,
+    zIndex,
+  }));
+
   useEffect(() => {
     const overlay = new sdk.maps.CustomOverlay({
       content: element,
-      position: new sdk.maps.LatLng(lat, lng),
       xAnchor: 0.5,
-      yAnchor: anchor === 'bottom' ? 1 : 0.5,
-      zIndex,
       clickable: true,
+      ...initialOptions(),
     });
     overlay.setMap(map);
-    return () => overlay.setMap(null);
-  }, [sdk, map, element, lat, lng, anchor, zIndex]);
+    overlayRef.current = overlay;
+    return () => {
+      overlay.setMap(null);
+      overlayRef.current = null;
+    };
+  }, [sdk, map, element]);
+
+  useEffect(() => {
+    overlayRef.current?.setPosition(new sdk.maps.LatLng(lat, lng));
+  }, [sdk, lat, lng]);
+
+  useEffect(() => {
+    overlayRef.current?.setZIndex(zIndex);
+  }, [zIndex]);
 
   const activate = useEffectEvent(() => onActivate());
   const hover = useEffectEvent((hovered: boolean) => onHoverChange?.(hovered));
@@ -411,12 +436,18 @@ function MapOverlay({
     const click = (event: MouseEvent) => {
       if (event.target instanceof Element && event.target.closest('button')) activate();
     };
-    const enter = () => hover(true);
-    const leave = () => hover(false);
+    // 핀이 사라질 때는 pointerleave가 오지 않으므로, 올려 둔 채였으면 정리할 때 풀어 준다.
+    let hovered = false;
+    const enter = () => {
+      hovered = true;
+      hover(true);
+    };
+    const leave = () => {
+      hovered = false;
+      hover(false);
+    };
     const focusOut = (event: FocusEvent) => {
-      if (!(event.relatedTarget instanceof Node && element.contains(event.relatedTarget))) {
-        hover(false);
-      }
+      if (!(event.relatedTarget instanceof Node && element.contains(event.relatedTarget))) leave();
     };
     element.addEventListener('click', click);
     element.addEventListener('pointerenter', enter);
@@ -429,6 +460,7 @@ function MapOverlay({
       element.removeEventListener('pointerleave', leave);
       element.removeEventListener('focusin', enter);
       element.removeEventListener('focusout', focusOut);
+      if (hovered) hover(false);
     };
   }, [element]);
 

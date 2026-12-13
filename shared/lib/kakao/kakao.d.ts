@@ -57,6 +57,8 @@ declare namespace kakao.maps {
   class CustomOverlay {
     constructor(options: CustomOverlayOptions);
     setMap(map: Map | null): void;
+    setPosition(position: LatLng): void;
+    setZIndex(zIndex: number): void;
   }
 
   namespace event {

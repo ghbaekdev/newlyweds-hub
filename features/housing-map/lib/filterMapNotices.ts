@@ -1,0 +1,57 @@
+import { MyhomeKind } from '../../../entities/housing-notices/model/types.ts';
+import { inBounds } from '../../../shared/lib/geo/bounds.ts';
+import type { Bounds } from '../../../shared/lib/geo/bounds.ts';
+import type { MapNotice, MapUnit } from '../model/types.ts';
+import type { MapFilters } from './mapSearchParams.ts';
+
+function matchesRegion(notice: MapNotice, regions: string[]) {
+  return regions.some((region) =>
+    notice.regions.some((own) => own === region || own.startsWith(`${region}|`)),
+  );
+}
+
+function unitMatches(unit: MapUnit, filters: MapFilters) {
+  const { areaMin, areaMax, depositMax, rentMax } = filters;
+  if (areaMin !== null || areaMax !== null) {
+    const area = unit.exclusiveAreaM2;
+    if (area === null) return false;
+    if (areaMin !== null && area < areaMin) return false;
+    if (areaMax !== null && area > areaMax) return false;
+  }
+  if (depositMax !== null && (unit.depositKrw === null || unit.depositKrw > depositMax)) {
+    return false;
+  }
+  if (rentMax !== null && (unit.monthlyRentKrw === null || unit.monthlyRentKrw > rentMax)) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * 필터에 맞는 공고와, 핀으로 보여줄 주소 순번(`notice.places`의 인덱스).
+ * 좌표가 없는 주소는 핀이 될 수 없으니 순번에 넣지 않는다. bounds가 null이면 범위는 보지 않는다.
+ */
+export function filterMapNotices(
+  notices: MapNotice[],
+  filters: MapFilters,
+  bounds: Bounds | null,
+): { notice: MapNotice; places: number[] }[] {
+  const costFilter = filters.depositMax !== null || filters.rentMax !== null;
+  const unitFilter = costFilter || filters.areaMin !== null || filters.areaMax !== null;
+
+  return notices.flatMap((notice) => {
+    if (filters.kinds.length && !filters.kinds.includes(notice.kind)) return [];
+    if (filters.statuses.length && !filters.statuses.includes(notice.status)) return [];
+    if (filters.regions.length && !matchesRegion(notice, filters.regions)) return [];
+    if (filters.conditions && !notice.matchesConditions) return [];
+    if (costFilter && notice.kind === MyhomeKind.SALE) return [];
+
+    const places = notice.places.flatMap(({ position, units }, index) => {
+      if (!position) return [];
+      if (bounds && !inBounds(position, bounds)) return [];
+      if (unitFilter && !units.some((unit) => unitMatches(unit, filters))) return [];
+      return [index];
+    });
+    return places.length ? [{ notice, places }] : [];
+  });
+}

@@ -8,6 +8,11 @@ import { validateNormalized } from './validate.mjs';
 
 const NORMALIZED_PATH = 'data/benefits.normalized.json';
 
+/** data/*.json과 같은 형식(들여쓰기 1칸, 끝 줄바꿈 없음)으로 직렬화한다 */
+export function serializeData(value) {
+  return JSON.stringify(value, null, 1);
+}
+
 /** 기존 ID는 기존 항목을 그대로 두고(changed에는 해시가 달라진 ID만), 새 ID만 추가한다 */
 export function mergeSources(existing, fetched) {
   const known = new Map(existing.map((s) => [s.service_id, s]));
@@ -63,7 +68,7 @@ function main(files) {
   }
   const batches = files.map((f) => JSON.parse(readFileSync(f, 'utf8')));
   const merged = mergeNormalized(JSON.parse(readFileSync(NORMALIZED_PATH, 'utf8')), batches);
-  writeFileSync(NORMALIZED_PATH, `${JSON.stringify(merged, null, 2)}\n`);
+  writeFileSync(NORMALIZED_PATH, serializeData(merged));
 
   const errors = validateNormalized(merged);
   if (errors.length) {

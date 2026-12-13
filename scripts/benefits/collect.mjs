@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 import { fetchConditions, fetchDetail, fetchServiceList } from './gov24.mjs';
-import { mergeSources } from './merge.mjs';
+import { mergeSources, serializeData } from './merge.mjs';
 
 const SOURCES_PATH = 'data/benefits.sources.json';
 const CANDIDATES_PATH = '.cache/benefits/youth-candidates.json';
@@ -99,7 +99,7 @@ async function main() {
 
   const existing = JSON.parse(readFileSync(SOURCES_PATH, 'utf8'));
   const { sources, added, changed, kept } = mergeSources(existing, fetched);
-  writeFileSync(SOURCES_PATH, `${JSON.stringify(sources, null, 2)}\n`);
+  writeFileSync(SOURCES_PATH, serializeData(sources));
   mkdirSync('.cache/benefits', { recursive: true });
   writeFileSync(
     CANDIDATES_PATH,

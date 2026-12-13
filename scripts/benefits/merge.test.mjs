@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { mergeNormalized, mergeSources } from './merge.mjs';
+import { mergeNormalized, mergeSources, serializeData } from './merge.mjs';
 
 test('keeps existing sources byte for byte and reports changed hashes', () => {
   const old = { service_id: 'a', source_hash: 'old', 서비스명: '기존' };
@@ -61,4 +62,15 @@ test('appends new normalized ids and does not mutate the input', () => {
   );
   assert.deepEqual(rows[1], fresh);
   assert.equal(old.youth_relevance, undefined);
+});
+
+test('a no-op merge writes data/benefits.sources.json back byte for byte', () => {
+  const file = readFileSync('data/benefits.sources.json', 'utf8');
+  const { sources } = mergeSources(JSON.parse(file), []);
+  assert.equal(serializeData(sources), file);
+});
+
+test('a no-op merge writes data/benefits.normalized.json back byte for byte', () => {
+  const file = readFileSync('data/benefits.normalized.json', 'utf8');
+  assert.equal(serializeData(mergeNormalized(JSON.parse(file), [])), file);
 });

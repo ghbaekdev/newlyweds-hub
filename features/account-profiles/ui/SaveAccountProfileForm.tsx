@@ -60,7 +60,7 @@ export default function SaveAccountProfileForm({ displayName }: SaveAccountProfi
           type="submit"
           variant="primary"
           className="min-h-11 cursor-pointer rounded-md px-4 text-sm font-semibold disabled:cursor-wait disabled:opacity-60"
-          disabled={pending}
+          pending={pending}
         >
           {pending ? '저장 중…' : '표시 이름 저장'}
         </Button>

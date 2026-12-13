@@ -3,7 +3,7 @@
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useRef, useState, useTransition } from 'react';
 
 import { loginPath } from '@/features/account-sessions/lib/loginPath';
 
@@ -80,7 +80,10 @@ export default function HouseholdProfileForm({
   const [direction, setDirection] = useState<StepDirection>(0);
   const [editingReview, setEditingReview] = useState(false);
   const [state, setState] = useState<Result | null>(null);
-  const [pending, setPending] = useState(false);
+  const [pendingIntent, setPendingIntent] = useState<Intent | null>(null);
+  // 저장한 뒤 다음 화면이 열릴 때까지 폼을 막아 두 번 저장하지 않게 한다.
+  const [navigating, startNavigation] = useTransition();
+  const pending = pendingIntent !== null || navigating;
   const [reviewFrom, setReviewFrom] = useState<number>();
   const [preview, setPreview] = useState<
     NonNullable<Extract<Result, { error: null }>['preview']> & {
@@ -112,14 +115,14 @@ export default function HouseholdProfileForm({
     const requestId = retry.current?.payload === payload ? retry.current.id : crypto.randomUUID();
     retry.current = { id: requestId, payload };
 
-    setPending(true);
+    setPendingIntent(intent);
     try {
       const result = await updateConditionDraft({ intent, version, requestId, step }, form);
       setState(result);
       if (result.error !== null) return;
       retry.current = null;
       if (intent === 'apply' || intent === 'applyItem' || intent === 'discard') {
-        router.push(afterSave);
+        startNavigation(() => router.push(afterSave));
         return;
       }
       if (intent === 'previewItem' && result.preview) {
@@ -136,7 +139,7 @@ export default function HouseholdProfileForm({
     } catch {
       setState({ error: '조건을 저장하지 못했어요. 다시 시도해 주세요.' });
     } finally {
-      setPending(false);
+      setPendingIntent(null);
     }
   }
 
@@ -155,6 +158,10 @@ export default function HouseholdProfileForm({
     );
   }
 
+  /** 제출 버튼(다음·확인·적용)이 보낸 요청을 기다리거나 저장 후 이동 중인지 */
+  const submitting =
+    navigating ||
+    (pendingIntent !== null && pendingIntent !== 'skip' && pendingIntent !== 'review');
   const showStepActions = item === undefined && step !== reviewStep && !editingReview;
   const hasChanges = Object.keys(draft?.patch ?? {}).length > 0;
   const stepCount = conditionGroups.length + 1;
@@ -206,6 +213,7 @@ export default function HouseholdProfileForm({
                     type="button"
                     variant="reset"
                     className="ml-auto rounded-md px-2 text-sm"
+                    pending={pendingIntent === 'review'}
                     onClick={() => void run('review')}
                   >
                     입력한 조건 확인
@@ -318,6 +326,7 @@ export default function HouseholdProfileForm({
                   type="button"
                   variant="secondary"
                   className="min-h-12 shrink-0 rounded-xl px-4 text-sm font-semibold enabled:cursor-pointer"
+                  pending={pendingIntent === 'skip'}
                   onClick={() => void run('skip')}
                 >
                   나중에
@@ -328,8 +337,9 @@ export default function HouseholdProfileForm({
                 variant="primary"
                 className="min-h-12 w-full rounded-xl font-semibold"
                 disabled={step === reviewStep && !hasChanges}
+                pending={submitting}
               >
-                {pending
+                {submitting
                   ? '저장 중…'
                   : preview
                     ? '변경사항 적용'

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 
 import Button from '@/shared/ui/Button';
 
@@ -12,14 +12,17 @@ type Props = { version: string };
 export default function DiscardConditionDraft({ version }: Props) {
   const router = useRouter();
   const [confirm, setConfirm] = useState(false);
-  const [pending, setPending] = useState(false);
+  const [requesting, setRequesting] = useState(false);
+  // 초안을 버린 뒤 마이페이지가 새로 그려질 때까지 버튼을 막아 둔다.
+  const [refreshing, startRefresh] = useTransition();
+  const pending = requesting || refreshing;
   const [message, setMessage] = useState('');
   const [requestId, setRequestId] = useState<string>();
 
   async function discard() {
     const id = requestId ?? crypto.randomUUID();
     setRequestId(id);
-    setPending(true);
+    setRequesting(true);
     try {
       const result = await updateConditionDraft(
         { intent: 'discard', version, requestId: id, step: 0 },
@@ -30,11 +33,11 @@ export default function DiscardConditionDraft({ version }: Props) {
         if (result.conflict) router.refresh();
         return;
       }
-      router.refresh();
+      startRefresh(() => router.refresh());
     } catch {
       setMessage('초안을 버리지 못했어요. 다시 시도해 주세요.');
     } finally {
-      setPending(false);
+      setRequesting(false);
     }
   }
 
@@ -59,7 +62,7 @@ export default function DiscardConditionDraft({ version }: Props) {
               type="button"
               variant="reset"
               className="min-h-11"
-              disabled={pending}
+              pending={pending}
               onClick={() => void discard()}
             >
               {pending ? '처리 중…' : '초안 버리기 확인'}

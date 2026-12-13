@@ -59,7 +59,7 @@ MYHOME_PYTHON=.cache/myhome-venv/bin/python node --env-file=.env.local scripts/m
 - 운영 DB에 `20261122000100_myhome_catalog.sql`과 `20261206000000_housing_detail_publication.sql`을 적용한다. `--publish`는 기존 카탈로그와 로컬 목록을 이어받아 화면용 목록을 Supabase에 게시한다.
 - SH·GH·LH 신규 상세 주소의 관심 공고 저장을 위해 운영 DB에 `20261129000000_saved_housing_notice_sources.sql`을 적용한다.
 - GitHub 저장소의 **Settings → Secrets and variables → Actions**에 `DATA_GO_KR_SERVICE_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`를 저장소 시크릿으로 등록한다. 게시 직후 화면에 반영하려면 `SITE_URL`과 `CACHE_REVALIDATE_TOKEN`(Vercel 환경 변수와 같은 값)도 등록한다. 없으면 캐시가 몇 시간 안에 만료될 때 반영된다. Supabase 설정은 Vercel 운영 배포가 조회하는 프로젝트와 일치해야 한다.
-- 기본 브랜치의 **Sync Myhome notices** 작업은 매일 오후 4시 7분(한국 시간)에 예약된다. 첫 목록 게시와 전체 갱신은 **Actions → Sync Myhome notices → Run workflow**에서 실행한다. 당일 특정 공고의 정정을 재확인할 때는 운영 환경에서 `node --env-file=.env.local scripts/myhome/sync.mjs --publish --notice=공고ID`를 사용한다.
+- 기본 브랜치의 **Sync Myhome notices** 작업은 매일 오후 4시 7분(한국 시간)에 예약된다. 첫 목록 게시와 전체 갱신은 **Actions → Sync Myhome notices → Run workflow**에서 실행한다. 원문은 하루에 한 번만 확인하므로, 당일 특정 공고의 정정이나 HWP 변환을 다시 확인할 때는 **Run workflow**의 `notices`에 공고 ID를 쉼표로 적어 실행한다(예: `gh-65449,sale-1513`). 운영 환경에서 `node --env-file=.env.local scripts/myhome/sync.mjs --publish --notice=공고ID`로도 할 수 있다.
 - GitHub 러너에서 원본과 글자는 실행 중에만 보관한다. 별도 작업자에서 파일을 보관하려면 영속 디스크를 `MYHOME_DATA_DIR`로 지정한다.
 - 강제 종료로 `sync.lock`이 남으면 실행 중인 동기화 작업이 없는 것을 확인한 다음 해당 빈 디렉터리를 제거한다.
 

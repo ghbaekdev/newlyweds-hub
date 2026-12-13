@@ -1,0 +1,336 @@
+'use client';
+
+import { ArrowLeft, LocateFixed, RotateCw } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+
+import MapNoticePanel, {
+  MAP_NOTICE_TITLE_ID,
+} from '@/widgets/housing-map-panels/ui/MapNoticePanel';
+
+import { placeUnitCount } from '@/features/housing-map/lib/describeMapNotice';
+import type { MapFilters, MapSelection } from '@/features/housing-map/lib/mapSearchParams';
+import { emptyMapFilters } from '@/features/housing-map/lib/mapSearchParams';
+import { MapSort } from '@/features/housing-map/lib/sortMapResults';
+import type { MapNotice } from '@/features/housing-map/model/types';
+import { useHousingMap } from '@/features/housing-map/model/useHousingMap';
+import MapFilterBar from '@/features/housing-map/ui/MapFilterBar';
+import MapNoticeList from '@/features/housing-map/ui/MapNoticeList';
+import MapSheet from '@/features/housing-map/ui/MapSheet';
+
+import { MyhomeKind } from '@/entities/housing-notices/model/types';
+
+import type { Bounds } from '@/shared/lib/geo/bounds';
+import Button from '@/shared/ui/Button';
+import KakaoMap, { type MapPoint, MapPointTone } from '@/shared/ui/KakaoMap';
+import Select, { SelectItem } from '@/shared/ui/Select';
+import { useToast } from '@/shared/ui/ToastProvider';
+
+import { HOUSING_MAP_TITLE } from './HousingMapLoading';
+
+type Props = {
+  notices: MapNotice[];
+  /** 카카오 지도 JavaScript 키. 없으면 지도 자리에 안내를 그린다. */
+  appKey: string | undefined;
+  initial: { filters: MapFilters; selection: MapSelection; fitTo: Bounds | null };
+  /** 한국 날짜 YYYY-MM-DD */
+  today: string;
+  signedIn: boolean;
+  hasConditions: boolean;
+  conditionsFailed: boolean;
+  preferNewlywed: boolean;
+};
+
+type FocusTarget = { kind: 'panel' } | { kind: 'row'; key: string } | null;
+
+const PIN_SEPARATOR = '#';
+const pinId = (key: string, place: number) => `${key}${PIN_SEPARATOR}${place}`;
+function parsePinId(id: string) {
+  const at = id.lastIndexOf(PIN_SEPARATOR);
+  return { key: id.slice(0, at), place: Number(id.slice(at + 1)) };
+}
+const order = (index: number) => String(index + 1).padStart(2, '0');
+
+function pinText(notice: MapNotice, place: number) {
+  const item = notice.places[place];
+  if (notice.kind === MyhomeKind.SALE) {
+    return { sublabel: '분양', name: `${item.name}, 분양` };
+  }
+  const count = placeUnitCount(item);
+  return count === null
+    ? { sublabel: undefined, name: `${item.name}, 임대` }
+    : { sublabel: `${count}호`, name: `${item.name}, 임대 ${count}호` };
+}
+
+export default function HousingMapView({
+  notices,
+  appKey,
+  initial,
+  today,
+  signedIn,
+  hasConditions,
+  conditionsFailed,
+  preferNewlywed,
+}: Props) {
+  const map = useHousingMap(notices, initial);
+  const toast = useToast();
+  const [expanded, setExpanded] = useState(false);
+  const [focusTarget, setFocusTarget] = useState<FocusTarget>(null);
+  const { selected } = map;
+
+  useEffect(() => {
+    if (!focusTarget) return;
+    const element =
+      focusTarget.kind === 'panel'
+        ? document.getElementById(MAP_NOTICE_TITLE_ID)
+        : document.querySelector<HTMLElement>(`[data-notice="${CSS.escape(focusTarget.key)}"]`);
+    element?.focus();
+  }, [focusTarget]);
+
+  const placeCount = map.results.reduce((sum, { places }) => sum + places.length, 0);
+  const filtered = JSON.stringify(map.filters) !== JSON.stringify(emptyMapFilters);
+
+  const points: MapPoint[] = selected
+    ? [
+        ...map.matching
+          .filter(({ notice }) => notice.key !== selected.notice.key)
+          .flatMap(({ notice, places }) =>
+            places.map((index) => ({
+              id: pinId(notice.key, index),
+              position: notice.places[index].position!,
+              label: notice.places[index].name,
+              tone: MapPointTone.MUTED,
+              approximate: notice.places[index].approximate,
+              accessibleName: `${pinText(notice, index).name}. ${notice.title}`,
+            })),
+          ),
+        ...selected.notice.places.flatMap((item, index) => {
+          if (!item.position) return [];
+          const text = pinText(selected.notice, index);
+          return [
+            {
+              id: pinId(selected.notice.key, index),
+              position: item.position,
+              // 주소가 하나면 번호는 뜻이 없다.
+              label: selected.notice.places.length > 1 ? `${order(index)} ${item.name}` : item.name,
+              sublabel: text.sublabel,
+              tone: index === selected.place ? MapPointTone.ACTIVE : MapPointTone.DEFAULT,
+              approximate: item.approximate,
+              accessibleName: `${order(index)} ${text.name}`,
+            },
+          ];
+        }),
+      ]
+    : map.matching.flatMap(({ notice, places }) =>
+        places.map((index) => {
+          const text = pinText(notice, index);
+          return {
+            id: pinId(notice.key, index),
+            position: notice.places[index].position!,
+            label: notice.places[index].name,
+            sublabel: text.sublabel,
+            tone: notice.key === map.hovered ? MapPointTone.ACTIVE : MapPointTone.DEFAULT,
+            approximate: notice.places[index].approximate,
+            accessibleName: text.name,
+          };
+        }),
+      );
+
+  function selectFromList(key: string) {
+    map.select(key);
+    map.setHovered(null);
+    setExpanded(true);
+    setFocusTarget({ kind: 'panel' });
+  }
+
+  function backToList() {
+    const key = selected?.notice.key;
+    map.select(null);
+    setFocusTarget(key ? { kind: 'row', key } : null);
+  }
+
+  function handlePinSelect(id: string) {
+    const { key, place } = parsePinId(id);
+    map.select(key, place);
+    map.setHovered(null);
+    setExpanded(true);
+  }
+
+  function handlePinHover(id: string | null) {
+    if (selected) return;
+    map.setHovered(id === null ? null : parsePinId(id).key);
+  }
+
+  function locate() {
+    if (!navigator.geolocation) {
+      toast({ tone: 'error', message: '이 브라우저에서는 내 위치를 쓸 수 없어요.' });
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => map.moveTo({ lat: coords.latitude, lng: coords.longitude }),
+      () =>
+        toast({
+          tone: 'error',
+          message: '내 위치를 가져오지 못했어요. 브라우저의 위치 권한을 확인해 주세요.',
+        }),
+      { timeout: 10_000, maximumAge: 60_000 },
+    );
+  }
+
+  const filterBarProps = {
+    notices,
+    filters: map.filters,
+    onChange: map.setFilters,
+    signedIn,
+    hasConditions,
+    conditionsFailed,
+  };
+
+  return (
+    <main data-map-screen className="hub-page relative flex min-h-[560px] flex-col">
+      <div className="border-hub-line border-b md:hidden">
+        <div className="grid h-12 grid-cols-[1fr_auto_1fr] items-center px-2">
+          <Link
+            href="/housing"
+            className="text-hub-ink inline-flex min-h-11 items-center gap-1 justify-self-start rounded-md px-2 text-sm font-bold"
+          >
+            <ArrowLeft aria-hidden="true" className="size-4" />
+            주택 공고
+          </Link>
+          <h1 className="text-base font-bold">{HOUSING_MAP_TITLE}</h1>
+        </div>
+        <MapFilterBar {...filterBarProps} scroll className="px-4 pb-2" />
+      </div>
+
+      <div className="relative min-h-0 flex-1">
+        <MapSheet
+          label={selected ? '공고 정보' : '공고 목록'}
+          expanded={expanded}
+          onExpandedChange={setExpanded}
+        >
+          {selected ? (
+            <MapNoticePanel
+              key={selected.notice.key}
+              notice={selected.notice}
+              place={selected.place}
+              onPlaceChange={(place) => map.select(selected.notice.key, place)}
+              onBack={backToList}
+              signedIn={signedIn}
+              preferNewlywed={preferNewlywed}
+              today={today}
+            />
+          ) : (
+            <>
+              <div className="hidden px-5 pt-5 pb-3 md:block">
+                <h1 className="mb-3 text-xl font-bold tracking-[-0.03em]">{HOUSING_MAP_TITLE}</h1>
+                <MapFilterBar {...filterBarProps} />
+              </div>
+              <div className="text-hub-muted md:border-hub-line flex shrink-0 items-center justify-between gap-3 py-1 pr-3 pl-5 text-sm md:border-t">
+                <p aria-live="polite">
+                  {map.bounded ? '이 지도 안의 공고' : '조건에 맞는 공고'}{' '}
+                  <b className="text-hub-ink tabular-nums">{map.results.length}건</b>
+                  <span className="tabular-nums"> · 주소 {placeCount}곳</span>
+                </p>
+                <Select
+                  aria-label="공고 정렬"
+                  appearance="custom"
+                  className="text-hub-muted hover:bg-hub-filter-surface min-h-11 shrink-0 rounded-md px-2 text-sm font-semibold [&_svg]:size-3"
+                  value={map.sort}
+                  onValueChange={(value) => map.setSort(value as MapSort)}
+                >
+                  <SelectItem value={MapSort.DEADLINE}>마감 임박순</SelectItem>
+                  <SelectItem value={MapSort.LATEST}>최신순</SelectItem>
+                </Select>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                {map.results.length ? (
+                  <MapNoticeList
+                    entries={map.results}
+                    today={today}
+                    hovered={map.hovered}
+                    onHover={map.setHovered}
+                    onSelect={selectFromList}
+                  />
+                ) : (
+                  <div
+                    role="status"
+                    className="border-hub-line grid justify-items-center gap-3 border-t px-5 py-10 text-center text-sm"
+                  >
+                    <p className="font-semibold">
+                      {!notices.length
+                        ? '지금 지도에 표시할 공고가 없어요.'
+                        : map.bounded && map.matching.length
+                          ? '이 지도 안에는 조건에 맞는 공고가 없어요.'
+                          : '조건에 맞는 공고가 없어요.'}
+                    </p>
+                    <p className="text-hub-muted">
+                      {!notices.length
+                        ? '위치를 확인한 공고부터 지도에 나와요. 전체 공고는 목록에서 볼 수 있어요.'
+                        : map.bounded && map.matching.length
+                          ? '지도를 옮기거나 축소한 뒤 다시 찾아 보세요.'
+                          : '필터를 바꿔 보세요.'}
+                    </p>
+                    {!notices.length ? (
+                      <Button
+                        asChild
+                        variant="secondary"
+                        className="inline-flex min-h-11 items-center rounded-md px-4 font-semibold"
+                      >
+                        <Link href="/housing">공고 목록 보기</Link>
+                      </Button>
+                    ) : (
+                      filtered && (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          className="min-h-11 rounded-md px-4 font-semibold"
+                          onClick={() => map.setFilters(emptyMapFilters)}
+                        >
+                          필터 초기화
+                        </Button>
+                      )
+                    )}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </MapSheet>
+
+        <section aria-label="공고 지도" className="absolute inset-0 md:left-[400px]">
+          {!selected && map.pendingBounds && (
+            <button
+              type="button"
+              onClick={map.applyBounds}
+              className="border-hub-line text-hub-accent hover:bg-hub-row-hover focus-visible:outline-ring absolute top-3 left-1/2 z-10 inline-flex min-h-11 -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border bg-white px-4 text-sm font-bold whitespace-nowrap shadow-[0_2px_8px_rgb(25_31_40/0.12)] focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              <RotateCw aria-hidden="true" className="size-4" />이 지역에서 다시 찾기
+            </button>
+          )}
+          <KakaoMap
+            appKey={appKey}
+            points={points}
+            fitTo={map.fit.bounds}
+            fitRequest={map.fit.request}
+            cluster={!selected}
+            onSelect={handlePinSelect}
+            onBoundsChange={map.onBoundsChange}
+            onHover={handlePinHover}
+            className="absolute inset-0"
+          />
+          {map.mapReady && (
+            <button
+              type="button"
+              onClick={locate}
+              aria-label="내 위치로 지도 옮기기"
+              title="내 위치"
+              className="border-hub-line text-hub-ink hover:bg-hub-row-hover focus-visible:outline-ring absolute right-3 z-10 grid size-11 cursor-pointer place-items-center rounded-lg border bg-white shadow-[0_1px_5px_rgb(25_31_40/0.12)] focus-visible:outline-2 focus-visible:outline-offset-2 max-md:top-[7.5rem] md:bottom-4"
+            >
+              <LocateFixed aria-hidden="true" className="size-5" />
+            </button>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}

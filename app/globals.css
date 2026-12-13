@@ -43,6 +43,8 @@ body {
   --color-hub-filter-blue: #2359b2;
   --color-hub-filter-blue-surface: #e8f1ff;
   --color-hub-filter-blue-hover: #dceaff;
+  /* 마감이 다가온 공고의 D-day */
+  --color-hub-urgent: #d6336c;
 }
 
 @utility hub-container {

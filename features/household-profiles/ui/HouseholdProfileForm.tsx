@@ -14,11 +14,12 @@ import FieldSet from '@/shared/ui/FieldSet';
 
 import {
   type ConditionDraft,
-  conditionGroups,
+  conditionGroupsFor,
   conditionQuestions,
   ConditionStep,
   conditionSteps,
   mergeConditionProfile,
+  resumeConditionStep,
   reviewStep,
 } from '../lib/conditionDraft';
 import { updateConditionDraft } from '../model/updateConditionDraft';
@@ -63,16 +64,19 @@ export default function HouseholdProfileForm({
   const [version, setVersion] = useState(initialVersion);
   const merged = mergeConditionProfile(applied, draft?.patch ?? {});
   const profile = item === undefined ? merged.profile : applied;
-  const [step, setStep] = useState(() => {
-    const resume = initialDraft?.nextStep ?? 0;
-    return (
-      item ??
-      conditionGroups.find(({ steps }) => steps.some((question) => question >= resume))?.steps[0] ??
-      reviewStep
-    );
-  });
-  const groupIndex = conditionGroups.findIndex(({ steps }) => steps[0] === step);
-  const group = conditionGroups[groupIndex];
+  const [requestedStep, setStep] = useState(
+    () => item ?? resumeConditionStep(initialDraft?.nextStep ?? 0, profile),
+  );
+  const groups = conditionGroupsFor(profile);
+  // 답이 바뀌어 숨은 묶음을 가리키면 이어 갈 다음 묶음(없으면 확인 단계)을 연다.
+  const step =
+    item !== undefined ||
+    requestedStep === reviewStep ||
+    groups.some(({ steps }) => steps[0] === requestedStep)
+      ? requestedStep
+      : resumeConditionStep(requestedStep, profile);
+  const groupIndex = groups.findIndex(({ steps }) => steps[0] === step);
+  const group = groups[groupIndex];
   const questions: readonly number[] = item !== undefined ? [item] : (group?.steps ?? []);
   const visibleQuestions = questions.filter((question) =>
     conditionSteps(profile).includes(question),
@@ -168,7 +172,7 @@ export default function HouseholdProfileForm({
     (pendingIntent !== null && pendingIntent !== 'skip' && pendingIntent !== 'review');
   const showStepActions = item === undefined && step !== reviewStep && !editingReview;
   const toHousing = afterSave.startsWith('/housing');
-  const stepCount = conditionGroups.length + 1;
+  const stepCount = groups.length + 1;
   const position = step === reviewStep ? stepCount : groupIndex + 1;
   const fields = (
     <>
@@ -202,8 +206,10 @@ export default function HouseholdProfileForm({
                     onClick={() => {
                       const previous =
                         step === reviewStep
-                          ? (reviewFrom ?? conditionGroups.at(-1)?.steps[0] ?? 0)
-                          : (conditionGroups[groupIndex - 1]?.steps[0] ?? 0);
+                          ? groups.some(({ steps }) => steps[0] === reviewFrom)
+                            ? (reviewFrom ?? 0)
+                            : (groups.at(-1)?.steps[0] ?? 0)
+                          : (groups[groupIndex - 1]?.steps[0] ?? 0);
                       if (editingReview) move(reviewStep, 1);
                       else move(previous, -1);
                       setEditingReview(false);

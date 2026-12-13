@@ -11,7 +11,7 @@ import type { HouseholdProfile } from '@/entities/household-profiles/model/types
 
 import {
   type ConditionDraft,
-  conditionGroups,
+  conditionGroupsFor,
   type ConditionPatch,
   conditionSteps,
   mergeConditionProfile,
@@ -91,7 +91,7 @@ export async function updateConditionDraft(request: Request, form: FormData): Pr
       updated = pending;
       draft = null;
     } else {
-      const group = conditionGroups.find(({ steps }) => steps[0] === step);
+      const group = conditionGroupsFor(pending).find(({ steps }) => steps[0] === step);
       const steps: readonly number[] = item
         ? conditionSteps(applied).filter(
             (candidate) => candidate === step && candidate !== reviewStep,
@@ -120,7 +120,9 @@ export async function updateConditionDraft(request: Request, form: FormData): Pr
         const nextStep =
           intent === 'review'
             ? reviewStep
-            : (conditionGroups.find(({ steps }) => steps[0] > step)?.steps[0] ?? reviewStep);
+            : (conditionGroupsFor(mergeConditionProfile(applied, patch).profile).find(
+                ({ steps }) => steps[0] > step,
+              )?.steps[0] ?? reviewStep);
         draft = { patch, nextStep };
       }
     }

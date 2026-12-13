@@ -39,50 +39,52 @@ export default function BenefitQuestionsForm({ id, scope, original, asOf }: Prop
           </p>
           <fieldset disabled={pending} className="grid gap-3 sm:grid-cols-2">
             <legend className="sr-only">혜택별 자격 조건</legend>
-            {benefitQuestions(id, scope.mode).map((field) => {
-              const inputId = `${formId}-${field.name}`;
-              const binding = {
-                id: inputId,
-                name: field.name,
-                'aria-describedby': field.help ? `${inputId}-help` : undefined,
-                value: values[field.name] ?? '',
-                onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-                  setValues({ ...values, [field.name]: event.target.value }),
-              };
-              return (
-                <div key={field.name} className="grid content-start gap-1.5">
-                  <label htmlFor={inputId} className="text-sm font-semibold">
-                    {field.label}
-                  </label>
-                  {field.help && (
-                    <p id={`${inputId}-help`} className="text-hub-muted text-sm">
-                      {field.help}
-                    </p>
-                  )}
-                  {field.kind === 'number' ? (
-                    <Input {...binding} type="text" inputMode="numeric" pattern="[0-9]{1,15}" />
-                  ) : (
-                    <select
-                      {...binding}
-                      className="border-hub-line min-h-10 rounded-md border bg-white px-2 text-sm"
-                    >
-                      <option value="">미확인</option>
-                      {(field.kind === 'select'
-                        ? field.options
-                        : [
-                            ['yes', '예'],
-                            ['no', '아니요'],
-                          ]
-                      ).map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </div>
-              );
-            })}
+            {benefitQuestions(id, scope.mode)
+              .filter(({ name }) => !original.inferred?.includes(name))
+              .map((field) => {
+                const inputId = `${formId}-${field.name}`;
+                const binding = {
+                  id: inputId,
+                  name: field.name,
+                  'aria-describedby': field.help ? `${inputId}-help` : undefined,
+                  value: values[field.name] ?? '',
+                  onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+                    setValues({ ...values, [field.name]: event.target.value }),
+                };
+                return (
+                  <div key={field.name} className="grid content-start gap-1.5">
+                    <label htmlFor={inputId} className="text-sm font-semibold">
+                      {field.label}
+                    </label>
+                    {field.help && (
+                      <p id={`${inputId}-help`} className="text-hub-muted text-sm">
+                        {field.help}
+                      </p>
+                    )}
+                    {field.kind === 'number' ? (
+                      <Input {...binding} type="text" inputMode="numeric" pattern="[0-9]{1,15}" />
+                    ) : (
+                      <select
+                        {...binding}
+                        className="border-hub-line min-h-10 rounded-md border bg-white px-2 text-sm"
+                      >
+                        <option value="">미확인</option>
+                        {(field.kind === 'select'
+                          ? field.options
+                          : [
+                              ['yes', '예'],
+                              ['no', '아니요'],
+                            ]
+                        ).map(([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                );
+              })}
           </fieldset>
           <Button
             variant="primary"

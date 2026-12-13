@@ -1,11 +1,12 @@
 import type { HouseholdProfile } from '@/entities/household-profiles/model/types';
 
+import { EmploymentStatusLabel } from '../../../entities/household-profiles/model/types.ts';
 import { formatKrw } from '../../../entities/housing-notices/lib/formatHousingFacts.ts';
 import { type ConditionPatch, conditionQuestions } from './conditionDraft.ts';
 
 const labels = {
   desired_regions: '희망 지역',
-  marriage_status: '혼인 상태',
+  marriage_status: '상황',
   marriage_registered_on: '혼인신고일',
   household_size: '가구원 수',
   applicantBirthYear: '본인 출생 연도',
@@ -27,15 +28,25 @@ const labels = {
   lowIncomeEligible: '수급자·차상위계층',
   hasHousingSubscription: '청약통장 가입',
   subscriptionPayments: '청약통장 납입 횟수',
+  currentHousing: '지금 사는 집',
+  employmentStatus: '하는 일',
+  smeEmployee: '중소기업 재직',
 } as const;
 
-const choices: Record<string, string> = {
-  owned: '소유자 있음',
-  not_owned: '모두 무주택',
-  unknown: '잘 모르겠어요',
-  married: '혼인신고 함',
-  prospective: '예비부부',
-  other: '그 외',
+const choices: Record<string, Record<string, string>> = {
+  householdHomeOwnership: {
+    owned: '소유자 있음',
+    not_owned: '모두 무주택',
+    unknown: '잘 모르겠어요',
+  },
+  marriage_status: { married: '혼인신고 함', prospective: '예비부부', other: '미혼' },
+  currentHousing: {
+    monthly_rent: '월세',
+    jeonse: '전세',
+    parents: '부모님 집',
+    other: '그 외',
+  },
+  employmentStatus: EmploymentStatusLabel,
 };
 
 export const unenteredCondition = '미입력';
@@ -83,5 +94,5 @@ function format(value: string | number | boolean | null | undefined, key: string
     if (key.endsWith('Krw')) return formatKrw(value);
     return `${value.toLocaleString('ko-KR')}${key === 'household_size' ? '명' : '회'}`;
   }
-  return key.endsWith('_since') ? value.slice(0, 7) : (choices[value] ?? value);
+  return key.endsWith('_since') ? value.slice(0, 7) : (choices[key]?.[value] ?? value);
 }

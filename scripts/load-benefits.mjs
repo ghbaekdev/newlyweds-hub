@@ -5,6 +5,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { readFileSync } from 'node:fs';
 
+import { validateNormalized } from './benefits/validate.mjs';
 import { revalidateCache } from './revalidate-cache.mjs';
 
 const [
@@ -21,6 +22,13 @@ const db = createClient(url, key, { auth: { persistSession: false } });
 
 const sources = JSON.parse(readFileSync(sourcesPath, 'utf8'));
 const normalized = JSON.parse(readFileSync(normalizedPath, 'utf8'));
+
+const validationErrors = validateNormalized(normalized);
+if (validationErrors.length) {
+  console.error(`${normalizedPath} 검증 오류 ${validationErrors.length}건 — 적재하지 않습니다.`);
+  for (const e of validationErrors) console.error(`- ${e}`);
+  process.exit(1);
+}
 
 const sourceRows = sources.map((s) => ({
   service_id: s.service_id,
@@ -40,7 +48,8 @@ const benefitRows = normalized.map((b) => {
     level: b.level,
     sido: b.sido,
     sigungu: b.sigungu,
-    relevance: b.relevance,
+    relevance: b.relevance ?? null,
+    youth_relevance: b.youth_relevance ?? null,
     category: b.category,
     benefit_type: b.benefit_type,
     summary: b.summary,

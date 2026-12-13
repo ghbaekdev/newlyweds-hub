@@ -39,6 +39,27 @@ pnpm format:check  # 포맷팅 검사
 node --env-file=.env.local scripts/load-benefits.mjs
 ```
 
+`load-benefits.mjs`는 적재 전에 정규화 파일을 `validateNormalized`로 검증하고, 오류가 있으면 종료 코드 1로 멈춘다.
+
+### 청년 혜택 추가
+
+순서를 지킨다.
+
+1. 운영 DB에 마이그레이션 `20261215000000`을 SQL Editor로 적용한다.
+2. 새 코드를 배포한다.
+3. 수집 → 정규화 → 병합.
+   ```bash
+   node --env-file=.env.local scripts/benefits/collect.mjs        # 후보를 data/benefits.sources.json에 합치고 .cache/benefits/youth-candidates.json에 ID 목록을 쓴다
+   # 정규화: scripts/benefits/normalize-task.md 지시로 배치별 결과를 .cache/benefits/normalized/batch-N.json에 만든다
+   node scripts/benefits/merge.mjs .cache/benefits/normalized/*.json  # data/benefits.normalized.json 갱신 + 검증 + 건수 출력
+   ```
+4. `load-benefits.mjs`로 적재한다.
+
+- 후보가 600건을 넘으면 `collect.mjs`가 파일을 쓰지 않고 종료 코드 2로 멈춘다. 후보 조건을 확인한 뒤 진행한다.
+- 기존 `benefits.sources.json` 항목은 다시 쓰지 않는다. 원문이 달라진 기존 ID는 실행 끝에 목록으로 나온다.
+- 기존 정규화 행은 `youth_relevance`와 `eligibility.youth`만 덮어쓴다.
+- 테스트: `node --test scripts/benefits/*.test.mjs`
+
 외부 API 응답 캐시는 `.cache/`에 쌓인다. 화면의 "API에서 새로 받기" 버튼이나 `?refresh=1`로 갱신한다.
 
 ## 마이홈 주택 공고 동기화
@@ -155,5 +176,7 @@ GitHub Actions의 예약 실행은 몇 시간씩 늦게 시작한다(2026년 12�
   2. `20261213000100_backfill_household_conditions.sql`을 적용한다. 사람별 값을 세대 값으로 옮기며, 이전 코드도 그대로 동작한다.
   3. 코드를 바로 이어서 배포한다.
   4. `20261213000200_drop_person_conditions.sql`을 적용한다. 작성 중인 초안을 비우고 사람별 컬럼을 지운다. 적용한 뒤에는 이전 코드로 되돌릴 수 없다.
+  - 주의: 사용자가 청년 답(`currentHousing`·`employmentStatus`·`smeEmployee`·`applicantBirthYear` 등)을 저장하기 시작한 뒤에는 코드를 이전 버전으로 롤백하면 안 된다. 이전 `parseHousingConditions`는 모르는 키가 있으면 거부해 `housing_conditions`를 빈 값으로 읽고, 이전 마법사가 저장된 조건을 그 빈 값으로 덮어쓴다. 롤백이 필요하면 먼저 저장된 `housing_conditions`를 백업한다.
 - 기존 가구 조건 저장 액션의 `housing_conditions`는 선택 입력이다. 입력한 경우 [HousingConditions](../entities/household-profiles/model/types.ts)의 JSON 객체를 폼에 넣는다. 필드를 생략하면 기존 값을 유지하고, JSON `null`은 주택 매칭 조건을 지운다.
 - `assessedHouseholdIncomeKrw`는 공고가 요구하는 세대 범위로 사용자가 확인한 월평균소득이다. 소득·자산은 원 단위이며 0원을 지원한다. 저장한 금액은 서버에서만 비교하고 링크에 넣지 않는다. 보증금·월세 상한은 더 받지 않으며, 이전에 저장한 값은 읽을 때 버린다.
+- 청년 답 3개를 더 저장한다. `currentHousing`(`monthly_rent`·`jeonse`·`parents`·`other`), `employmentStatus`(`employed`·`job_seeking`·`student`·`founder`·`other`), `smeEmployee`(중소기업 재직 여부, boolean). 혼인 상태가 미혼(`other`)이고 신청자 출생연도를 모르거나(출생연도 미상은 청년으로 본다) 올해 만 39세 이하일 수 있는 가구에게만 묻는다. 혼인 상태를 아직 답하지 않았으면 묻지 않는다. 혼인·결혼 예정으로 바꾸거나 출생연도가 상한을 넘으면 저장된 청년 답을 버린다. `employmentStatus`가 `employed`가 아니게 되면 `smeEmployee`도 버린다. `employmentStatus`가 `student`이면 대학생 공급 판단에 쓴다.

@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import {
+  singleOlder,
+  singleYouth,
+  asOf as youthAsOf,
+} from '../../household-profiles/lib/testProfiles.mjs';
 import { assessHousingNotice } from './assessHousingNotice.ts';
 
 const asOf = '2026-12-04';
@@ -355,4 +360,35 @@ test('an exemption for welfare households is not a tier for everyone', () => {
   const recipient = couple({}, { ...over, lowIncomeEligible: true });
   assert.equal(status('income', facts, recipient), '확인 필요');
   assert.equal(status('assets', facts, recipient), '확인 필요');
+});
+
+test('saved youth answers decide student and youth targets without guessing', () => {
+  const target = (targetGroups, profile, facts = {}) =>
+    assessHousingNotice(
+      { ...lh, targetGroups, ...facts },
+      { ...empty, ...profile },
+      youthAsOf,
+    ).items.find((entry) => entry.key === 'target')?.status;
+  const student = {
+    ...singleYouth,
+    housing_conditions: { ...singleYouth.housing_conditions, employmentStatus: 'student' },
+  };
+  assert.equal(target(['대학생'], student), '적합');
+  assert.equal(target(['대학생'], singleYouth), '확인 필요');
+  assert.equal(target(['청년'], singleYouth, { ageRange: { min: 19, max: 39 } }), '적합');
+  assert.equal(target(['청년'], singleOlder, { ageRange: { min: 19, max: 39 } }), '부적합');
+  assert.equal(target(['신혼부부'], singleYouth), '부적합');
+});
+
+test('a stale partner birth year never counts for a single user', () => {
+  const stale = {
+    ...singleOlder,
+    housing_conditions: { ...singleOlder.housing_conditions, partnerBirthYear: 1998 },
+  };
+  const { items } = assessHousingNotice(
+    { ...lh, targetGroups: ['청년'], ageRange: { min: 19, max: 39 } },
+    { ...empty, ...stale },
+    youthAsOf,
+  );
+  assert.equal(items.find((entry) => entry.key === 'target')?.status, '부적합');
 });

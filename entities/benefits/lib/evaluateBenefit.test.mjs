@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import {
+  asOf,
+  married,
+  singleOlder,
+  singleYouth,
+} from '../../household-profiles/lib/testProfiles.mjs';
 import { evaluateBenefit } from './evaluateBenefit.ts';
+import { inferLocalYouth } from './youthEligibilityNotes.ts';
 
 const today = '2026-11-28';
 const health = { service_id: '404000000111', source_hash: '1f32e46f06957b6b' };
@@ -193,4 +200,91 @@ test('the same guarantee number is disqualifying nationwide, even after two year
     }).status,
     'met',
   );
+});
+
+const youthRent = {
+  service_id: 'youth-rent',
+  source_hash: 'x',
+  relevance: null,
+  youth_relevance: 'core',
+  age_min: 19,
+  age_max: 34,
+  homeless_required: true,
+  eligibility: {
+    youth: {
+      independent_required: true,
+      parent_income_max_median_pct: 100,
+      employment: null,
+      sme_required: null,
+    },
+  },
+};
+
+test('youth notes compare saved answers without rejecting', () => {
+  const atParents = {
+    ...singleYouth,
+    housing_conditions: { ...singleYouth.housing_conditions, currentHousing: 'parents' },
+  };
+  const result = evaluateBenefit(youthRent, { mode: 'current', profile: atParents }, asOf);
+  assert.equal(result.status, 'candidate');
+  assert.ok(result.reasons.includes('부모님과 따로 살아야 신청할 수 있어요'));
+  assert.ok(result.reasons.includes('원가구 소득 중위 100% 이하인지 확인해 주세요'));
+  const older = evaluateBenefit(youthRent, { mode: 'current', profile: singleOlder }, asOf);
+  assert.equal(older.status, 'candidate');
+  assert.ok(older.reasons.includes('저장한 출생 연도로는 나이 기준(만 19~34세)을 벗어나요'));
+});
+
+test('newlywed rows get no youth notes', () => {
+  const result = evaluateBenefit(
+    { ...youthRent, relevance: 'core', youth_relevance: null },
+    { mode: 'current', profile: married },
+    asOf,
+  );
+  assert.deepEqual(result.reasons, ['개인 자격 기준은 공식 안내에서 확인해 주세요.']);
+});
+
+test('local youth is inferred only when the age is clear', () => {
+  assert.equal(inferLocalYouth(singleYouth, asOf), true);
+  assert.equal(inferLocalYouth(singleOlder, asOf), false);
+  assert.equal(
+    inferLocalYouth({ housing_conditions: { applicantBirthYear: 1991 } }, asOf),
+    undefined,
+  );
+  const singleProfile = {
+    ...profile,
+    marriage_status: 'other',
+    housing_conditions: { ...profile.housing_conditions, applicantBirthYear: 1997 },
+  };
+  const result = evaluateBenefit(
+    rent,
+    { mode: 'current', profile: singleProfile },
+    today,
+    rentAnswers,
+  );
+  assert.deepEqual(result.inferred, ['localYouth']);
+  const answered = evaluateBenefit(rent, { mode: 'current', profile: singleProfile }, today, {
+    ...rentAnswers,
+    localYouth: true,
+  });
+  assert.equal(answered.inferred, undefined);
+});
+
+test('local youth is not inferred for married or prospective users', () => {
+  for (const marriage_status of ['married', 'prospective']) {
+    const base = { ...profile, marriage_status };
+    const withBirth = {
+      ...base,
+      housing_conditions: { ...base.housing_conditions, applicantBirthYear: 1997 },
+    };
+    const result = evaluateBenefit(
+      rent,
+      { mode: 'current', profile: withBirth },
+      today,
+      rentAnswers,
+    );
+    const before = evaluateBenefit(rent, { mode: 'current', profile: base }, today, rentAnswers);
+    assert.equal(result.inferred, undefined);
+    assert.equal(result.status, before.status);
+    assert.deepEqual(result.questions, before.questions);
+  }
 });

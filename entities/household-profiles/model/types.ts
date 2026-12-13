@@ -12,6 +12,31 @@ export const MarriageStatus = {
 } as const;
 export type MarriageStatus = (typeof MarriageStatus)[keyof typeof MarriageStatus];
 
+export const CurrentHousing = {
+  MONTHLY_RENT: 'monthly_rent',
+  JEONSE: 'jeonse',
+  PARENTS: 'parents',
+  OTHER: 'other',
+} as const;
+export type CurrentHousing = (typeof CurrentHousing)[keyof typeof CurrentHousing];
+
+export const EmploymentStatus = {
+  EMPLOYED: 'employed',
+  JOB_SEEKING: 'job_seeking',
+  STUDENT: 'student',
+  FOUNDER: 'founder',
+  OTHER: 'other',
+} as const;
+export type EmploymentStatus = (typeof EmploymentStatus)[keyof typeof EmploymentStatus];
+
+export const EmploymentStatusLabel: Record<EmploymentStatus, string> = {
+  [EmploymentStatus.EMPLOYED]: '재직',
+  [EmploymentStatus.JOB_SEEKING]: '구직 중',
+  [EmploymentStatus.STUDENT]: '학생',
+  [EmploymentStatus.FOUNDER]: '창업',
+  [EmploymentStatus.OTHER]: '그 외',
+};
+
 export type HousingConditions = {
   applicantBirthYear?: number | null;
   partnerBirthYear?: number | null;
@@ -26,6 +51,9 @@ export type HousingConditions = {
   lowIncomeEligible?: boolean | null;
   hasHousingSubscription?: boolean | null;
   subscriptionPayments?: number | null;
+  currentHousing?: CurrentHousing | null;
+  employmentStatus?: EmploymentStatus | null;
+  smeEmployee?: boolean | null;
 };
 
 export type HouseholdProfile = {

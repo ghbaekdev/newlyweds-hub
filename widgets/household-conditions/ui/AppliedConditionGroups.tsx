@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 import {
-  conditionGroups,
+  conditionGroupsFor,
   conditionQuestions,
   conditionSteps,
 } from '@/features/household-profiles/lib/conditionDraft';
@@ -46,7 +46,7 @@ export default function AppliedConditionGroups({ household, draftVersion }: Prop
           초안을 불러오지 못했어요.
         </p>
       )}
-      {conditionGroups.map(({ title, steps }) => (
+      {conditionGroupsFor(household).map(({ title, steps }) => (
         <section key={title} className="border-hub-line border-t pt-4">
           <h3 className="mb-1 text-base font-semibold">{title}</h3>
           <div className="grid gap-2">

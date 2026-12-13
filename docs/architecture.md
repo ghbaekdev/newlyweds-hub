@@ -63,7 +63,7 @@ app → views → widgets → features → entities → shared
 
 | 도메인                                       | entities | features | widgets | views | 라우트                                               |
 | -------------------------------------------- | -------- | -------- | ------- | ----- | ---------------------------------------------------- |
-| `benefits` (Supabase 정규화 혜택)            | ✓        | ✓        | ✓       | ✓     | `/benefits`                                          |
+| `benefits` (청년·신혼 정규화 혜택)           | ✓        | ✓        | ✓       | ✓     | `/benefits`                                          |
 | `gov24-services` (보조금24 원본)             | ✓        | ✓        | ✓       | ✓     | `/benefits/raw`, `/api/gov24/*`                      |
 | `housing-notices` (마이홈·SH·GH·LH 카탈로그) | ✓        | ✓        | ✓       | ✓     | `/housing`, `/housing/[slug]`, `/api/housing/muse/*` |
 | `sale-notices` (청약홈 분양)                 | ✓        | ✓        | ✓       | ✓     | `/housing/sales`, `/housing/sales/[id]`              |
@@ -84,6 +84,7 @@ app → views → widgets → features → entities → shared
 | 정적 데이터                | `data/regions.json`, `data/benefits.*.json`   |
 | DB 스키마                  | `supabase/migrations/`                        |
 | 적재 스크립트              | `scripts/load-benefits.mjs`                   |
+| 청년 혜택 수집·검증·병합   | `scripts/benefits/`                           |
 | 주택 공고 수집·품질 보고   | `scripts/myhome/`                             |
 | Muse 작업 지시문           | `entities/housing-notices/data/muse-task.md`  |
 | 청약홈 분양 수집           | `scripts/applyhome/sync.mjs`                  |

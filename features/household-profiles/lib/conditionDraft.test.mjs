@@ -222,3 +222,31 @@ test('clearing the marriage status also removes the registration date', () => {
   assert.deepEqual(patch, { marriage_status: null });
   assert.equal(mergeConditionProfile(base, patch).profile.marriage_registered_on, null);
 });
+
+test('household amounts are typed in 만원 and stored in won', () => {
+  const form = new FormData();
+  form.set('housing_conditions', '{"hasVehicle":true}');
+  form.set('assessedHouseholdIncomeManwon', '520.5');
+  form.set('totalAssetsManwon', '34500');
+  form.set('vehicleValueManwon', '0');
+  assert.deepEqual(readConditionGroup([6, 7], form, regions, null).patch, {
+    housing_conditions: {
+      assessedHouseholdIncomeKrw: 5_205_000,
+      totalAssetsKrw: 345_000_000,
+      hasVehicle: true,
+      vehicleValueKrw: 0,
+    },
+  });
+  form.set('totalAssetsManwon', '1e3');
+  assert.equal(
+    readConditionGroup([6, 7], form, regions, null).error,
+    '금액을 만원 단위 숫자로 입력해 주세요.',
+  );
+});
+test('a child without a birth month is kept', () => {
+  const form = new FormData();
+  form.set('housing_conditions', '{"children":[{"bornOn":null}]}');
+  assert.deepEqual(readConditionStep(5, form, regions).patch.housing_conditions, {
+    children: [{ bornOn: null }],
+  });
+});

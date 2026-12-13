@@ -35,7 +35,8 @@ export default function DesiredRegionFields({ initialRegions }: DesiredRegionFie
           type="button"
           onClick={() => setSelected((current) => [...current, region])}
           disabled={!province || selected.includes(region)}
-          className="border-hub-line hover:bg-hub-soft disabled:text-hub-muted min-h-11 rounded-md border px-3 text-sm font-semibold disabled:opacity-60"
+          variant="secondary"
+          className="disabled:text-hub-muted min-h-11 rounded-md px-3 text-sm font-semibold disabled:opacity-60"
         >
           지역 추가
         </Button>

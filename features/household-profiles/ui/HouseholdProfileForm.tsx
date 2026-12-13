@@ -10,9 +10,6 @@ import type { HouseholdProfile } from '@/entities/household-profiles/model/types
 
 import Button from '@/shared/ui/Button';
 import FieldSet from '@/shared/ui/FieldSet';
-import Input from '@/shared/ui/Input';
-import Label from '@/shared/ui/Label';
-import Select, { SelectItem } from '@/shared/ui/Select';
 
 import {
   type ConditionDraft,
@@ -20,16 +17,12 @@ import {
   conditionQuestions,
   ConditionStep,
   conditionSteps,
-  hasPartner,
   mergeConditionProfile,
   reviewStep,
 } from '../lib/conditionDraft';
-import { MarriageStatusChoice } from '../lib/parseHouseholdProfile';
 import { updateConditionDraft } from '../model/updateConditionDraft';
 import ConditionAnswers from './ConditionAnswers';
-import DesiredRegionFields from './DesiredRegionFields';
-import HousingConditionFields from './HousingConditionFields';
-import ResidenceFields from './ResidenceFields';
+import ConditionQuestionFields from './ConditionQuestionFields';
 
 type Props = {
   applied: HouseholdProfile | null;
@@ -101,9 +94,7 @@ export default function HouseholdProfileForm({
   async function run(intent: Intent) {
     if (!formRef.current || pending) return;
     if (intent === 'next' || intent === 'review' || intent === 'previewItem') {
-      const invalid = formRef.current.querySelector<HTMLInputElement>(
-        '[data-step]:not([hidden]) input:invalid',
-      );
+      const invalid = formRef.current.querySelector<HTMLInputElement>('input:invalid');
       if (invalid) {
         invalid.reportValidity();
         return;
@@ -323,7 +314,7 @@ export default function HouseholdProfileForm({
             <Button
               type="button"
               variant="secondary"
-              className="min-h-11"
+              className="min-h-11 rounded-md px-3 text-sm font-semibold"
               onClick={() => setPreview(undefined)}
             >
               다시 편집
@@ -384,99 +375,5 @@ export default function HouseholdProfileForm({
         </Button>
       )}
     </form>
-  );
-}
-
-function ConditionQuestionFields({
-  profile,
-  questions,
-}: {
-  profile: HouseholdProfile | null;
-  questions: readonly number[];
-}) {
-  const [marriageStatus, setMarriageStatus] = useState<string>(profile?.marriage_status ?? '');
-  const [householdSize, setHouseholdSize] = useState(String(profile?.household_size ?? ''));
-  const partnered = hasPartner((marriageStatus || null) as HouseholdProfile['marriage_status']);
-
-  return (
-    <div className="grid gap-5">
-      <div data-step={ConditionStep.REGION} hidden={!questions.includes(ConditionStep.REGION)}>
-        <DesiredRegionFields initialRegions={profile?.desired_regions ?? []} />
-      </div>
-      <div
-        data-step={ConditionStep.MARRIAGE}
-        hidden={!questions.includes(ConditionStep.MARRIAGE)}
-        className="grid gap-3 [&[hidden]]:hidden"
-      >
-        <Label className="grid gap-1.5 text-sm font-medium">
-          혼인 상태
-          <Select
-            aria-label="혼인 상태"
-            name="marriage_status"
-            value={marriageStatus}
-            onValueChange={setMarriageStatus}
-          >
-            <SelectItem value="">선택 안 함</SelectItem>
-            <SelectItem value={MarriageStatusChoice.PROSPECTIVE}>예비부부</SelectItem>
-            <SelectItem value={MarriageStatusChoice.MARRIED}>혼인신고 함</SelectItem>
-            <SelectItem value={MarriageStatusChoice.OTHER}>그 외</SelectItem>
-          </Select>
-        </Label>
-      </div>
-      <div
-        data-step={ConditionStep.MARRIAGE_DATE}
-        hidden={
-          !questions.includes(ConditionStep.MARRIAGE_DATE) ||
-          marriageStatus !== MarriageStatusChoice.MARRIED
-        }
-      >
-        <Label className="grid gap-1.5 text-sm font-medium">
-          혼인신고일
-          <Input
-            name="marriage_registered_on"
-            type="date"
-            defaultValue={profile?.marriage_registered_on ?? ''}
-          />
-        </Label>
-      </div>
-      <div
-        data-step={ConditionStep.HOUSEHOLD}
-        hidden={!questions.includes(ConditionStep.HOUSEHOLD)}
-      >
-        <Label className="grid gap-1.5 text-sm font-medium">
-          가구원 수 (명)
-          <Input
-            name="household_size"
-            type="text"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            value={householdSize}
-            onChange={(event) => setHouseholdSize(event.target.value)}
-          />
-        </Label>
-      </div>
-      <div
-        data-step={ConditionStep.RESIDENCE}
-        hidden={!questions.includes(ConditionStep.RESIDENCE)}
-      >
-        <ResidenceFields person="applicant" label="본인 거주지" profile={profile} />
-      </div>
-      <fieldset
-        data-step={ConditionStep.PARTNER_RESIDENCE}
-        hidden={!questions.includes(ConditionStep.PARTNER_RESIDENCE) || !partnered}
-        disabled={!partnered}
-      >
-        <ResidenceFields
-          person="partner"
-          label="배우자 또는 결혼 예정자 거주지"
-          profile={profile}
-        />
-      </fieldset>
-      <HousingConditionFields
-        initial={profile?.housing_conditions}
-        questions={questions}
-        hasPartner={partnered}
-      />
-    </div>
   );
 }

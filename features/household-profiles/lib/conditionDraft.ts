@@ -111,10 +111,16 @@ const partnerSteps = [ConditionStep.MARRIAGE_DATE, ConditionStep.PARTNER_RESIDEN
 const partnerHousing = { partnerBirthYear: '배우자 출생 연도', dualIncome: '맞벌이' } as const;
 const partnerHousingKeys = Object.keys(partnerHousing) as (keyof typeof partnerHousing)[];
 
-export const budgetInputNames = {
+/** 만원 단위로 입력받는 금액. 저장은 원 단위다. */
+export const manwonInputNames = {
   depositCapKrw: 'depositCapManwon',
   monthlyRentCapKrw: 'monthlyRentCapManwon',
+  assessedHouseholdIncomeKrw: 'assessedHouseholdIncomeManwon',
+  totalAssetsKrw: 'totalAssetsManwon',
+  vehicleValueKrw: 'vehicleValueManwon',
 } as const;
+
+export type ManwonKey = keyof typeof manwonInputNames;
 
 export const reviewStep = conditionQuestions.length;
 export const conditionGroups = [
@@ -330,15 +336,13 @@ export function readConditionStep(
       const raw = form.get('housing_conditions');
       if (typeof raw !== 'string' || raw.length > 6000) return { error };
       const housing = JSON.parse(raw);
-      if (step === ConditionStep.BUDGET) {
-        for (const [key, name] of Object.entries(budgetInputNames)) {
-          const input = form.get(name);
-          if (input === null) continue;
-          const amount = parseManwon(input);
-          if (amount === undefined) return { error: '임대 예산을 다시 확인해 주세요.' };
-          if (amount === null) delete housing[key];
-          else housing[key] = amount;
-        }
+      for (const key of question.housing) {
+        const input = key in manwonInputNames && form.get(manwonInputNames[key as ManwonKey]);
+        if (typeof input !== 'string') continue;
+        const amount = parseManwon(input);
+        if (amount === undefined) return { error: '금액을 만원 단위 숫자로 입력해 주세요.' };
+        if (amount === null) delete housing[key];
+        else housing[key] = amount;
       }
       visibleHousing = visibleHousingKeys(step, marriageStatus, housing);
       scoped.set(

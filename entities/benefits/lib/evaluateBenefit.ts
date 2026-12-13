@@ -1,3 +1,4 @@
+import { MarriageStatus } from '../../household-profiles/model/types.ts';
 import { HousingCostContract } from '../../housing-notices/model/myhomeCatalog.ts';
 import { BenefitRule, benefitRules, getBenefitRule } from '../model/benefitRules.ts';
 import type {
@@ -105,7 +106,12 @@ function guaranteeChecks(
 ) {
   const { profile } = context;
   const married = profile?.marriage_status === 'married';
-  const localYouth = answers.localYouth ?? inferLocalYouth(profile, asOf);
+  // 나이로 청년 여부를 추정하는 것은 미혼 사용자에게만 한다(신혼 결과는 이전과 같게 둔다)
+  const localYouth =
+    answers.localYouth ??
+    (profile?.marriage_status === MarriageStatus.OTHER
+      ? inferLocalYouth(profile, asOf)
+      : undefined);
   const ownership = any(
     owned(profile?.housing_conditions?.householdHomeOwnership),
     answers.applicantOwnsRight,

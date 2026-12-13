@@ -250,20 +250,41 @@ test('local youth is inferred only when the age is clear', () => {
     inferLocalYouth({ housing_conditions: { applicantBirthYear: 1991 } }, asOf),
     undefined,
   );
-  const youthProfile = {
+  const singleProfile = {
     ...profile,
+    marriage_status: 'other',
     housing_conditions: { ...profile.housing_conditions, applicantBirthYear: 1997 },
   };
   const result = evaluateBenefit(
     rent,
-    { mode: 'current', profile: youthProfile },
+    { mode: 'current', profile: singleProfile },
     today,
     rentAnswers,
   );
   assert.deepEqual(result.inferred, ['localYouth']);
-  const answered = evaluateBenefit(rent, { mode: 'current', profile: youthProfile }, today, {
+  const answered = evaluateBenefit(rent, { mode: 'current', profile: singleProfile }, today, {
     ...rentAnswers,
     localYouth: true,
   });
   assert.equal(answered.inferred, undefined);
+});
+
+test('local youth is not inferred for married or prospective users', () => {
+  for (const marriage_status of ['married', 'prospective']) {
+    const base = { ...profile, marriage_status };
+    const withBirth = {
+      ...base,
+      housing_conditions: { ...base.housing_conditions, applicantBirthYear: 1997 },
+    };
+    const result = evaluateBenefit(
+      rent,
+      { mode: 'current', profile: withBirth },
+      today,
+      rentAnswers,
+    );
+    const before = evaluateBenefit(rent, { mode: 'current', profile: base }, today, rentAnswers);
+    assert.equal(result.inferred, undefined);
+    assert.equal(result.status, before.status);
+    assert.deepEqual(result.questions, before.questions);
+  }
 });

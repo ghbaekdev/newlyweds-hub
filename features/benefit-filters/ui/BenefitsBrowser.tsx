@@ -18,6 +18,7 @@ import {
 } from '@/entities/benefits/model/types';
 import type { Benefit, EligibilityScope as Scope } from '@/entities/benefits/model/types';
 
+import Badge from '@/shared/ui/Badge';
 import Button from '@/shared/ui/Button';
 import Checkbox from '@/shared/ui/Checkbox';
 import ChoiceGroup from '@/shared/ui/ChoiceGroup';
@@ -128,6 +129,7 @@ export default function BenefitsBrowser({ benefits, regions, query = '' }: Props
     !includeBroad,
     !hideStale,
     categories.size,
+    audience,
   ].filter(Boolean).length;
 
   function reset() {
@@ -360,6 +362,11 @@ function BenefitRow({ benefit: b, audience }: BenefitRowProps) {
             <span className="text-hub-muted text-sm">
               {region || '지역 확인 필요'} · {CATEGORY[b.category] ?? b.category}
             </span>
+            {audienceBadge && (
+              <span className="flex">
+                <Badge tone="accent">{audienceBadge}</Badge>
+              </span>
+            )}
           </span>
           <span className="text-hub-muted col-start-1 row-start-2 flex flex-wrap gap-x-3 gap-y-1 text-sm tabular-nums lg:col-start-2 lg:row-start-1 lg:grid">
             {b.amount_max_krw ? (

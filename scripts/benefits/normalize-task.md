@@ -106,10 +106,12 @@
   - `includes`: 청년을 포함하는 일반 사업(대상에 청년이 들어 있음)
   - `incidental`: 청년이 부수적으로 언급됨(예: 가산점, 우대)
   - 새 ID 행은 `relevance`와 `youth_relevance`가 **둘 다 null이면 안 된다**. 둘 다 null이 될 사업은 출력에서 뺀다.
+- 청년부부 / 청년 신혼부부 / 결혼장려금 = 신혼 대상(연령 상한), 청년 대상 아님: 결혼·혼인이 신청 요건이면 `youth_relevance`는 null로 둔다("신혼부부 및 청년"처럼 청년이 따로 대상인 사업만 청년으로 본다).
 - `category` (하나만): 주거는 기존 `housing_loan`(대출이자), `housing_rent`(월세·보증료), `housing_purchase`(구입), `housing_supply`(임대·분양 공급). 수당·생활비는 `living_cost`, 적금·계좌 매칭은 `asset_building`, 구직·취업 수당·장려금은 `employment`. 신혼 전용 분류(`marriage_grant`, `wedding`, `health_checkup`, `fertility`, `childbirth_parenting`, `tax`)는 청년 사업에 쓰지 않는다. 맞는 것이 없으면 `other`.
 - `benefit_type`: `cash`, `loan`, `in_kind`, `service`, `voucher`(이용권·바우처), `discount`, `housing`, `other`.
 - `amount_max_krw`: 원 단위 정수. 총액을 알 수 있을 때만(월액×개월 등). 모르면 null. `amount_text`에 원문 표현을 짧게 남긴다.
-- `eligibility.age`: 나이는 `min`/`max`에 넣는다. 조건_연령과 원문 문장이 다르면 **원문 우선**. `scope`는 청년 사업에서는 보통 null.
+- `eligibility.residency.scope`: `both`/`either`/`applicant` 또는 null만 허용한다(DB check 제약). 시군구·시도 이름이나 `sido`/`sigungu` 같은 값은 쓰지 않고 null로 둔다. 지역명은 `residency.text`에 적는다.
+- `eligibility.age`: 나이는 `min`/`max`에 넣는다. 조건_연령과 원문 문장이 다르면 **원문 우선**. `scope`는 `both`/`either`/`applicant` 또는 null만 허용한다(청년 사업에서는 보통 null). 대표자 기준, 유형별 요건 같은 설명은 `eligibility.other`에 적는다.
 - `eligibility.income.kind`: `median_pct`, `annual_krw`, `none`, `other`. 퍼센트면 `max_median_pct`, 연소득이면 `max_annual_krw`.
 - `eligibility.tags`는 빈 배열로 둔다(청년 사업에는 쓰지 않는다).
 - `application.deadline_type`: `always`(상시), `period`(기간), `annual`(매년), `budget`(예산 소진 시), `varies`(기관별 상이), `unknown`. 날짜는 `YYYY-MM-DD`.

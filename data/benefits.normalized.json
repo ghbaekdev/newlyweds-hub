@@ -3117,7 +3117,7 @@
    "notes": "지원 금액이 원문에 없음; 청년 연령 기준 미기재"
   },
   "normalized_at": "2026-11-22T06:46:39+00:00",
-  "youth_relevance": "core"
+  "youth_relevance": null
  },
  {
   "service_id": "449000000146",
@@ -3492,7 +3492,7 @@
    "notes": "금액은 연간 최대치(최대 5년 지원) | amount_max_krw는 지원기간 총액 기준(연 최대 150만원(유자녀) × 최대 5년)"
   },
   "normalized_at": "2026-11-22T06:46:39+00:00",
-  "youth_relevance": "core"
+  "youth_relevance": null
  },
  {
   "service_id": "454000000179",
@@ -3565,7 +3565,7 @@
    "notes": null
   },
   "normalized_at": "2026-11-22T06:46:39+00:00",
-  "youth_relevance": "core"
+  "youth_relevance": null
  },
  {
   "service_id": "457000000147",
@@ -3755,7 +3755,7 @@
    "notes": "청년 복합 지원사업 중 정착 분야(예비신혼부부 웨딩플래너, 결혼비용, 신혼부부 건강검진·HPV 접종) 기준; 금액 미기재; 매월 접수기간은 enum에 맞지 않아 always로 표기"
   },
   "normalized_at": "2026-11-22T06:46:39+00:00",
-  "youth_relevance": "core"
+  "youth_relevance": null
  },
  {
   "service_id": "460000000130",
@@ -4083,7 +4083,7 @@
    "notes": "거주요건 문구 없음(군 사업으로 추정); 연간 한도 여부 불명"
   },
   "normalized_at": "2026-11-22T06:46:39+00:00",
-  "youth_relevance": "includes"
+  "youth_relevance": null
  },
  {
   "service_id": "467000000105",
@@ -4941,7 +4941,7 @@
    "notes": null
   },
   "normalized_at": "2026-11-22T06:46:39+00:00",
-  "youth_relevance": "core"
+  "youth_relevance": null
  },
  {
   "service_id": "481000000376",
@@ -5510,7 +5510,7 @@
    "notes": "최대액은 월 10만원×48개월 계산값. 반기별 지급 신청"
   },
   "normalized_at": "2026-11-22T06:46:39+00:00",
-  "youth_relevance": "includes"
+  "youth_relevance": null
  },
  {
   "service_id": "484000000131",
@@ -5713,7 +5713,7 @@
    "notes": null
   },
   "normalized_at": "2026-11-22T06:46:39+00:00",
-  "youth_relevance": "core"
+  "youth_relevance": null
  },
  {
   "service_id": "486000000133",
@@ -5912,7 +5912,7 @@
    "notes": "최대액은 연 100만원×3년 계산값. 무주택 요건·거주 요건 명시 없음. 연령 적용 범위 불명"
   },
   "normalized_at": "2026-11-22T06:46:39+00:00",
-  "youth_relevance": "core"
+  "youth_relevance": null
  },
  {
   "service_id": "488000000105",
@@ -5984,7 +5984,7 @@
    "notes": "연령 적용 범위(부부 모두/1인) 불명, 분할 금액 명시 없음"
   },
   "normalized_at": "2026-11-22T06:46:39+00:00",
-  "youth_relevance": "core"
+  "youth_relevance": null
  },
  {
   "service_id": "488000000136",
@@ -6055,7 +6055,7 @@
    "notes": "대상은 예비부부이나 지원내용은 결혼식을 한 부부로 표현. 연령 적용 범위 불명"
   },
   "normalized_at": "2026-11-22T06:46:39+00:00",
-  "youth_relevance": "core"
+  "youth_relevance": null
  },
  {
   "service_id": "489000000140",
@@ -6760,7 +6760,7 @@
    "notes": null
   },
   "normalized_at": "2026-11-22T06:46:39+00:00",
-  "youth_relevance": "core"
+  "youth_relevance": null
  },
  {
   "service_id": "494000000234",
@@ -7224,7 +7224,7 @@
    "notes": null
   },
   "normalized_at": "2026-11-22T06:46:39+00:00",
-  "youth_relevance": "core"
+  "youth_relevance": null
  },
  {
   "service_id": "512000000112",
@@ -8060,7 +8060,7 @@
    "notes": "연령 요건(결혼식일 기준 19~39세)이 부부 모두인지 1인인지 불명확"
   },
   "normalized_at": "2026-11-22T06:46:39+00:00",
-  "youth_relevance": "includes"
+  "youth_relevance": null
  },
  {
   "service_id": "525000000124",
@@ -8976,7 +8976,7 @@
    "notes": "'청년' 결혼당사자로 표기되나 연령 기준 수치 없음"
   },
   "normalized_at": "2026-11-22T06:46:39+00:00",
-  "youth_relevance": "includes"
+  "youth_relevance": null
  },
  {
   "service_id": "545000000192",
@@ -9050,7 +9050,7 @@
    "notes": "청년 연령 기준 수치가 원문에 없음(조건_연령 19~39 참고). 신청 시기(월) 미기재"
   },
   "normalized_at": "2026-11-22T06:46:39+00:00",
-  "youth_relevance": "core"
+  "youth_relevance": null
  },
  {
   "service_id": "546000000108",
@@ -9181,7 +9181,7 @@
    "notes": "청년(19~45세) 대상 사업 내 신혼부부 유형. 연령요건이 신혼부부에도 적용되는지 확인 필요"
   },
   "normalized_at": "2026-11-22T06:46:39+00:00",
-  "youth_relevance": "core"
+  "youth_relevance": null
  },
  {
   "service_id": "548000000124",
@@ -9910,7 +9910,7 @@
    "notes": "거주요건 원문에 명시 없음(여주시 사업으로 추정해 required=true). 무주택 요건 미기재"
   },
   "normalized_at": "2026-11-22T06:46:39+00:00",
-  "youth_relevance": "includes"
+  "youth_relevance": null
  },
  {
   "service_id": "570000000131",
@@ -13649,7 +13649,7 @@
    "age": {
     "min": null,
     "max": 39,
-    "scope": "대표자"
+    "scope": null
    },
    "income": {
     "kind": "none",
@@ -13663,7 +13663,8 @@
    "tags": [],
    "other": [
     "사업개시 3년 미만 또는 창업 준비 중",
-    "융자제한기업 제외"
+    "융자제한기업 제외",
+    "연령 기준은 대표자"
    ],
    "youth": {
     "independent_required": null,
@@ -14287,7 +14288,7 @@
    "age": {
     "min": 19,
     "max": 34,
-    "scope": "청년층 환급률 30%"
+    "scope": null
    },
    "income": {
     "kind": "none",
@@ -14301,7 +14302,8 @@
    "tags": [],
    "other": [
     "K-패스 참여 지자체 주민등록자",
-    "일반 20%·저소득 53%"
+    "일반 20%·저소득 53%",
+    "청년층 환급률 30%"
    ],
    "youth": {
     "independent_required": null,
@@ -14643,7 +14645,7 @@
    "age": {
     "min": 19,
     "max": 39,
-    "scope": "청년 월세 대상"
+    "scope": null
    },
    "income": {
     "kind": "none",
@@ -21674,7 +21676,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "고흥군",
+    "scope": null,
     "min_months": null,
     "text": "고흥군 출생등록 후 타 시군 1년 이상 거주 뒤 전입, 또는 고흥군 5년 이상 거주 후 타 시군 1년 이상 거주 뒤 전입"
    },
@@ -21743,7 +21745,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "고흥군",
+    "scope": null,
     "min_months": null,
     "text": "주민등록상 주소지가 고흥군"
    },
@@ -21814,9 +21816,9 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "고흥군",
+    "scope": null,
     "min_months": null,
-    "text": null
+    "text": "고흥군"
    },
    "marriage": {
     "max_years": null,
@@ -21881,7 +21883,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "화순군",
+    "scope": null,
     "min_months": null,
     "text": "신청일부터 계속 화순군에 주민등록"
    },
@@ -21950,7 +21952,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "강진군",
+    "scope": null,
     "min_months": 3,
     "text": "타 시군구에서 강진군으로 전입 신고 후 3개월 이상 거주"
    },
@@ -22020,9 +22022,9 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "해남군",
+    "scope": null,
     "min_months": null,
-    "text": "관내 거주"
+    "text": "관내 거주 (해남군)"
    },
    "marriage": {
     "max_years": null,
@@ -22087,7 +22089,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "영암군",
+    "scope": null,
     "min_months": null,
     "text": "주민등록상 주소지 영암군"
    },
@@ -22158,7 +22160,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "영암군",
+    "scope": null,
     "min_months": null,
     "text": "영암군 소재 민간 월세주택 거주"
    },
@@ -22228,7 +22230,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "영광군",
+    "scope": null,
     "min_months": null,
     "text": "공고일 현재 영광군 주민등록"
    },
@@ -22297,7 +22299,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "경주시",
+    "scope": null,
     "min_months": null,
     "text": "경주시에 주민등록"
    },
@@ -22437,9 +22439,9 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "영천시",
+    "scope": null,
     "min_months": null,
-    "text": "영천에 주소를 둔 현역 군복무 청년"
+    "text": "영천에 주소를 둔 현역 군복무 청년 (영천시)"
    },
    "marriage": {
     "max_years": null,
@@ -22506,7 +22508,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "상주시",
+    "scope": null,
     "min_months": null,
     "text": "공고일 현재 상주시 거주"
    },
@@ -22578,9 +22580,9 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "경상북도",
+    "scope": null,
     "min_months": null,
-    "text": "경북도내 주소지"
+    "text": "경북도내 주소지 (경상북도)"
    },
    "marriage": {
     "max_years": null,
@@ -22647,9 +22649,9 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "영덕군",
+    "scope": null,
     "min_months": null,
-    "text": "주민등록상 주소 영덕"
+    "text": "주민등록상 주소 영덕 (영덕군)"
    },
    "marriage": {
     "max_years": null,
@@ -22719,7 +22721,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "거제시",
+    "scope": null,
     "min_months": null,
     "text": "신청일 기준 거제시 주민등록"
    },
@@ -22793,7 +22795,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "함안군",
+    "scope": null,
     "min_months": null,
     "text": "함안군으로 전입"
    },
@@ -22934,7 +22936,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "광주시",
+    "scope": null,
     "min_months": null,
     "text": "광주시에 주민등록"
    },
@@ -23004,7 +23006,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "계룡시",
+    "scope": null,
     "min_months": null,
     "text": "계룡시 거주"
    },
@@ -23075,7 +23077,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "양주시",
+    "scope": null,
     "min_months": null,
     "text": "양주시 거주"
    },
@@ -23144,7 +23146,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "양주시",
+    "scope": null,
     "min_months": null,
     "text": "양주시 거주"
    },
@@ -23213,7 +23215,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "포천시",
+    "scope": null,
     "min_months": null,
     "text": "공고일 기준 포천시 주민등록 및 관내 사업장 운영"
    },
@@ -23354,7 +23356,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "창원시",
+    "scope": null,
     "min_months": null,
     "text": "신청일 현재 창원시 거주"
    },
@@ -23425,9 +23427,9 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "충청남도",
+    "scope": null,
     "min_months": null,
-    "text": "공고일 현재 충남 거주"
+    "text": "공고일 현재 충남 거주 (충청남도)"
    },
    "marriage": {
     "max_years": null,
@@ -23566,7 +23568,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "세종시",
+    "scope": null,
     "min_months": null,
     "text": "공고일 기준 세종시 주민등록"
    },
@@ -26172,7 +26174,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "sido",
+    "scope": null,
     "min_months": null,
     "text": "경기도민"
    },
@@ -26309,7 +26311,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "sido",
+    "scope": null,
     "min_months": null,
     "text": "강원특별자치도 거주"
    },
@@ -26656,7 +26658,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "sido",
+    "scope": null,
     "min_months": null,
     "text": "전북특별자치도 주민등록"
    },
@@ -26726,7 +26728,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "sido",
+    "scope": null,
     "min_months": null,
     "text": "도내 거주"
    },
@@ -26862,7 +26864,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "sido",
+    "scope": null,
     "min_months": null,
     "text": "경북 도내"
    },
@@ -26931,7 +26933,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "sido",
+    "scope": null,
     "min_months": null,
     "text": "경북 도내 소재"
    },
@@ -27001,7 +27003,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "sido",
+    "scope": null,
     "min_months": null,
     "text": "경북 도내 주민등록"
    },
@@ -27071,7 +27073,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "sido",
+    "scope": null,
     "min_months": null,
     "text": "경남 거주"
    },
@@ -27141,7 +27143,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "sido",
+    "scope": null,
     "min_months": null,
     "text": "도내 주민등록"
    },
@@ -27211,7 +27213,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "sido",
+    "scope": null,
     "min_months": null,
     "text": "경남 거주, 직장 소재지 경남"
    },
@@ -27281,7 +27283,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "sido",
+    "scope": null,
     "min_months": null,
     "text": "경남도민"
    },
@@ -27691,7 +27693,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "sido",
+    "scope": null,
     "min_months": null,
     "text": "제주 전입·이사 후 전입신고"
    },
@@ -27745,9 +27747,9 @@
   "source_hash": "8a7f768c273a46f5",
   "name": "취업준비 청년 자격증 등 응시료 지원 사업",
   "org_name": "제주특별자치도",
-  "level": "sigungu",
+  "level": "sido",
   "sido": "제주특별자치도",
-  "sigungu": "서귀포시",
+  "sigungu": null,
   "relevance": null,
   "youth_relevance": "core",
   "category": "employment",
@@ -27758,7 +27760,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "sigungu",
+    "scope": null,
     "min_months": null,
     "text": "서귀포시"
    },
@@ -27828,7 +27830,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "sido",
+    "scope": null,
     "min_months": null,
     "text": "제주 거주"
    },
@@ -27898,7 +27900,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "sido",
+    "scope": null,
     "min_months": 36,
     "text": "주민등록 합산 36개월 이상"
    },
@@ -28108,7 +28110,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "sido",
+    "scope": null,
     "min_months": null,
     "text": "도내 거주"
    },
@@ -28177,7 +28179,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "sido",
+    "scope": null,
     "min_months": null,
     "text": "도내 청년"
    },
@@ -28931,8 +28933,8 @@
   "source_hash": "0d4e230797d515ed",
   "name": "매입임대 지원(청년)",
   "org_name": "대구도시개발공사",
-  "level": "sigungu",
-  "sido": null,
+  "level": "sido",
+  "sido": "대구광역시",
   "sigungu": null,
   "relevance": null,
   "youth_relevance": "core",
@@ -29014,7 +29016,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "sido",
+    "scope": null,
     "min_months": null,
     "text": "도내 청년"
    },
@@ -29083,7 +29085,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "sido",
+    "scope": null,
     "min_months": null,
     "text": "경기도 내 전통시장 등 창업 희망 청년"
    },
@@ -29154,7 +29156,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "sido",
+    "scope": null,
     "min_months": null,
     "text": "경상북도 내 소재 업체"
    },
@@ -29167,7 +29169,7 @@
    "age": {
     "min": 18,
     "max": 39,
-    "scope": "청년창업 유형"
+    "scope": null
    },
    "income": {
     "kind": "none",
@@ -29213,7 +29215,7 @@
   "name": "광주광역시 청년창업 특례보증 안내",
   "org_name": "광주신용보증재단",
   "level": "sido",
-  "sido": "광주광역시",
+  "sido": "전남광주통합특별시",
   "sigungu": null,
   "relevance": null,
   "youth_relevance": "core",
@@ -29284,8 +29286,8 @@
   "source_hash": "795301c819b81bad",
   "name": "청년도전지원사업",
   "org_name": "(재)대전일자리경제진흥원",
-  "level": "sigungu",
-  "sido": null,
+  "level": "sido",
+  "sido": "대전광역시",
   "sigungu": null,
   "relevance": null,
   "youth_relevance": "core",
@@ -29369,7 +29371,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "sido",
+    "scope": null,
     "min_months": null,
     "text": "제주특별자치도 중소기업경영안정자금 추천서 필요"
    },
@@ -29382,7 +29384,7 @@
    "age": {
     "min": null,
     "max": 39,
-    "scope": "청년창업기업 요건"
+    "scope": null
    },
    "income": {
     "kind": "none",
@@ -29394,7 +29396,9 @@
    "homeless_required": false,
    "housing_limits": null,
    "tags": [],
-   "other": [],
+   "other": [
+    "청년창업기업 요건"
+   ],
    "youth": {
     "independent_required": null,
     "parent_income_max_median_pct": null,
@@ -29438,7 +29442,7 @@
   "eligibility": {
    "residency": {
     "required": true,
-    "scope": "sido",
+    "scope": null,
     "min_months": null,
     "text": "충남 소재 대학 졸업예정자"
    },

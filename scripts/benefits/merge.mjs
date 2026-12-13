@@ -13,7 +13,15 @@ export function serializeData(value) {
   return JSON.stringify(value, null, 1);
 }
 
-/** 기존 ID는 기존 항목을 그대로 두고(changed에는 해시가 달라진 ID만), 새 ID만 추가한다 */
+/** collect가 쓰는 필드(source_hash 제외)가 기존 항목과 다른지. 해시 알고리즘이 달라도 오탐하지 않는다 */
+function contentChanged(old, fresh) {
+  return Object.keys(fresh).some(
+    (k) =>
+      k !== 'source_hash' && JSON.stringify(old[k] ?? null) !== JSON.stringify(fresh[k] ?? null),
+  );
+}
+
+/** 기존 ID는 기존 항목을 그대로 두고(changed에는 내용이 달라진 ID만), 새 ID만 추가한다 */
 export function mergeSources(existing, fetched) {
   const known = new Map(existing.map((s) => [s.service_id, s]));
   const added = [];
@@ -30,7 +38,7 @@ export function mergeSources(existing, fetched) {
       continue;
     }
     kept.push(s.service_id);
-    if (old.source_hash !== s.source_hash) changed.push(s.service_id);
+    if (contentChanged(old, s)) changed.push(s.service_id);
   }
   return { sources: [...existing, ...fresh], added, changed, kept };
 }
@@ -55,6 +63,16 @@ export function mergeNormalized(existing, batches) {
   return rows;
 }
 
+/** 합친 뒤 검증하고, 오류가 있으면 던진다(호출자는 아무것도 쓰지 않는다) */
+export function mergeAndValidate(existing, batches) {
+  const merged = mergeNormalized(existing, batches);
+  const errors = validateNormalized(merged);
+  if (errors.length) {
+    throw new Error(`검증 오류 ${errors.length}건\n${errors.map((e) => `- ${e}`).join('\n')}`);
+  }
+  return merged;
+}
+
 function countBy(rows, key) {
   const out = {};
   for (const r of rows) out[r[key]] = (out[r[key]] ?? 0) + 1;
@@ -67,15 +85,14 @@ function main(files) {
     process.exit(1);
   }
   const batches = files.map((f) => JSON.parse(readFileSync(f, 'utf8')));
-  const merged = mergeNormalized(JSON.parse(readFileSync(NORMALIZED_PATH, 'utf8')), batches);
-  writeFileSync(NORMALIZED_PATH, serializeData(merged));
-
-  const errors = validateNormalized(merged);
-  if (errors.length) {
-    console.error(`검증 오류 ${errors.length}건`);
-    for (const e of errors) console.error(`- ${e}`);
+  let merged;
+  try {
+    merged = mergeAndValidate(JSON.parse(readFileSync(NORMALIZED_PATH, 'utf8')), batches);
+  } catch (e) {
+    console.error(`${e.message}\n아무것도 쓰지 않았습니다.`);
     process.exit(1);
   }
+  writeFileSync(NORMALIZED_PATH, serializeData(merged));
 
   const youth = merged.filter((r) => r.youth_relevance);
   console.log(`합계 ${merged.length}건 (청년 ${youth.length}건)`);

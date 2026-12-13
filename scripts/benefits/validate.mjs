@@ -1,4 +1,9 @@
-// 정규화한 혜택 행 검증. 열거값은 entities/benefits/model/types.ts와 같게 유지한다.
+// 정규화한 혜택 행 검증. 열거값은 entities/benefits/model/types.ts와 DB 마이그레이션(supabase/migrations)의 check 제약과 같게 유지한다.
+import { readFileSync } from 'node:fs';
+
+const REGIONS = JSON.parse(
+  readFileSync(new URL('../../data/regions.json', import.meta.url), 'utf8'),
+);
 const RELEVANCE = ['core', 'includes', 'incidental'];
 const LEVEL = ['national', 'sido', 'sigungu', 'other'];
 const CATEGORY = [
@@ -27,6 +32,10 @@ const BENEFIT_TYPE = [
   'housing',
   'other',
 ];
+const SCOPE = ['both', 'either', 'applicant'];
+const INCOME_KIND = ['median_pct', 'annual_krw', 'none', 'other'];
+const DEADLINE_TYPE = ['always', 'period', 'annual', 'budget', 'varies', 'unknown'];
+const CONFIDENCE = ['high', 'medium', 'low'];
 const EMPLOYMENT = ['employed', 'job_seeking', 'student', 'founder', 'other'];
 const REQUIRED_KEYS = [
   'service_id',
@@ -100,6 +109,20 @@ export function validateNormalized(rows) {
     if (row.benefit_type != null && !BENEFIT_TYPE.includes(row.benefit_type)) {
       err(`benefit_type 값이 올바르지 않음: ${row.benefit_type}`);
     }
+    const checkEnum = (path, value, allowed) => {
+      if (value !== undefined && value !== null && !allowed.includes(value))
+        err(`${path} 값이 올바르지 않음: ${value} (${allowed.join('/')})`);
+    };
+    if (isObject(row.eligibility)) {
+      checkEnum('eligibility.residency.scope', row.eligibility.residency?.scope, SCOPE);
+      checkEnum('eligibility.age.scope', row.eligibility.age?.scope, SCOPE);
+      checkEnum('eligibility.income.kind', row.eligibility.income?.kind, INCOME_KIND);
+    }
+    checkEnum('application.deadline_type', row.application?.deadline_type, DEADLINE_TYPE);
+    checkEnum('review.confidence', row.review?.confidence, CONFIDENCE);
+    if (row.sido != null && !(row.sido in REGIONS)) err(`sido가 regions.json에 없음: ${row.sido}`);
+    if (row.level === 'sigungu' && (!row.sido || !row.sigungu))
+      err('level이 sigungu이면 sido와 sigungu가 필요함');
     if (isObject(row.eligibility) && row.eligibility.youth !== undefined) {
       for (const e of checkYouth(row.eligibility.youth)) err(e);
     }

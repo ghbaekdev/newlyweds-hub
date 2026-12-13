@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { mergeNormalized, mergeSources, serializeData } from './merge.mjs';
+import { mergeAndValidate, mergeNormalized, mergeSources, serializeData } from './merge.mjs';
 
 test('keeps existing sources byte for byte and reports changed hashes', () => {
   const old = { service_id: 'a', source_hash: 'old', 서비스명: '기존' };
   const { sources, added, changed, kept } = mergeSources(
     [old],
     [
-      { ...old, source_hash: 'new' },
+      { ...old, 서비스명: '바뀜' },
       { service_id: 'b', source_hash: 'x' },
     ],
   );
@@ -73,4 +73,20 @@ test('a no-op merge writes data/benefits.sources.json back byte for byte', () =>
 test('a no-op merge writes data/benefits.normalized.json back byte for byte', () => {
   const file = readFileSync('data/benefits.normalized.json', 'utf8');
   assert.equal(serializeData(mergeNormalized(JSON.parse(file), [])), file);
+});
+
+test('refuses to merge a batch that fails validation', () => {
+  const existing = JSON.parse(readFileSync('data/benefits.normalized.json', 'utf8'));
+  const bad = structuredClone(existing[0]);
+  bad.service_id = 'bad-1';
+  bad.eligibility.residency = { required: true, scope: '고흥군', min_months: null, text: null };
+  assert.throws(() => mergeAndValidate(existing, [[bad]]), /residency\.scope/);
+  assert.doesNotThrow(() => mergeAndValidate(existing, [[]]));
+});
+
+test('does not report a changed id when only the hash algorithm differs', () => {
+  const old = { service_id: 'a', source_hash: 'old', 서비스명: '기존', 지원대상: null };
+  const { changed, kept } = mergeSources([old], [{ ...old, source_hash: 'other-algorithm' }]);
+  assert.deepEqual(changed, []);
+  assert.deepEqual(kept, ['a']);
 });

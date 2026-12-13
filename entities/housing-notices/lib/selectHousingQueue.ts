@@ -1,10 +1,11 @@
+import { HOUSING_DETAIL_SCHEMA } from '../model/housingDetail.ts';
 import type { MyhomeCatalogItem } from '../model/myhomeCatalog';
 import { currentHousingDetail } from './currentHousingDetail.ts';
 import { housingApplicationPeriod } from './housingApplicationPeriod.ts';
 import { housingDocumentVersion } from './housingDocuments.ts';
 import { isCapitalArea, isHousingDetailTarget } from './isHousingDetailTarget.ts';
 
-export const HOUSING_DAILY_LIMIT = 10;
+const DEFAULT_DAILY_LIMIT = 10;
 export const HOUSING_MAX_REJECTIONS = 3;
 
 export const SubmissionOutcome = {
@@ -15,7 +16,20 @@ export const SubmissionOutcome = {
 } as const;
 export type SubmissionOutcome = (typeof SubmissionOutcome)[keyof typeof SubmissionOutcome];
 
-export type DocumentRow = { notice_slug: string; document_version: string };
+/** schema_version이 없으면(마이그레이션 전) 1로 본다. */
+export type DocumentRow = {
+  notice_slug: string;
+  document_version: string;
+  schema_version?: number;
+};
+
+const isCurrentSchema = (row: DocumentRow) => (row.schema_version ?? 1) === HOUSING_DETAIL_SCHEMA;
+
+/** 하루 게시 상한. 환경 변수 값이 양의 정수면 그 값, 아니면 기본값이다. */
+export function housingDailyLimit(env?: string) {
+  const value = Number(env);
+  return Number.isInteger(value) && value > 0 ? value : DEFAULT_DAILY_LIMIT;
+}
 type QueueInput = {
   notices: MyhomeCatalogItem[];
   details: DocumentRow[];
@@ -26,15 +40,22 @@ type QueueInput = {
 export function countRejections(notice: MyhomeCatalogItem, rejections: DocumentRow[]) {
   const version = housingDocumentVersion(notice);
   return rejections.filter(
-    (row) => row.notice_slug === notice.slug && row.document_version === version,
+    (row) =>
+      row.notice_slug === notice.slug && row.document_version === version && isCurrentSchema(row),
   ).length;
 }
 
-function findCurrent(notice: MyhomeCatalogItem, details: DocumentRow[]) {
+function findDetail(notice: MyhomeCatalogItem, details: DocumentRow[]) {
   return currentHousingDetail(
     notice,
     details.find((row) => row.notice_slug === notice.slug),
   );
+}
+
+/** 현재 원문이고 현재 규격인 상세만. 옛 규격 상세는 화면에는 남지만 다시 정리 대상이다. */
+function findCurrent(notice: MyhomeCatalogItem, details: DocumentRow[]) {
+  const detail = findDetail(notice, details);
+  return detail && isCurrentSchema(detail) ? detail : undefined;
 }
 
 export function pendingHousingNotices({ notices, details, rejections, now }: QueueInput) {
@@ -49,15 +70,19 @@ export function pendingHousingNotices({ notices, details, rejections, now }: Que
 
 export function selectHousingQueue({
   publishedToday,
-  limit = HOUSING_DAILY_LIMIT - publishedToday,
+  limit = housingDailyLimit() - publishedToday,
   ...input
 }: QueueInput & { publishedToday: number; limit?: number }) {
   const deadline = (notice: MyhomeCatalogItem) =>
     housingApplicationPeriod(notice).closesAt ?? Number.MAX_SAFE_INTEGER;
   return pendingHousingNotices(input)
     .sort(
-      // 수도권 밖 분양은 임대가 밀리지 않도록 뒤에 세운다.
-      (a, b) => Number(isCapitalArea(b)) - Number(isCapitalArea(a)) || deadline(a) - deadline(b),
+      // 상세가 아예 없는 공고가 먼저, 옛 규격 재정리는 그 뒤. 수도권 밖 분양은 임대가 밀리지 않도록 뒤에 세운다.
+      (a, b) =>
+        Number(Boolean(findDetail(a, input.details))) -
+          Number(Boolean(findDetail(b, input.details))) ||
+        Number(isCapitalArea(b)) - Number(isCapitalArea(a)) ||
+        deadline(a) - deadline(b),
     )
     .slice(0, Math.max(0, limit));
 }

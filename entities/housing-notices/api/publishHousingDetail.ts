@@ -3,7 +3,7 @@ import 'server-only';
 import { createAdminClient } from '@/shared/lib/supabase/createAdminClient';
 
 import { housingApplicationPeriod } from '../lib/housingApplicationPeriod';
-import type { HousingDetail } from '../model/housingDetail';
+import { HOUSING_DETAIL_SCHEMA, type HousingDetail } from '../model/housingDetail';
 import type { MyhomeCatalogItem } from '../model/myhomeCatalog';
 
 const timestamp = (value: number | null) => (value === null ? null : new Date(value).toISOString());
@@ -21,6 +21,7 @@ export async function publishHousingDetail(
     .upsert({
       notice_slug: notice.slug,
       document_version: version,
+      schema_version: HOUSING_DETAIL_SCHEMA,
       result,
       organized_at: new Date().toISOString(),
       regions: facts.regions.map(({ sido, sigungu }) => (sigungu ? `${sido}|${sigungu}` : sido)),

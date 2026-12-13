@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { housingDocumentVersion } from './housingDocuments.ts';
-import { selectHousingQueue, submissionOutcome } from './selectHousingQueue.ts';
+import {
+  countRejections,
+  housingDailyLimit,
+  pendingHousingNotices,
+  selectHousingQueue,
+  submissionOutcome,
+} from './selectHousingQueue.ts';
 
 const now = Date.parse('2026-12-12T17:00:00+09:00');
 const notice = (slug, fields) => ({
@@ -18,7 +24,11 @@ const notice = (slug, fields) => ({
   endsOn: '2026-12-20',
   ...fields,
 });
-const row = (item) => ({ notice_slug: item.slug, document_version: housingDocumentVersion(item) });
+const row = (item) => ({
+  notice_slug: item.slug,
+  document_version: housingDocumentVersion(item),
+  schema_version: 2,
+});
 const input = (fields) => ({
   notices: [notice('gh-1')],
   details: [],
@@ -106,4 +116,56 @@ test('a repeated submission of published documents is not a new attempt', () => 
     submissionOutcome(input({ rejections: [rejected, rejected, rejected] }), 'gh-1', version),
     'closed',
   );
+});
+
+const schemaRow = (item, schema_version) => ({ ...row(item), schema_version });
+const unversioned = (item) => ({
+  notice_slug: item.notice_slug,
+  document_version: item.document_version,
+});
+
+test('detail with an old schema goes back to the queue', () => {
+  const a = notice('gh-1');
+  const details = [schemaRow(a, 1)];
+  assert.deepEqual(
+    pendingHousingNotices({ notices: [a], details, rejections: [], now }).map((n) => n.slug),
+    ['gh-1'],
+  );
+});
+
+test('missing schema_version counts as 1', () => {
+  const a = notice('gh-1');
+  assert.equal(
+    pendingHousingNotices({ notices: [a], details: [unversioned(row(a))], rejections: [], now })
+      .length,
+    1,
+  );
+});
+
+test('current schema detail is published', () => {
+  const a = notice('gh-1');
+  const details = [schemaRow(a, 2)];
+  assert.equal(
+    submissionOutcome(input({ details }), 'gh-1', housingDocumentVersion(a)),
+    'published',
+  );
+});
+
+test('rejections are counted per schema version', () => {
+  const a = notice('gh-1');
+  assert.equal(countRejections(a, Array(3).fill(schemaRow(a, 1))), 0);
+  assert.equal(countRejections(a, Array(3).fill(schemaRow(a, 2))), 3);
+});
+
+test('notices without a detail come before old-schema re-extraction', () => {
+  const a = notice('a', { endsOn: '2026-12-15' });
+  const b = notice('b', { endsOn: '2026-12-30' });
+  assert.deepEqual(slugs({ notices: [a, b], details: [schemaRow(a, 1)] }), ['b', 'a']);
+});
+
+test('daily limit can be overridden', () => {
+  assert.equal(housingDailyLimit(undefined), 10);
+  assert.equal(housingDailyLimit('40'), 40);
+  assert.equal(housingDailyLimit('-1'), 10);
+  assert.equal(housingDailyLimit('abc'), 10);
 });

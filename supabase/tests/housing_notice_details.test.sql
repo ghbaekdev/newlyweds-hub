@@ -1,7 +1,12 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(6);
+select plan(10);
+
+select has_column('public', 'housing_notice_details', 'schema_version', 'details carry a schema version');
+select col_default_is('public', 'housing_notice_details', 'schema_version', '1', 'details default to schema 1');
+select has_column('public', 'housing_detail_submissions', 'schema_version', 'submissions carry a schema version');
+select col_default_is('public', 'housing_detail_submissions', 'schema_version', '1', 'submissions default to schema 1');
 
 set local role service_role;
 select lives_ok($$

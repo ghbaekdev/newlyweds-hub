@@ -29,6 +29,14 @@ export const EmploymentStatus = {
 } as const;
 export type EmploymentStatus = (typeof EmploymentStatus)[keyof typeof EmploymentStatus];
 
+export const EmploymentStatusLabel: Record<EmploymentStatus, string> = {
+  [EmploymentStatus.EMPLOYED]: '재직',
+  [EmploymentStatus.JOB_SEEKING]: '구직 중',
+  [EmploymentStatus.STUDENT]: '학생',
+  [EmploymentStatus.FOUNDER]: '창업',
+  [EmploymentStatus.OTHER]: '그 외',
+};
+
 export type HousingConditions = {
   applicantBirthYear?: number | null;
   partnerBirthYear?: number | null;

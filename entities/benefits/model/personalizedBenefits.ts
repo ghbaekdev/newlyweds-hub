@@ -49,6 +49,7 @@ export type BenefitAssessment = {
   reasons: string[];
   householdStatus?: BenefitCheck;
   propertyStatus?: BenefitCheck;
+  inferred?: (keyof BenefitAnswers)[];
   routes?: { label: string; status: BenefitCheck; application: string; reasons: string[] }[];
 };
 

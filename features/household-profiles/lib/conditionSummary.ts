@@ -1,5 +1,6 @@
 import type { HouseholdProfile } from '@/entities/household-profiles/model/types';
 
+import { EmploymentStatusLabel } from '../../../entities/household-profiles/model/types.ts';
 import { formatKrw } from '../../../entities/housing-notices/lib/formatHousingFacts.ts';
 import { type ConditionPatch, conditionQuestions } from './conditionDraft.ts';
 
@@ -45,13 +46,7 @@ const choices: Record<string, Record<string, string>> = {
     parents: '부모님 집',
     other: '그 외',
   },
-  employmentStatus: {
-    employed: '재직',
-    job_seeking: '구직 중',
-    student: '학생',
-    founder: '창업',
-    other: '그 외',
-  },
+  employmentStatus: EmploymentStatusLabel,
 };
 
 export const unenteredCondition = '미입력';

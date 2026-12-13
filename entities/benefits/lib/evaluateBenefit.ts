@@ -10,6 +10,7 @@ import { BenefitDecision, BenefitMode } from '../model/personalizedBenefits.ts';
 import type { Benefit } from '../model/types';
 import { DeadlineType, EligibilityScope } from '../model/types.ts';
 import { dateYearsBefore, registeredResidency } from './benefitResidency.ts';
+import { inferLocalYouth, youthEligibilityNotes } from './youthEligibilityNotes.ts';
 
 type Check = { value: boolean | undefined; reason: string };
 type Route = NonNullable<BenefitAssessment['routes']>[number];
@@ -104,6 +105,7 @@ function guaranteeChecks(
 ) {
   const { profile } = context;
   const married = profile?.marriage_status === 'married';
+  const localYouth = answers.localYouth ?? inferLocalYouth(profile, asOf);
   const ownership = any(
     owned(profile?.housing_conditions?.householdHomeOwnership),
     answers.applicantOwnsRight,
@@ -125,14 +127,14 @@ function guaranteeChecks(
     {
       label: '청년',
       checks: [
-        check(answers.localYouth, '신청 지자체의 청년 연령 기준'),
+        check(localYouth, '신청 지자체의 청년 연령 기준'),
         check(limit(answers.annualIncome, 50_000_000), '증빙 연소득 5,000만 원 이하'),
       ],
     },
     {
       label: '청년 외 일반',
       checks: [
-        check(invert(answers.localYouth), '신청 지자체의 청년 연령 기준에 해당하지 않음'),
+        check(invert(localYouth), '신청 지자체의 청년 연령 기준에 해당하지 않음'),
         check(limit(answers.annualIncome, 60_000_000), '증빙 연소득 6,000만 원 이하'),
       ],
     },
@@ -186,6 +188,9 @@ function guaranteeChecks(
     householdStatus: combine(incomeRoutes.map(({ checks }) => status([...household, ...checks]))),
     propertyStatus: status(property),
     routes,
+    ...(answers.localYouth === undefined && localYouth !== undefined
+      ? { inferred: ['localYouth' as const] }
+      : {}),
   };
 }
 
@@ -247,6 +252,7 @@ export function evaluateBenefit(
       application,
       reasons: [
         '개인 자격 기준은 공식 안내에서 확인해 주세요.',
+        ...youthEligibilityNotes(benefit, context.profile, asOf),
         ...(context.mode !== BenefitMode.CURRENT && benefit.residency_required
           ? [
               benefit.eligibility?.residency?.text ??

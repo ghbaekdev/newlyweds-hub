@@ -54,7 +54,7 @@ views/{domain}/ui/{Domain}View.tsx        — 조합
 app/{route}/page.tsx                      — <View />만 렌더
 ```
 
-Canonical example: `/housing`
+Canonical example: `/benefits/raw` (`/api/gov24/*`, `useGov24Request`)
 
 ## Feature model / lib 분리
 

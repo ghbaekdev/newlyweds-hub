@@ -61,11 +61,12 @@ app → views → widgets → features → entities → shared
 
 ## 현재 도메인 구조
 
-| 도메인                            | entities | features | widgets | views | 라우트                          |
-| --------------------------------- | -------- | -------- | ------- | ----- | ------------------------------- |
-| `benefits` (Supabase 정규화 혜택) | ✓        | ✓        | ✓       | ✓     | `/benefits`                     |
-| `gov24-services` (보조금24 원본)  | ✓        | ✓        | ✓       | ✓     | `/benefits/raw`, `/api/gov24/*` |
-| `housing-notices` (청약홈·마이홈) | ✓        | ✓        | ✓       | ✓     | `/housing`, `/api/housing`      |
+| 도메인                                       | entities | features | widgets | views | 라우트                                               |
+| -------------------------------------------- | -------- | -------- | ------- | ----- | ---------------------------------------------------- |
+| `benefits` (Supabase 정규화 혜택)            | ✓        | ✓        | ✓       | ✓     | `/benefits`                                          |
+| `gov24-services` (보조금24 원본)             | ✓        | ✓        | ✓       | ✓     | `/benefits/raw`, `/api/gov24/*`                      |
+| `housing-notices` (마이홈·SH·GH·LH 카탈로그) | ✓        | ✓        | ✓       | ✓     | `/housing`, `/housing/[slug]`, `/api/housing/muse/*` |
+| `sale-notices` (청약홈 분양)                 | ✓        | ✓        | ✓       | ✓     | `/housing/sales`, `/housing/sales/[id]`              |
 
 ## Important Paths
 
@@ -82,3 +83,4 @@ app → views → widgets → features → entities → shared
 | 적재 스크립트              | `scripts/load-benefits.mjs`                  |
 | 주택 공고 수집·품질 보고   | `scripts/myhome/`                            |
 | Muse 작업 지시문           | `entities/housing-notices/data/muse-task.md` |
+| 청약홈 분양 수집           | `scripts/applyhome/sync.mjs`                 |

@@ -38,7 +38,7 @@ node --env-file=.env.local scripts/load-benefits.mjs
 
 ## 마이홈 주택 공고 동기화
 
-`/housing`은 마이홈과 SH·GH·LH의 공공임대·공공분양 목록을 보여준다. 수집은 화면 요청과 독립적으로 실행한다.
+`/housing`은 마이홈과 SH·GH·LH의 수도권 공공임대 목록을 보여준다. 같은 카탈로그의 분양 공고는 `/housing/sales`에 청약홈 공고와 함께 나온다. 수집은 화면 요청과 독립적으로 실행한다.
 
 ```bash
 python3 -m venv .cache/myhome-venv
@@ -50,7 +50,7 @@ MYHOME_PYTHON=.cache/myhome-venv/bin/python node --env-file=.env.local scripts/m
 - SH는 서울주거포털의 SH 임대·분양 목록, GH는 공식 분양·임대 게시판과 GH 청약센터, LH는 공공데이터포털의 분양임대공고문 조회 서비스(15058530)를 사용한다. 마이홈과 LH 서비스는 같은 인증키에 각각 활용 승인이 필요하다.
 - 마이홈과 같은 공고는 목록에 기관 공식 데이터 한 건을 표시한다. 같은 원문을 여러 단지나 모집 범위가 공유하면 개별 공고를 유지한다. 중복으로 숨긴 공고도 기존 상세 주소에서 열 수 있다. SH·GH·LH 출처가 일시적으로 실패하면 해당 출처의 이전 공고를 유지한다.
 - LH 정정공고는 공식 상세 페이지에 게시된 연결로 확인한다. 원공고와 정정본이 같은 모집 건이면 목록에 최신본만 표시한다. 이 확인은 PDF 처리 한도와 별도로 실행한다.
-- 접수 중·예정인 수도권 공고 가운데 오늘 확인하지 않은 원문을 최대 10건 확인한다. GitHub Actions는 `MYHOME_PARSE_LIMIT=100`으로 실행한다. `MYHOME_PARSE_LIMIT=0`은 원문 확인 없이 목록과 게시판 접수 일정을 갱신한다. `--notice=rent-21590`처럼 ID를 지정하면 해당 공고의 원문을 바로 다시 확인한다.
+- 접수 중·예정인 수도권 임대와 전국 분양 공고 가운데 오늘 확인하지 않은 원문을 최대 10건 확인한다. 수도권 밖 분양은 수도권 공고 뒤에 처리한다(Muse 대기 목록도 같다). GitHub Actions는 `MYHOME_PARSE_LIMIT=100`으로 실행한다. `MYHOME_PARSE_LIMIT=0`은 원문 확인 없이 목록과 게시판 접수 일정을 갱신한다. `--notice=rent-21590`처럼 ID를 지정하면 해당 공고의 원문을 바로 다시 확인한다.
 - 세 기관의 공식 공고에서 본문 PDF와 공급주택목록·임대조건 PDF/XLSX 별첨을 찾아 주소, 해시, 쪽수를 카탈로그에 적는다. 내용 정리는 Muse가 한다. 원문을 확보하지 못해도 목록과 공식 공고 링크는 표시하고, 확보하지 못한 이유는 실행 기록의 표에 나온다.
 - 같은 SHA-256의 원본과 쪽별 글자(`text.json`)는 한 번만 저장하고 재사용한다. 이 글자는 숫자 대조에만 쓴다. 정정공고 링크를 따라가고 실패한 원문 확인은 재시도 대상에 남긴다.
 - 운영 DB에 `20261122000100_myhome_catalog.sql`과 `20261206000000_housing_detail_publication.sql`을 적용한다. `--publish`는 기존 카탈로그와 로컬 목록을 이어받아 화면용 목록을 Supabase에 게시한다.
@@ -59,6 +59,21 @@ MYHOME_PYTHON=.cache/myhome-venv/bin/python node --env-file=.env.local scripts/m
 - 기본 브랜치의 **Sync Myhome notices** 작업은 매일 오후 4시 7분(한국 시간)에 예약된다. 첫 목록 게시와 전체 갱신은 **Actions → Sync Myhome notices → Run workflow**에서 실행한다. 당일 특정 공고의 정정을 재확인할 때는 운영 환경에서 `node --env-file=.env.local scripts/myhome/sync.mjs --publish --notice=공고ID`를 사용한다.
 - GitHub 러너에서 원본과 글자는 실행 중에만 보관한다. 별도 작업자에서 파일을 보관하려면 영속 디스크를 `MYHOME_DATA_DIR`로 지정한다.
 - 강제 종료로 `sync.lock`이 남으면 실행 중인 동기화 작업이 없는 것을 확인한 다음 해당 빈 디렉터리를 제거한다.
+
+## 청약홈 분양 공고 동기화
+
+`/housing/sales`는 청약홈 APT 공고(민영·공공분양·신혼희망타운)를 원본으로, 청약홈에 없는 카탈로그 분양 공고를 더해 보여준다.
+
+```bash
+node --env-file=.env.local scripts/applyhome/sync.mjs            # .cache/myhome/applyhome.json에만 쓴다
+node --env-file=.env.local scripts/applyhome/sync.mjs --publish  # Supabase applyhome_sales에 게시
+```
+
+- 모집공고일 기준 최근 120일의 공고와 공고별 주택형·특별공급 신청·경쟁률·당첨가점을 매번 모두 다시 받는다(약 130건, 15초 안팎). 분양전환 가능임대는 뺀다.
+- 국민·신혼희망타운 공고는 모집공고일과 제목의 지구·블록 표기가 같은 카탈로그 분양 공고와 묶는다. 정정 표시만 다른 공고는 하나로 보고, 후보가 둘 이상이면 묶지 않는다. 실행 끝에 유형별 묶인 건수와 묶지 못한 LH 공고를 출력한다.
+- 하나라도 받지 못하거나 0건이면 실패하고 이전 스냅샷을 그대로 둔다. `--publish`는 게시된 `myhome_catalog`와 묶고, 없으면 로컬 `catalog.json`을 쓴다.
+- 운영 DB에 `20261213000300_applyhome_sales.sql`을 SQL Editor로 적용한다. 적용 전이거나 게시 전이면 화면은 로컬 수집 결과를, 그것도 없으면 카탈로그 분양만 보여준다.
+- **Sync Myhome notices** 작업이 카탈로그 게시 다음 단계로 실행한다. 카탈로그 수집이 실패해도 이전 카탈로그와 묶어 실행한다.
 
 ## Muse 예약으로 공고 상세 정리
 

@@ -110,7 +110,7 @@ export const MaritalStatusOptions = Object.entries(MaritalStatusLabel).map(([val
 
 ## 조기 추상화 방지
 
-- 사용 사례가 다를 수 있다면 중복을 허용한다 (예: `loadAllServices`와 `loadHousing`의 파일 캐시 코드는 따로 둔다)
+- 사용 사례가 다를 수 있다면 중복을 허용한다 (예: 카탈로그 분양 공고와 청약홈 분양 공고는 각자의 entity에서 따로 다룬다)
 - 두 도메인 이상에서 같은 UI를 쓰게 되면 그때 `shared/ui`로 옮긴다
 
 ## Props Drilling 방지

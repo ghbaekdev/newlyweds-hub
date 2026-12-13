@@ -18,10 +18,7 @@ export default function SaleNoticesView({ sales, fetchedAt, applyhomeMissing }: 
   return (
     <main className="hub-page">
       <div className="hub-container hub-page-content">
-        <PageHeading
-          title="주택 공고"
-          description="전국에서 접수 중이거나 접수 예정인 분양 공고예요."
-        >
+        <PageHeading title="주택 공고" description="전국의 민영·공공분양·신혼희망타운 공고예요.">
           <p className="text-hub-muted flex items-center gap-1.5 text-sm">
             업데이트
             <time dateTime={fetchedAt}>

@@ -66,6 +66,8 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           MYHOME_PYTHON: python
+          MYHOME_RELAY_URL: https://zipalim.app/api/housing/muse/myhome
+          HOUSING_MUSE_TOKEN: ${{ secrets.HOUSING_MUSE_TOKEN }}
           MYHOME_PARSE_LIMIT: 100
       # 카탈로그 수집이 실패해도 이미 게시된 카탈로그와 묶어 분양 공고를 올린다.
       - name: Publish Applyhome sales
@@ -101,3 +103,5 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           MYHOME_PYTHON: python
+          MYHOME_RELAY_URL: https://zipalim.app/api/housing/muse/myhome
+          HOUSING_MUSE_TOKEN: ${{ secrets.HOUSING_MUSE_TOKEN }}

@@ -94,9 +94,22 @@ node --env-file=.env.local scripts/geocode/sync.mjs --dry-run  # 조회만 하�
 - 요청 사이에 100ms를 두고 두 건씩 조회한다. `KAKAO_RESTAPI_KEY`가 없으면 안내만 하고 끝낸다.
 - Muse 결과가 게시되면 `POST /api/housing/muse/results`가 응답 뒤에 그 공고의 주소를 최대 50개 조회한다. 실패해도 응답은 바뀌지 않고 서버 로그에만 남는다.
 - **Sync Myhome notices** 작업이 청약홈 분양 게시 다음 단계로 실행하고, 캐시 비우기 단계에서 `geocoded-addresses` 태그를 비운다. GitHub 저장소 시크릿에 `KAKAO_RESTAPI_KEY`(선택으로 `VWORLD_API_KEY`)를 등록한다.
-- 운영 DB에 `20261214000100_geocoded_addresses.sql`을 SQL Editor로 적용한다. 적용 전이면 지도에 핀이 없고 스크립트의 저장이 실패한다.
+- 운영 DB에 `20261214000100_geocoded_addresses.sql`을 SQL Editor로 적용한다. 적용 전이면 지도에 핀이 없고 스크립트의 저장이 실패한다. 처음 배포할 때는 아래 순서를 지킨다.
 - 카카오 개발자 콘솔(**내 애플리케이션 → 앱 설정 → 플랫폼 → Web**)에 운영·로컬 사이트 도메인을 등록해야 지도 JavaScript 키가 동작한다. 같은 앱의 **카카오맵** 사용 설정을 켜야 로컬 API가 403(`disabled OPEN_MAP_AND_LOCAL service`)을 주지 않는다.
 - 일일 쿼터와 사용량은 카카오 개발자 콘솔의 **내 애플리케이션 → 앱 설정 → 쿼터**에서 확인한다. 공고 하나가 주소마다 주소·역 검색 두 번(못 찾으면 키워드 검색 몇 번)을 쓴다.
+
+### 지도 기능 처음 배포하는 순서
+
+`publishHousingDetail`과 `recordHousingSubmission`은 `schema_version` 열에 쓴다. 열이 없는 DB에 코드를 먼저 배포하면 Muse 결과 게시가 모두 500으로 실패하고, 거절 횟수 상한도 꺼진다. 두 마이그레이션은 Supabase 대시보드의 SQL Editor에서 파일 하나씩 실행한다. `supabase db push`는 쓰지 않는다.
+
+1. 배포가 연결하는 Supabase 프로젝트에 `20261214000000_housing_detail_schema_version.sql`을 적용한 뒤 `20261214000100_geocoded_addresses.sql`을 적용한다.
+2. 환경 변수를 등록한다.
+   - Vercel(운영): `KAKAO_RESTAPI_KEY`, `KAKAO_JAVASCRIPT_KEY`, 선택으로 `VWORLD_API_KEY`. 재정리 기간에 하루 처리량을 늘리려면 `HOUSING_DAILY_LIMIT`(기본 10)도 넣는다.
+   - GitHub 저장소 시크릿: `KAKAO_RESTAPI_KEY`, 선택으로 `VWORLD_API_KEY`.
+3. 카카오 개발자 콘솔에서 같은 앱의 **카카오맵** 사용 설정을 켜고, **앱 설정 → 플랫폼 → Web**에 운영·로컬 사이트 도메인을 JavaScript SDK 도메인으로 등록한다.
+4. 코드를 배포한다. 배포하면 이전 형식(`schema_version` 1)의 상세가 Muse 대기 목록에 다시 들어간다.
+5. `node --env-file=.env.local scripts/geocode/sync.mjs`를 한 번 실행해 청약홈 분양과 이미 게시된 주소를 사전에 채운다(먼저 `--dry-run`으로 확인해도 된다). 이후에는 **Sync Myhome notices**가 매일 실행한다.
+6. Muse 재정리를 지켜본다. `housing_detail_submissions`의 게시·거절과 실행 요약의 대조 결과를 보고, 카카오 쿼터 사용량을 확인한다. 재정리가 끝나면 `HOUSING_DAILY_LIMIT`을 원래 값으로 돌린다.
 
 ## Muse 예약으로 공고 상세 정리
 

@@ -223,7 +223,7 @@ function ServiceRow({
   return (
     <li>
       <Button
-        className="group hover:bg-hub-row-hover grid min-h-11 w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 py-4 text-left focus-visible:-outline-offset-2"
+        className="group hub-row hover:bg-hub-row-hover grid min-h-11 w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 py-4 text-left focus-visible:-outline-offset-2"
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={panelId}
@@ -251,7 +251,7 @@ function ServiceRow({
           ))}
         </span>
       </Button>
-      <div id={panelId} hidden={!open}>
+      <div id={panelId} hidden={!open} className="hub-row">
         {open && <ServiceDetail id={i.id} url={i.url} />}
       </div>
     </li>

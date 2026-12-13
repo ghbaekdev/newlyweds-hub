@@ -34,7 +34,7 @@ export default function SupportHubView({ highlights, benefits }: Props) {
         <div className="mt-4 grid items-start gap-x-12 gap-y-10 sm:mt-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <div className="grid min-w-0 gap-y-10">{highlights}</div>
           <section aria-labelledby="hub-benefits" className="min-w-0">
-            <div className="border-hub-line flex items-center justify-between gap-3 border-b">
+            <div className="border-hub-line hub-row -mx-3 flex items-center justify-between gap-3 border-b">
               <h2 id="hub-benefits" className="hub-list-heading">
                 지원 혜택
               </h2>

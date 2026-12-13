@@ -82,7 +82,7 @@ export default function HighlightsPreview({ groups, partial }: Props) {
   if (!groups?.length) {
     return (
       <section aria-labelledby="hub-notices" className="min-w-0">
-        <h2 id="hub-notices" className="hub-list-heading border-hub-line border-b">
+        <h2 id="hub-notices" className="hub-list-heading border-hub-line hub-row -mx-3 border-b">
           주택 공고
         </h2>
         <p className="text-hub-muted py-4 text-sm">
@@ -105,11 +105,14 @@ export default function HighlightsPreview({ groups, partial }: Props) {
       const rest = total - items.length;
       return (
         <section key={section} aria-labelledby={`hub-${section}`} className="min-w-0">
-          <h2 id={`hub-${section}`} className="hub-list-heading border-hub-line border-b">
+          <h2
+            id={`hub-${section}`}
+            className="hub-list-heading border-hub-line hub-row -mx-3 border-b"
+          >
             {title}
             <span className="text-hub-muted text-sm font-medium tabular-nums">{total}건</span>
           </h2>
-          <ul className="divide-hub-line divide-y">
+          <ul className="divide-hub-line -mx-3 divide-y">
             {items.map((item) => (
               <li key={item.key}>
                 <HighlightRow section={section} item={item} />
@@ -146,7 +149,7 @@ function HighlightRow({ section, item }: RowProps) {
     <Link
       href={item.href}
       prefetch={false}
-      className="hover:bg-hub-row-hover flex flex-col gap-1 py-4 focus-visible:-outline-offset-2 sm:flex-row sm:items-baseline sm:gap-3"
+      className="hub-row hover:bg-hub-row-hover flex flex-col gap-1 py-4 focus-visible:-outline-offset-2 sm:flex-row sm:items-baseline sm:gap-3"
     >
       <span
         className={cn(

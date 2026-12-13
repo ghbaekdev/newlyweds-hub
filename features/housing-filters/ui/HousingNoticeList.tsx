@@ -265,7 +265,7 @@ export default function HousingNoticeList({
             <li
               key={notice.slug}
               className={cn(
-                'hover:bg-hub-row-hover focus-within:bg-hub-row-hover',
+                'hub-row hover:bg-hub-row-hover focus-within:bg-hub-row-hover',
                 actions && 'grid grid-cols-[minmax(0,1fr)_auto] items-start',
               )}
             >

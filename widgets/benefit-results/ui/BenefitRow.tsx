@@ -55,7 +55,7 @@ export default function BenefitRow({ benefit: b, audience }: BenefitRowProps) {
   return (
     <li id={`benefit-${b.service_id}`} className="target:bg-hub-soft scroll-mt-4">
       <Collapsible className="group">
-        <CollapsibleTrigger className="hover:bg-hub-row-hover focus-visible:bg-hub-row-hover focus-visible:outline-ring group/trigger grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 py-4 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 motion-safe:transition-colors lg:grid-cols-[minmax(0,1fr)_minmax(9rem,12rem)_auto] lg:gap-x-5">
+        <CollapsibleTrigger className="hub-row hover:bg-hub-row-hover focus-visible:bg-hub-row-hover focus-visible:outline-ring group/trigger grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 py-4 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 motion-safe:transition-colors lg:grid-cols-[minmax(0,1fr)_minmax(9rem,12rem)_auto] lg:gap-x-5">
           <span className="grid min-w-0 gap-1.5">
             <strong className="hub-result-title">{b.name}</strong>
             <span className="text-hub-muted text-sm">
@@ -80,7 +80,7 @@ export default function BenefitRow({ benefit: b, audience }: BenefitRowProps) {
           />
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <div className="grid max-w-3xl gap-4 pb-6">
+          <div className="hub-row grid max-w-3xl gap-4 pb-6">
             {b.summary && <p className="text-hub-muted leading-relaxed">{b.summary}</p>}
             {b.stale_suspect && (
               <p className="text-sm font-medium text-amber-900">정보 확인 필요</p>

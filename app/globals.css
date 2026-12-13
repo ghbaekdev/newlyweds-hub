@@ -120,8 +120,13 @@ body {
   @apply text-hub-muted hover:text-hub-ink underline underline-offset-4;
 }
 
+/* 줄 목록. 줄의 hover 배경이 글자에 붙지 않게 목록을 양옆으로 0.75rem 넓히고, 줄은 hub-row로 같은 만큼 안쪽 여백을 줘서 글자는 제목과 맞춘다 */
 @utility hub-results {
-  @apply divide-hub-line border-hub-line divide-y border-t;
+  @apply divide-hub-line border-hub-line -mx-3 divide-y border-t;
+}
+
+@utility hub-row {
+  @apply px-3;
 }
 
 @layer components {

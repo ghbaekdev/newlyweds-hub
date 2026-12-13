@@ -140,7 +140,10 @@ export default function SaleNoticeList({ sales }: Props) {
         )}
         <ul className="hub-results empty:hidden">
           {visible.map((sale) => (
-            <li key={sale.href} className="hover:bg-hub-row-hover focus-within:bg-hub-row-hover">
+            <li
+              key={sale.href}
+              className="hub-row hover:bg-hub-row-hover focus-within:bg-hub-row-hover"
+            >
               <Link
                 href={`${sale.href}${view.size ? `?${view}` : ''}`}
                 prefetch={false}

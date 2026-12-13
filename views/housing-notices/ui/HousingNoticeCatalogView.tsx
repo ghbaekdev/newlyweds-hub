@@ -30,6 +30,8 @@ type Props = {
   backLink: ReactNode;
   saveControl: ReactNode;
   comparison?: ReactNode;
+  /** 상세의 "단지 개요" 아래에 넣을 주택 위치 미리보기 */
+  locationPreview?: ReactNode;
   benefitControl: ReactNode;
 };
 
@@ -41,6 +43,7 @@ export default function HousingNoticeCatalogView({
   backLink,
   saveControl,
   comparison,
+  locationPreview,
   benefitControl,
 }: Props) {
   const { summary, locations } = formatHousingLocations(
@@ -117,7 +120,11 @@ export default function HousingNoticeCatalogView({
           </HousingNoticeHeader>
           <div className="min-w-0 space-y-8">
             {detail ? (
-              <HousingDetailSections detail={detail} documents={documents}>
+              <HousingDetailSections
+                detail={detail}
+                documents={documents}
+                overviewExtra={locationPreview}
+              >
                 {comparison}
               </HousingDetailSections>
             ) : (

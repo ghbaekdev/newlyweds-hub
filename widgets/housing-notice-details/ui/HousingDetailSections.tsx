@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import type { HousingDocument } from '@/entities/housing-notices/lib/housingDocuments';
-import { HousingBlockType } from '@/entities/housing-notices/model/housingDetail';
+import { HousingBlockType, HousingSectionId } from '@/entities/housing-notices/model/housingDetail';
 import type {
   HousingBlock,
   HousingDetail,
@@ -23,9 +23,16 @@ type Props = {
   documents: HousingDocument[];
   /** 핵심 요약과 본문 사이에 넣을 내용 */
   children?: ReactNode;
+  /** "단지 개요" 섹션의 본문 아래에 넣을 내용. 예: 주택 위치 미리보기 */
+  overviewExtra?: ReactNode;
 };
 
-export default function HousingDetailSections({ detail, documents, children }: Props) {
+export default function HousingDetailSections({
+  detail,
+  documents,
+  children,
+  overviewExtra,
+}: Props) {
   return (
     <>
       <section
@@ -87,6 +94,9 @@ export default function HousingDetailSections({ detail, documents, children }: P
               </div>
             ))}
           </div>
+          {id === HousingSectionId.OVERVIEW && overviewExtra && (
+            <div className="mt-4">{overviewExtra}</div>
+          )}
         </section>
       ))}
       {detail.unresolved.length > 0 && (

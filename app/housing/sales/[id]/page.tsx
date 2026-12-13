@@ -7,9 +7,14 @@ import { Suspense } from 'react';
 
 import SaleNoticeView from '@/views/sale-notices/ui/SaleNoticeView';
 
+import LocationPreview from '@/widgets/housing-map-panels/ui/LocationPreview';
+
+import { toPreviewPlaces } from '@/features/housing-map/lib/toPreviewPlaces';
+import { APPLYHOME_KEY_PREFIX } from '@/features/housing-map/model/types';
 import { saleSearchParams } from '@/features/sale-filters/lib/saleSearchParams';
 
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
+import { getGeocodedAddresses } from '@/entities/geocoded-addresses/api/getGeocodedAddresses';
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
 import { koreanToday } from '@/entities/housing-notices/lib/koreanToday';
 import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
@@ -56,6 +61,27 @@ export default async function Page({ params, searchParams }: Props) {
           <RegionMarks notice={notice} />
         </Suspense>
       }
+      locationPreview={
+        <Suspense fallback={<p>{notice.address}</p>}>
+          <SaleLocation notice={notice} />
+        </Suspense>
+      }
+    />
+  );
+}
+
+/** 좌표를 찾지 못했거나 주소 사전을 읽지 못하면 주소만 보여준다. */
+async function SaleLocation({ notice }: { notice: SaleNotice }) {
+  const places = toPreviewPlaces(
+    [{ name: notice.title, address: notice.address }],
+    await getGeocodedAddresses().catch(() => []),
+  );
+  if (!places) return <p>{notice.address}</p>;
+  return (
+    <LocationPreview
+      places={places}
+      mapHref={`/housing/map?notice=${APPLYHOME_KEY_PREFIX}${encodeURIComponent(notice.id)}`}
+      appKey={process.env.KAKAO_JAVASCRIPT_KEY}
     />
   );
 }

@@ -8,12 +8,14 @@ import { Suspense } from 'react';
 import HousingNoticeCatalogView from '@/views/housing-notices/ui/HousingNoticeCatalogView';
 
 import HousingBenefitResults from '@/widgets/benefit-results/ui/HousingBenefitResults';
+import LocationPreview from '@/widgets/housing-map-panels/ui/LocationPreview';
 
 import {
   housingConditionPath,
   housingSearchParams,
 } from '@/features/housing-filters/lib/housingSearchParams';
 import HousingAssessmentPanel from '@/features/housing-filters/ui/HousingAssessmentPanel';
+import { toPreviewPlaces } from '@/features/housing-map/lib/toPreviewPlaces';
 import { saleSearchParams } from '@/features/sale-filters/lib/saleSearchParams';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
@@ -25,6 +27,7 @@ import {
   findBenefitCandidates,
   housingBenefitContext,
 } from '@/entities/benefits/lib/personalizedBenefits';
+import { getGeocodedAddresses } from '@/entities/geocoded-addresses/api/getGeocodedAddresses';
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
 import { getHousingDetail } from '@/entities/housing-notices/api/getHousingDetail';
 import { getMyhomeNotice } from '@/entities/housing-notices/api/getMyhomeNotice';
@@ -33,7 +36,7 @@ import { housingApplicationStatus } from '@/entities/housing-notices/lib/housing
 import { housingDocuments } from '@/entities/housing-notices/lib/housingDocuments';
 import { isHousingDetailTarget } from '@/entities/housing-notices/lib/isHousingDetailTarget';
 import { koreanToday } from '@/entities/housing-notices/lib/koreanToday';
-import type { HousingFacts } from '@/entities/housing-notices/model/housingDetail';
+import type { HousingFacts, HousingLocation } from '@/entities/housing-notices/model/housingDetail';
 import { MyhomePdfStatus } from '@/entities/housing-notices/model/myhomeCatalog';
 import type { MyhomeCatalogItem } from '@/entities/housing-notices/model/myhomeCatalog';
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
@@ -137,8 +140,31 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
           </Suspense>
         )
       }
+      locationPreview={
+        // 규격 2 이전에 정리한 상세에는 locations가 없다.
+        Array.isArray(detail?.locations) &&
+        detail.locations.length > 0 && (
+          <Suspense>
+            <NoticeLocations
+              locations={detail.locations}
+              mapHref={`/housing/map?notice=${encodeURIComponent(notice.slug)}`}
+            />
+          </Suspense>
+        )
+      }
       benefitControl={benefitControl}
     />
+  );
+}
+
+type NoticeLocationsProps = { locations: HousingLocation[]; mapHref: string };
+
+/** 주소 사전을 읽지 못하거나 좌표가 하나도 없으면 그리지 않는다. 상세는 그대로 연다. */
+async function NoticeLocations({ locations, mapHref }: NoticeLocationsProps) {
+  const places = toPreviewPlaces(locations, await getGeocodedAddresses().catch(() => []));
+  if (!places) return null;
+  return (
+    <LocationPreview places={places} mapHref={mapHref} appKey={process.env.KAKAO_JAVASCRIPT_KEY} />
   );
 }
 

@@ -23,6 +23,8 @@ type Props = {
   status: SaleStatus;
   /** 저장한 조건으로 붙이는 희망 지역·거주 지역 표시 */
   regionMarks: ReactNode;
+  /** 주택 위치 미리보기. 주소와 지도를 함께 보여주므로 있으면 주소 줄을 대신한다. */
+  locationPreview?: ReactNode;
 };
 
 const formatDate = (date: string) => date.replaceAll('-', '. ');
@@ -43,7 +45,12 @@ function rankRows(label: string, periods: SaleRankPeriod[]) {
       }));
 }
 
-export default function SaleDetailSections({ notice, status, regionMarks }: Props) {
+export default function SaleDetailSections({
+  notice,
+  status,
+  regionMarks,
+  locationPreview,
+}: Props) {
   const town = notice.kind === SaleKind.NEWLYWED_TOWN;
   const schedule = [
     ...(notice.special ? [{ label: '특별공급', value: formatSalePeriod(notice.special) }] : []),
@@ -107,7 +114,7 @@ export default function SaleDetailSections({ notice, status, regionMarks }: Prop
       title: '지역',
       content: (
         <>
-          <p>{notice.address}</p>
+          {locationPreview ?? <p>{notice.address}</p>}
           {regionMarks}
         </>
       ),

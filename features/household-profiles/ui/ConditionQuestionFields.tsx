@@ -7,6 +7,7 @@ import type { HouseholdProfile, MarriageStatus } from '@/entities/household-prof
 import ChoiceGroup from '@/shared/ui/ChoiceGroup';
 import Input from '@/shared/ui/Input';
 import Label from '@/shared/ui/Label';
+import Reveal from '@/shared/ui/Reveal';
 
 import { ConditionStep, hasPartner } from '../lib/conditionDraft';
 import { MarriageStatusChoice } from '../lib/parseHouseholdProfile';
@@ -28,31 +29,44 @@ export default function ConditionQuestionFields({ profile, questions }: Props) {
   );
   const partnered = hasPartner(marriageStatus || null);
 
+  const marriageDate = (
+    <Label className="grid gap-1.5 text-sm font-medium">
+      혼인신고일
+      <Input
+        name="marriage_registered_on"
+        type="date"
+        defaultValue={profile?.marriage_registered_on ?? ''}
+      />
+    </Label>
+  );
+
   return (
     <div className="grid gap-6">
       {questions.includes(ConditionStep.REGION) && (
         <DesiredRegionFields initialRegions={profile?.desired_regions ?? []} />
       )}
       {questions.includes(ConditionStep.MARRIAGE) && (
-        <ChoiceGroup
-          label="혼인 상태"
-          name="marriage_status"
-          options={marriageOptions}
-          value={marriageStatus}
-          onValueChange={setMarriageStatus}
-        />
+        <div>
+          <ChoiceGroup
+            label="혼인 상태"
+            name="marriage_status"
+            options={marriageOptions}
+            value={marriageStatus}
+            onValueChange={setMarriageStatus}
+          />
+          <Reveal
+            show={
+              questions.includes(ConditionStep.MARRIAGE_DATE) &&
+              marriageStatus === MarriageStatusChoice.MARRIED
+            }
+          >
+            <div className="pt-4">{marriageDate}</div>
+          </Reveal>
+        </div>
       )}
-      {questions.includes(ConditionStep.MARRIAGE_DATE) &&
-        marriageStatus === MarriageStatusChoice.MARRIED && (
-          <Label className="grid gap-1.5 text-sm font-medium">
-            혼인신고일
-            <Input
-              name="marriage_registered_on"
-              type="date"
-              defaultValue={profile?.marriage_registered_on ?? ''}
-            />
-          </Label>
-        )}
+      {!questions.includes(ConditionStep.MARRIAGE) &&
+        questions.includes(ConditionStep.MARRIAGE_DATE) &&
+        marriageDate}
       {questions.includes(ConditionStep.HOUSEHOLD) && (
         <Label className="grid gap-1.5 text-sm font-medium">
           가구원 수 (명)

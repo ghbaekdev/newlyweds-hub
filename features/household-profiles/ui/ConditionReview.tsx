@@ -1,0 +1,58 @@
+import type { HouseholdProfile } from '@/entities/household-profiles/model/types';
+
+import Button from '@/shared/ui/Button';
+
+import { conditionGroups, type ConditionPatch, conditionSteps } from '../lib/conditionDraft';
+import ConditionAnswers from './ConditionAnswers';
+
+type Props = {
+  profile: HouseholdProfile;
+  patch?: ConditionPatch;
+  excluded: string[];
+  onEdit: (step: number) => void;
+};
+
+export default function ConditionReview({ profile, patch, excluded, onEdit }: Props) {
+  const available = conditionSteps(profile);
+  return (
+    <>
+      {conditionGroups.map(({ title, steps }) => (
+        <section key={title} className="border-hub-line grid gap-2 border-b pb-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-semibold">{title}</h2>
+            <Button
+              type="button"
+              variant="reset"
+              aria-label={`${title} 수정`}
+              className="min-h-11"
+              onClick={() => onEdit(steps[0])}
+            >
+              수정
+            </Button>
+          </div>
+          <ConditionAnswers
+            profile={profile}
+            steps={steps.filter((step) => available.includes(step))}
+            changes={patch}
+            answeredOnly
+            highlightChanges
+            emptyLabel="입력한 조건 없음"
+          />
+        </section>
+      ))}
+      <ExcludedConditions labels={excluded} />
+      {!Object.keys(patch ?? {}).length && (
+        <p className="text-hub-muted text-sm">이전 질문에서 적용할 조건을 입력해 주세요.</p>
+      )}
+    </>
+  );
+}
+
+export function ExcludedConditions({ labels }: { labels: string[] }) {
+  if (!labels.length) return null;
+  return (
+    <p role="status" className="bg-hub-soft rounded-lg p-3 text-sm">
+      앞선 답변에 따라 적용에서 제외돼요. {labels.join(', ')}
+    </p>
+  );
+}

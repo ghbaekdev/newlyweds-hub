@@ -1,5 +1,6 @@
 'use client';
 
+import { motion } from 'motion/react';
 import { ToggleGroup } from 'radix-ui';
 import { useId } from 'react';
 
@@ -46,9 +47,18 @@ export default function ChoiceGroup<T extends string>({
           <ToggleGroup.Item
             key={option.value}
             value={option.value}
-            className="hover:bg-hub-row-hover focus-visible:outline-ring data-[state=on]:bg-hub-filter-blue-surface data-[state=on]:text-hub-filter-blue relative min-h-11 cursor-pointer rounded-sm px-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed data-[state=on]:font-semibold"
+            className="data-[state=off]:hover:bg-hub-row-hover focus-visible:outline-ring data-[state=on]:text-hub-filter-blue relative min-h-11 cursor-pointer rounded-sm px-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed data-[state=on]:font-semibold"
           >
-            {option.label}
+            {option.value === value && (
+              // layoutDependency: 위쪽 입력이 펼쳐져 묶음이 밀릴 때는 배경이 따로 움직이지 않는다.
+              <motion.span
+                layoutId={`${id}-selected`}
+                layoutDependency={value}
+                aria-hidden="true"
+                className="bg-hub-filter-blue-surface absolute inset-0 rounded-sm"
+              />
+            )}
+            <span className="relative">{option.label}</span>
           </ToggleGroup.Item>
         ))}
       </ToggleGroup.Root>

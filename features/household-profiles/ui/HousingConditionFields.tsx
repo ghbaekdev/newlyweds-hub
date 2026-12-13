@@ -8,6 +8,7 @@ import ChoiceGroup from '@/shared/ui/ChoiceGroup';
 import FieldSet, { FieldLegend } from '@/shared/ui/FieldSet';
 import Input from '@/shared/ui/Input';
 import Label from '@/shared/ui/Label';
+import Reveal from '@/shared/ui/Reveal';
 
 import { ConditionStep, manwonInputNames, type ManwonKey } from '../lib/conditionDraft';
 import { formatManwon, HomeOwnershipChoice } from '../lib/parseHouseholdProfile';
@@ -144,8 +145,12 @@ export default function HousingConditionFields({ initial, questions, hasPartner 
       )}
       {questions.includes(ConditionStep.HOUSEHOLD) && (
         <div className="grid gap-4">
-          {number('applicantBirthYear')}
-          {hasPartner && number('partnerBirthYear')}
+          <div>
+            {number('applicantBirthYear')}
+            <Reveal show={hasPartner}>
+              <div className="pt-4">{number('partnerBirthYear')}</div>
+            </Reveal>
+          </div>
           <p className="text-hub-muted text-sm">
             공고의 나이 조건을 미리 확인하는 데 써요. 생일은 받지 않아요.
           </p>
@@ -179,15 +184,23 @@ export default function HousingConditionFields({ initial, questions, hasPartner 
       {questions.includes(ConditionStep.ASSETS) && (
         <Section legend="자산·자동차">
           {amount('totalAssetsKrw', '예: 20000')}
-          {answer('hasVehicle')}
-          {conditions.hasVehicle === true && amount('vehicleValueKrw', '예: 1500')}
+          <div>
+            {answer('hasVehicle')}
+            <Reveal show={conditions.hasVehicle === true}>
+              <div className="pt-4">{amount('vehicleValueKrw', '예: 1500')}</div>
+            </Reveal>
+          </div>
         </Section>
       )}
       {questions.includes(ConditionStep.EXTRA) && (
         <Section legend="수급·청약통장">
           {answer('lowIncomeEligible')}
-          {answer('hasHousingSubscription')}
-          {conditions.hasHousingSubscription === true && number('subscriptionPayments')}
+          <div>
+            {answer('hasHousingSubscription')}
+            <Reveal show={conditions.hasHousingSubscription === true}>
+              <div className="pt-4">{number('subscriptionPayments')}</div>
+            </Reveal>
+          </div>
         </Section>
       )}
     </>

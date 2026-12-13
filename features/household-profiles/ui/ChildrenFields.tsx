@@ -1,5 +1,6 @@
 'use client';
 
+import { AnimatePresence } from 'motion/react';
 import { useState } from 'react';
 
 import type { HousingConditions } from '@/entities/household-profiles/model/types';
@@ -8,6 +9,7 @@ import Button from '@/shared/ui/Button';
 import ChoiceGroup from '@/shared/ui/ChoiceGroup';
 import Label from '@/shared/ui/Label';
 import MonthPicker from '@/shared/ui/MonthPicker';
+import Reveal, { RevealPanel } from '@/shared/ui/Reveal';
 
 type Children = HousingConditions['children'];
 type Props = { value: Children; onValueChange: (value: Children) => void };
@@ -37,7 +39,7 @@ export default function ChildrenFields({ value, onValueChange }: Props) {
   }
 
   return (
-    <>
+    <div>
       <ChoiceGroup
         label="자녀가 있나요?"
         options={childrenOptions}
@@ -48,52 +50,58 @@ export default function ChildrenFields({ value, onValueChange }: Props) {
           onValueChange(choice === ChildrenAnswer.NONE ? [] : undefined);
         }}
       />
-      {children.map(({ bornOn }, index) => {
-        const id = `child-${keys[index]}-born-on`;
-        return (
-          <div key={keys[index]} className="grid gap-1.5">
-            <Label htmlFor={id} className="text-sm font-medium">
-              자녀 {index + 1} 출생 연월
-            </Label>
-            <div className="flex items-center gap-2">
-              <div className="min-w-0 flex-1">
-                <MonthPicker
-                  id={id}
-                  label={`자녀 ${index + 1} 출생 연월`}
-                  value={bornOn?.slice(0, 7).replace('-', '/') ?? ''}
-                  onValueChange={(month) =>
-                    onValueChange(
-                      children.map((child, i) =>
-                        i === index ? { bornOn: month.replace('/', '-') || null } : child,
-                      ),
-                    )
-                  }
-                />
+      <AnimatePresence initial={false}>
+        {children.map(({ bornOn }, index) => {
+          const id = `child-${keys[index]}-born-on`;
+          return (
+            <RevealPanel key={keys[index]}>
+              <div className="grid gap-1.5 pt-4">
+                <Label htmlFor={id} className="text-sm font-medium">
+                  자녀 {index + 1} 출생 연월
+                </Label>
+                <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <MonthPicker
+                      id={id}
+                      label={`자녀 ${index + 1} 출생 연월`}
+                      value={bornOn?.slice(0, 7).replace('-', '/') ?? ''}
+                      onValueChange={(month) =>
+                        onValueChange(
+                          children.map((child, i) =>
+                            i === index ? { bornOn: month.replace('/', '-') || null } : child,
+                          ),
+                        )
+                      }
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    aria-label={`자녀 ${index + 1} 삭제`}
+                    className="min-h-11 shrink-0 rounded-md px-3 text-sm font-semibold"
+                    onClick={() => remove(index)}
+                  >
+                    삭제
+                  </Button>
+                </div>
               </div>
-              <Button
-                type="button"
-                variant="secondary"
-                aria-label={`자녀 ${index + 1} 삭제`}
-                className="min-h-11 shrink-0 rounded-md px-3 text-sm font-semibold"
-                onClick={() => remove(index)}
-              >
-                삭제
-              </Button>
-            </div>
-          </div>
-        );
-      })}
-      {children.length > 0 && (
-        <Button
-          type="button"
-          variant="secondary"
-          className="min-h-11 rounded-md px-3 text-sm font-semibold"
-          disabled={children.length >= maxChildren}
-          onClick={add}
-        >
-          자녀 추가
-        </Button>
-      )}
-    </>
+            </RevealPanel>
+          );
+        })}
+      </AnimatePresence>
+      <Reveal show={children.length > 0}>
+        <div className="grid pt-4">
+          <Button
+            type="button"
+            variant="secondary"
+            className="min-h-11 rounded-md px-3 text-sm font-semibold"
+            disabled={children.length >= maxChildren}
+            onClick={add}
+          >
+            자녀 추가
+          </Button>
+        </div>
+      </Reveal>
+    </div>
   );
 }

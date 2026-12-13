@@ -1,8 +1,9 @@
 'use client';
 
+import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useRef, useState } from 'react';
 
 import { loginPath } from '@/features/account-sessions/lib/loginPath';
 
@@ -23,6 +24,8 @@ import {
 import { updateConditionDraft } from '../model/updateConditionDraft';
 import ConditionAnswers from './ConditionAnswers';
 import ConditionQuestionFields from './ConditionQuestionFields';
+import ConditionReview, { ExcludedConditions } from './ConditionReview';
+import ConditionStepPanel, { type StepDirection } from './ConditionStepPanel';
 
 type Props = {
   applied: HouseholdProfile | null;
@@ -36,6 +39,7 @@ type Props = {
 type Intent = Parameters<typeof updateConditionDraft>[0]['intent'];
 type Result = Awaited<ReturnType<typeof updateConditionDraft>>;
 
+const reviewTitle = '적용할 조건을 확인해 주세요';
 const residenceSteps: number[] = [ConditionStep.RESIDENCE, ConditionStep.PARTNER_RESIDENCE];
 /** 주택 공고와 맞춤 혜택이 함께 읽는 질문 */
 const sharedSteps: number[] = [
@@ -54,6 +58,7 @@ export default function HouseholdProfileForm({
   editPath,
 }: Props) {
   const router = useRouter();
+  const reducedMotion = useReducedMotion();
   const [draft, setDraft] = useState(initialDraft);
   const [version, setVersion] = useState(initialVersion);
   const merged = mergeConditionProfile(applied, draft?.patch ?? {});
@@ -72,6 +77,7 @@ export default function HouseholdProfileForm({
   const visibleQuestions = questions.filter((question) =>
     conditionSteps(profile).includes(question),
   );
+  const [direction, setDirection] = useState<StepDirection>(0);
   const [editingReview, setEditingReview] = useState(false);
   const [state, setState] = useState<Result | null>(null);
   const [pending, setPending] = useState(false);
@@ -83,13 +89,13 @@ export default function HouseholdProfileForm({
     }
   >();
   const formRef = useRef<HTMLFormElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const focusStep = useRef(false);
   const retry = useRef<{ id: string; payload: string } | null>(null);
 
-  useEffect(() => {
-    if (focusStep.current) heading.current?.focus();
-  }, [step, preview]);
+  function move(next: number, towards: StepDirection) {
+    setState(null);
+    setDirection(towards);
+    setStep(next);
+  }
 
   async function run(intent: Intent) {
     if (!formRef.current || pending) return;
@@ -112,7 +118,6 @@ export default function HouseholdProfileForm({
       setState(result);
       if (result.error !== null) return;
       retry.current = null;
-      focusStep.current = true;
       if (intent === 'apply' || intent === 'applyItem' || intent === 'discard') {
         router.push(afterSave);
         return;
@@ -126,7 +131,7 @@ export default function HouseholdProfileForm({
       if (intent === 'review') setReviewFrom(step);
       setEditingReview(false);
       const next = intent === 'review' ? reviewStep : (result.draft?.nextStep ?? 0);
-      if (next === step) requestAnimationFrame(() => heading.current?.focus());
+      setDirection(1);
       setStep(next);
     } catch {
       setState({ error: '조건을 저장하지 못했어요. 다시 시도해 주세요.' });
@@ -152,213 +157,201 @@ export default function HouseholdProfileForm({
 
   const showStepActions = item === undefined && step !== reviewStep && !editingReview;
   const hasChanges = Object.keys(draft?.patch ?? {}).length > 0;
+  const stepCount = conditionGroups.length + 1;
+  const position = step === reviewStep ? stepCount : groupIndex + 1;
+  const fields = (
+    <>
+      {visibleQuestions.some((question) => sharedSteps.includes(question)) && (
+        <p className="text-hub-muted text-sm">
+          이 답변은 맞춤 혜택과 주택 공고에서 함께 사용돼요.
+          {visibleQuestions.some((question) => residenceSteps.includes(question)) &&
+            ' 실제 거주지는 공고의 자격이나 우선순위에 필요할 때 사용돼요.'}
+        </p>
+      )}
+      <ConditionQuestionFields profile={profile} questions={questions} />
+    </>
+  );
   return (
     <form ref={formRef} onSubmit={submit} noValidate className="mt-4">
-      <FieldSet
-        disabled={pending || Boolean(state?.conflict || state?.signedOut)}
-        className="grid gap-5"
+      <MotionConfig
+        transition={reducedMotion ? { duration: 0 } : { duration: 0.25, ease: 'easeOut' }}
       >
-        {item === undefined && (
-          <div className="grid gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-x-3">
-              {(step === reviewStep || groupIndex > 0 || editingReview) && (
-                <Button
-                  type="button"
-                  variant="reset"
-                  className="min-h-11 justify-self-start px-0"
-                  onClick={() => {
-                    focusStep.current = true;
-                    setState(null);
-                    const previous =
-                      step === reviewStep
-                        ? (reviewFrom ?? conditionGroups.at(-1)?.steps[0] ?? 0)
-                        : (conditionGroups[groupIndex - 1]?.steps[0] ?? 0);
-                    setStep(editingReview ? reviewStep : previous);
-                    setEditingReview(false);
-                  }}
-                >
-                  {editingReview ? '‹ 입력 내용 확인' : '‹ 이전'}
-                </Button>
-              )}
-              {showStepActions && (
-                <Button
-                  type="button"
-                  variant="reset"
-                  className="ml-auto rounded-md px-2 text-sm"
-                  onClick={() => void run('review')}
-                >
-                  입력한 조건 확인
-                </Button>
-              )}
-            </div>
-            <div
-              role="progressbar"
-              aria-label="내 조건 입력 진행률"
-              aria-valuemin={0}
-              aria-valuenow={step === reviewStep ? conditionGroups.length + 1 : groupIndex + 1}
-              aria-valuemax={conditionGroups.length + 1}
-              className="bg-hub-line h-1 overflow-hidden rounded-full"
-            >
-              <div
-                className="bg-hub-accent h-full"
-                style={{
-                  width: `${(100 * (step === reviewStep ? conditionGroups.length + 1 : groupIndex + 1)) / (conditionGroups.length + 1)}%`,
-                }}
-              />
-            </div>
-          </div>
-        )}
-        <h1
-          ref={heading}
-          tabIndex={-1}
-          className="text-[1.75rem] leading-tight font-bold text-balance"
+        <FieldSet
+          disabled={pending || Boolean(state?.conflict || state?.signedOut)}
+          className="grid gap-5"
         >
-          {preview || step === reviewStep
-            ? '적용할 조건을 확인해 주세요'
-            : item === undefined
-              ? group?.title
-              : conditionQuestions[step].title}
-        </h1>
-        {item === undefined && step === 0 && (
-          <p className="text-hub-muted text-sm">
-            지역이나 예산 하나부터 적용할 수 있어요. 다음을 누르면 계정에 초안이 저장돼요.
-          </p>
-        )}
-        {visibleQuestions.some((question) => sharedSteps.includes(question)) && !preview && (
-          <p className="text-hub-muted text-sm">
-            이 답변은 맞춤 혜택과 주택 공고에서 함께 사용돼요.
-            {residenceSteps.includes(step) &&
-              ' 실제 거주지는 공고의 자격이나 우선순위에 필요할 때 사용돼요.'}
-          </p>
-        )}
-        {questions.length > 0 && (
-          <div hidden={Boolean(preview)}>
-            <ConditionQuestionFields
-              key={`${version}:${step}`}
-              profile={profile}
-              questions={questions}
-            />
-          </div>
-        )}
-        {(preview || step === reviewStep) && (
-          <>
-            {item !== undefined ? (
-              <ConditionAnswers
-                profile={preview?.profile ?? merged.profile}
-                steps={[item]}
-                changes={preview?.change}
-              />
-            ) : (
-              conditionGroups.map(({ title, steps }) => (
-                <section key={title} className="border-hub-line grid gap-2 border-b pb-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <h2 className="font-semibold">{title}</h2>
-                    <Button
-                      type="button"
-                      variant="reset"
-                      aria-label={`${title} 수정`}
-                      className="min-h-11"
-                      onClick={() => {
-                        focusStep.current = true;
-                        setState(null);
-                        setEditingReview(true);
-                        setStep(steps[0]);
-                      }}
-                    >
-                      수정
-                    </Button>
-                  </div>
-                  <ConditionAnswers
-                    profile={merged.profile}
-                    steps={steps.filter((question) =>
-                      conditionSteps(merged.profile).includes(question),
-                    )}
-                    changes={draft?.patch}
-                    answeredOnly
-                    emptyLabel="입력한 조건 없음"
-                  />
-                </section>
-              ))
-            )}
-            {(preview?.excluded ?? merged.excluded).length > 0 && (
-              <p role="status" className="bg-hub-soft rounded-lg p-3 text-sm">
-                앞선 답변에 따라 적용에서 제외돼요.{' '}
-                {(preview?.excluded ?? merged.excluded).join(', ')}
-              </p>
-            )}
-            {preview?.draft && (
-              <div className="grid gap-2">
-                <h2 className="font-semibold">이어서 작성할 초안</h2>
-                <ConditionAnswers
-                  profile={preview.draft.patch}
-                  steps={[...conditionQuestions.keys()]}
-                  changes={preview.draft.patch}
-                />
-                {!Object.keys(preview.draft.patch).length && (
-                  <p className="text-hub-muted text-sm">초안 진행 위치가 저장돼요.</p>
+          {item === undefined && (
+            <div className="grid gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-x-3">
+                {(step === reviewStep || groupIndex > 0 || editingReview) && (
+                  <Button
+                    type="button"
+                    variant="reset"
+                    className="min-h-11 justify-self-start px-0"
+                    onClick={() => {
+                      const previous =
+                        step === reviewStep
+                          ? (reviewFrom ?? conditionGroups.at(-1)?.steps[0] ?? 0)
+                          : (conditionGroups[groupIndex - 1]?.steps[0] ?? 0);
+                      if (editingReview) move(reviewStep, 1);
+                      else move(previous, -1);
+                      setEditingReview(false);
+                    }}
+                  >
+                    {editingReview ? '‹ 입력 내용 확인' : '‹ 이전'}
+                  </Button>
+                )}
+                {showStepActions && (
+                  <Button
+                    type="button"
+                    variant="reset"
+                    className="ml-auto rounded-md px-2 text-sm"
+                    onClick={() => void run('review')}
+                  >
+                    입력한 조건 확인
+                  </Button>
                 )}
               </div>
-            )}
-          </>
-        )}
-        {step === reviewStep && !hasChanges && (
-          <p className="text-hub-muted text-sm">이전 질문에서 적용할 조건을 입력해 주세요.</p>
-        )}
-        {state?.error && (
-          <p role="alert" className="text-sm text-red-700">
-            {state.error}
-          </p>
-        )}
-        <div className="border-hub-line grid gap-1 border-t bg-white pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          {preview && (
-            <Button
-              type="button"
-              variant="secondary"
-              className="min-h-11 rounded-md px-3 text-sm font-semibold"
-              onClick={() => setPreview(undefined)}
-            >
-              다시 편집
-            </Button>
+              <div className="flex items-center gap-3">
+                <div
+                  role="progressbar"
+                  aria-label="내 조건 입력 진행률"
+                  aria-valuemin={0}
+                  aria-valuenow={position}
+                  aria-valuemax={stepCount}
+                  className="bg-hub-line h-1 flex-1 overflow-hidden rounded-full"
+                >
+                  <motion.div
+                    className="bg-hub-accent h-full"
+                    initial={false}
+                    animate={{ width: `${(100 * position) / stepCount}%` }}
+                  />
+                </div>
+                <span aria-hidden="true" className="text-hub-muted text-sm tabular-nums">
+                  {position} / {stepCount}
+                </span>
+              </div>
+            </div>
           )}
-          <div className="flex items-center gap-3">
-            {showStepActions && (
+          <div className="relative -mx-1 overflow-x-clip px-1">
+            {item === undefined ? (
+              <AnimatePresence mode="popLayout" initial={false} custom={direction}>
+                <ConditionStepPanel
+                  key={step}
+                  direction={direction}
+                  title={step === reviewStep ? reviewTitle : (group?.title ?? '')}
+                >
+                  {step === ConditionStep.REGION && (
+                    <p className="text-hub-muted text-sm">
+                      지역이나 예산 하나부터 적용할 수 있어요. 다음을 누르면 계정에 초안이 저장돼요.
+                    </p>
+                  )}
+                  {step === reviewStep ? (
+                    <ConditionReview
+                      profile={merged.profile}
+                      patch={draft?.patch}
+                      excluded={merged.excluded}
+                      onEdit={(next) => {
+                        setEditingReview(true);
+                        move(next, -1);
+                      }}
+                    />
+                  ) : (
+                    fields
+                  )}
+                </ConditionStepPanel>
+              </AnimatePresence>
+            ) : (
+              <>
+                <ConditionStepPanel
+                  direction={0}
+                  title={conditionQuestions[item].title}
+                  hidden={Boolean(preview)}
+                >
+                  {fields}
+                </ConditionStepPanel>
+                {preview && (
+                  <ConditionStepPanel direction={1} title={reviewTitle}>
+                    <ConditionAnswers
+                      profile={preview.profile}
+                      steps={[item]}
+                      changes={preview.change}
+                    />
+                    <ExcludedConditions labels={preview.excluded} />
+                    {preview.draft && (
+                      <div className="grid gap-2">
+                        <h2 className="font-semibold">이어서 작성할 초안</h2>
+                        <ConditionAnswers
+                          profile={preview.draft.patch}
+                          steps={[...conditionQuestions.keys()]}
+                          changes={preview.draft.patch}
+                        />
+                        {!Object.keys(preview.draft.patch).length && (
+                          <p className="text-hub-muted text-sm">초안 진행 위치가 저장돼요.</p>
+                        )}
+                      </div>
+                    )}
+                  </ConditionStepPanel>
+                )}
+              </>
+            )}
+          </div>
+          {state?.error && (
+            <p role="alert" className="text-sm text-red-700">
+              {state.error}
+            </p>
+          )}
+          <div className="border-hub-line grid gap-1 border-t bg-white pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            {preview && (
               <Button
                 type="button"
                 variant="secondary"
-                className="min-h-12 shrink-0 rounded-xl px-4 text-sm font-semibold enabled:cursor-pointer"
-                onClick={() => void run('skip')}
+                className="min-h-11 rounded-md px-3 text-sm font-semibold"
+                onClick={() => setPreview(undefined)}
               >
-                나중에
+                다시 편집
               </Button>
             )}
-            <Button
-              type="submit"
-              variant="primary"
-              className="min-h-12 w-full rounded-xl font-semibold"
-              disabled={step === reviewStep && !hasChanges}
-            >
-              {pending
-                ? '저장 중…'
-                : preview
-                  ? '변경사항 적용'
-                  : item !== undefined
-                    ? '변경사항 확인'
-                    : step === reviewStep
-                      ? afterSave.startsWith('/housing')
-                        ? '저장하고 맞춤 공고 보기'
-                        : '저장하고 마이페이지로'
-                      : editingReview
-                        ? '수정 내용 확인'
-                        : '다음'}
-            </Button>
+            <div className="flex items-center gap-3">
+              {showStepActions && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="min-h-12 shrink-0 rounded-xl px-4 text-sm font-semibold enabled:cursor-pointer"
+                  onClick={() => void run('skip')}
+                >
+                  나중에
+                </Button>
+              )}
+              <Button
+                type="submit"
+                variant="primary"
+                className="min-h-12 w-full rounded-xl font-semibold"
+                disabled={step === reviewStep && !hasChanges}
+              >
+                {pending
+                  ? '저장 중…'
+                  : preview
+                    ? '변경사항 적용'
+                    : item !== undefined
+                      ? '변경사항 확인'
+                      : step === reviewStep
+                        ? afterSave.startsWith('/housing')
+                          ? '저장하고 맞춤 공고 보기'
+                          : '저장하고 마이페이지로'
+                        : editingReview
+                          ? '수정 내용 확인'
+                          : '다음'}
+              </Button>
+            </div>
+            {pending && (
+              <p role="status" className="sr-only">
+                조건 저장 중
+              </p>
+            )}
           </div>
-          {pending && (
-            <p role="status" className="sr-only">
-              조건 저장 중
-            </p>
-          )}
-        </div>
-      </FieldSet>
+        </FieldSet>
+      </MotionConfig>
       {state?.conflict && (
         <Button
           type="button"

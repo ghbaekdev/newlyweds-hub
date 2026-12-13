@@ -17,9 +17,17 @@ type Props = {
   status: SaleStatus;
   backLink: ReactNode;
   regionMarks: ReactNode;
+  /** 주택 위치 미리보기. 좌표가 없으면 비워 둔다. */
+  locationPreview?: ReactNode;
 };
 
-export default function SaleNoticeView({ notice, status, backLink, regionMarks }: Props) {
+export default function SaleNoticeView({
+  notice,
+  status,
+  backLink,
+  regionMarks,
+  locationPreview,
+}: Props) {
   const prices = notice.houseTypes.flatMap(({ topPriceManwon }) => topPriceManwon ?? []);
   return (
     <main className="hub-page">
@@ -41,7 +49,12 @@ export default function SaleNoticeView({ notice, status, backLink, regionMarks }
             official={notice.url ? { url: notice.url, label: '청약홈 공고 보기' } : undefined}
           />
           <div className="min-w-0 space-y-8">
-            <SaleDetailSections notice={notice} status={status} regionMarks={regionMarks} />
+            <SaleDetailSections
+              notice={notice}
+              status={status}
+              regionMarks={regionMarks}
+              locationPreview={locationPreview}
+            />
           </div>
         </article>
       </div>

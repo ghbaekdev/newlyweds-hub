@@ -51,7 +51,7 @@ jobs:
             https://github.com/ebandal/H2Orestart/releases/download/v0.9.0/H2Orestart.oxt
           echo "3d7e14753931e3d775e6b6bb2346dcf6c79386cf7eaf6360d12825cb58514708  $RUNNER_TEMP/H2Orestart.oxt" | sha256sum -c -
           unopkg add "$RUNNER_TEMP/H2Orestart.oxt"
-      - run: node --test scripts/myhome/*.test.mjs scripts/applyhome/*.test.mjs
+      - run: node --test scripts/myhome/*.test.mjs scripts/applyhome/*.test.mjs entities/geocoded-addresses/lib/*.test.mjs
       - run: python scripts/myhome/document-text.test.py
       - name: Publish notices to Supabase
         id: catalog
@@ -74,11 +74,21 @@ jobs:
           DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      # 게시된 임대 상세와 분양 공고의 주소를 지도 좌표로 바꾼다. 실패한 주소는 다음 실행에 다시 본다.
+      - name: Geocode notice addresses
+        if: ${{ !cancelled() && steps.catalog.outcome != 'skipped' }}
+        continue-on-error: true
+        run: node scripts/geocode/sync.mjs
+        env:
+          KAKAO_RESTAPI_KEY: ${{ secrets.KAKAO_RESTAPI_KEY }}
+          VWORLD_API_KEY: ${{ secrets.VWORLD_API_KEY }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       # 게시한 목록이 화면 캐시에 바로 반영되도록 비운다. 비우지 못해도 몇 시간 안에 만료된다.
       - name: Refresh the site cache
         if: ${{ !cancelled() && steps.catalog.outcome != 'skipped' }}
         continue-on-error: true
-        run: node scripts/revalidate-cache.mjs housing-catalog housing-details sale-notices
+        run: node scripts/revalidate-cache.mjs housing-catalog housing-details sale-notices geocoded-addresses
         env:
           SITE_URL: ${{ secrets.SITE_URL }}
           CACHE_REVALIDATE_TOKEN: ${{ secrets.CACHE_REVALIDATE_TOKEN }}

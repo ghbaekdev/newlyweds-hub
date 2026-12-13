@@ -66,7 +66,7 @@ async function main() {
     read(
       client
         .from('housing_detail_submissions')
-        .select('notice_slug, document_version, errors')
+        .select('notice_slug, document_version, schema_version, errors')
         .eq('accepted', false)
         .order('submitted_at', { ascending: false })
         .limit(1000),

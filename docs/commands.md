@@ -11,6 +11,10 @@
 | `SUPABASE_SECRET_KEY`                                              | 적재 스크립트와 Muse 결과 게시 (서버 전용)        |
 | `HOUSING_MUSE_TOKEN`                                               | Muse 예약이 쓰는 토큰                             |
 | `SITE_URL`, `CACHE_REVALIDATE_TOKEN`                               | 적재 뒤 운영 화면 캐시 비우기 (`/api/revalidate`) |
+| `KAKAO_RESTAPI_KEY`                                                | 주소 좌표·가까운 역 조회 (서버·스크립트 전용)     |
+| `KAKAO_JAVASCRIPT_KEY`                                             | 지도 표시 (카카오 콘솔에 사이트 도메인 등록)      |
+| `VWORLD_API_KEY`                                                   | 선택. 카카오가 못 찾은 주소의 보조 조회           |
+| `HOUSING_DAILY_LIMIT`                                              | 선택. Muse 대기 목록의 하루 공고 수 (기본 10)     |
 
 ## 개발 / 빌드
 
@@ -77,6 +81,37 @@ node --env-file=.env.local scripts/applyhome/sync.mjs --publish  # Supabase appl
 - 하나라도 받지 못하거나 0건이면 실패하고 이전 스냅샷을 그대로 둔다. `--publish`는 게시된 `myhome_catalog`와 묶는다. 게시된 카탈로그가 없으면 묶지 않고 청약홈 공고만 게시한다.
 - 운영 DB에 `20261213000300_applyhome_sales.sql`을 SQL Editor로 적용한다. 적용 전이거나 게시 전이면 화면은 로컬 수집 결과를, 그것도 없으면 카탈로그 분양만 보여준다.
 - **Sync Myhome notices** 작업이 카탈로그 게시 다음 단계로 실행한다. 카탈로그 수집이 실패해도 이전 카탈로그와 묶어 실행한다.
+
+## 주소 좌표 동기화
+
+`/housing/map`은 공고 주소를 주소 사전(`geocoded_addresses`)의 좌표로 찍는다. 사전은 두 곳에서 채운다.
+
+```bash
+node --env-file=.env.local scripts/geocode/sync.mjs            # 조회해 사전에 저장
+node --env-file=.env.local scripts/geocode/sync.mjs --dry-run  # 조회만 하고 저장하지 않는다
+```
+
+- 대상은 게시된 임대 상세 가운데 현재 형식(`schema_version`)의 `locations` 주소와 장소 이름, 청약홈 분양 스냅샷의 `address`(이름은 공고 제목)다. 주소는 앞뒤·연속 공백만 정리해 키로 쓴다.
+- 사전에 없는 주소와 `not_found`이면서 시도가 5회 미만인 주소만 조회한다. HTTP 오류·쿼터 초과로 실패한 주소는 저장하지 않고 다음 실행에 다시 본다. 실행 끝에 found·approximate·not_found·failed 건수와 못 찾은 주소, 실패 이유를 표로 출력한다. 한 건도 조회하지 못하면 종료 코드 1이다.
+- 요청 사이에 100ms를 두고 두 건씩 조회한다. `KAKAO_RESTAPI_KEY`가 없으면 안내만 하고 끝낸다.
+- Muse 결과가 게시되면 `POST /api/housing/muse/results`가 응답 뒤에 그 공고의 주소를 최대 50개 조회한다. 실패해도 응답은 바뀌지 않고 서버 로그에만 남는다.
+- **Sync Myhome notices** 작업이 청약홈 분양 게시 다음 단계로 실행하고, 캐시 비우기 단계에서 `geocoded-addresses` 태그를 비운다. GitHub 저장소 시크릿에 `KAKAO_RESTAPI_KEY`(선택으로 `VWORLD_API_KEY`)를 등록한다.
+- 운영 DB에 `20261214000100_geocoded_addresses.sql`을 SQL Editor로 적용한다. 적용 전이면 지도에 핀이 없고 스크립트의 저장이 실패한다. 처음 배포할 때는 아래 순서를 지킨다.
+- 카카오 개발자 콘솔(**내 애플리케이션 → 앱 설정 → 플랫폼 → Web**)에 운영·로컬 사이트 도메인을 등록해야 지도 JavaScript 키가 동작한다. 같은 앱의 **카카오맵** 사용 설정을 켜야 로컬 API가 403(`disabled OPEN_MAP_AND_LOCAL service`)을 주지 않는다.
+- 일일 쿼터와 사용량은 카카오 개발자 콘솔의 **내 애플리케이션 → 앱 설정 → 쿼터**에서 확인한다. 공고 하나가 주소마다 주소·역 검색 두 번(못 찾으면 키워드 검색 몇 번)을 쓴다.
+
+### 지도 기능 처음 배포하는 순서
+
+`publishHousingDetail`과 `recordHousingSubmission`은 `schema_version` 열에 쓴다. 열이 없는 DB에 코드를 먼저 배포하면 Muse 결과 게시가 모두 500으로 실패하고, 거절 횟수 상한도 꺼진다. 두 마이그레이션은 Supabase 대시보드의 SQL Editor에서 파일 하나씩 실행한다. `supabase db push`는 쓰지 않는다.
+
+1. 배포가 연결하는 Supabase 프로젝트에 `20261214000000_housing_detail_schema_version.sql`을 적용한 뒤 `20261214000100_geocoded_addresses.sql`을 적용한다.
+2. 환경 변수를 등록한다.
+   - Vercel(운영): `KAKAO_RESTAPI_KEY`, `KAKAO_JAVASCRIPT_KEY`, 선택으로 `VWORLD_API_KEY`. 재정리 기간에 하루 처리량을 늘리려면 `HOUSING_DAILY_LIMIT`(기본 10)도 넣는다.
+   - GitHub 저장소 시크릿: `KAKAO_RESTAPI_KEY`, 선택으로 `VWORLD_API_KEY`.
+3. 카카오 개발자 콘솔에서 같은 앱의 **카카오맵** 사용 설정을 켜고, **앱 설정 → 플랫폼 → Web**에 운영·로컬 사이트 도메인을 JavaScript SDK 도메인으로 등록한다.
+4. 코드를 배포한다. 배포하면 이전 형식(`schema_version` 1)의 상세가 Muse 대기 목록에 다시 들어간다.
+5. `node --env-file=.env.local scripts/geocode/sync.mjs`를 한 번 실행해 청약홈 분양과 이미 게시된 주소를 사전에 채운다(먼저 `--dry-run`으로 확인해도 된다). 이후에는 **Sync Myhome notices**가 매일 실행한다.
+6. Muse 재정리를 지켜본다. `housing_detail_submissions`의 게시·거절과 실행 요약의 대조 결과를 보고, 카카오 쿼터 사용량을 확인한다. 재정리가 끝나면 `HOUSING_DAILY_LIMIT`을 원래 값으로 돌린다.
 
 ## Muse 예약으로 공고 상세 정리
 

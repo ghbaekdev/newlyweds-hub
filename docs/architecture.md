@@ -68,20 +68,24 @@ app → views → widgets → features → entities → shared
 | `housing-notices` (마이홈·SH·GH·LH 카탈로그) | ✓        | ✓        | ✓       | ✓     | `/housing`, `/housing/[slug]`, `/api/housing/muse/*` |
 | `sale-notices` (청약홈 분양)                 | ✓        | ✓        | ✓       | ✓     | `/housing/sales`, `/housing/sales/[id]`              |
 | `home-highlights` (첫 화면의 임대·분양 공고) |          | ✓        |         |       | `/`                                                  |
+| `housing-map` (임대·분양 공고 지도)          | —        | ✓        | ✓       | ✓     | `/housing/map`                                       |
+| `geocoded-addresses` (주소 좌표 사전)        | ✓        | —        | —       | —     | (`/housing/map`에서 사용)                            |
 
 ## Important Paths
 
-| 용도                       | 경로                                         |
-| -------------------------- | -------------------------------------------- |
-| 환경변수                   | `.env.local` (예시: `.env.example`)          |
-| Supabase 서버 클라이언트   | `shared/lib/supabase/serverClient.ts`        |
-| 공공데이터포털 인증키·에러 | `shared/lib/api/dataGoKr.ts`                 |
-| 보조금24 클라이언트        | `shared/lib/api/gov24Client.ts`              |
-| Entity API                 | `entities/[entity]/api/`                     |
-| Entity 타입·라벨           | `entities/[entity]/model/types.ts`           |
-| 정적 데이터                | `data/regions.json`, `data/benefits.*.json`  |
-| DB 스키마                  | `supabase/migrations/`                       |
-| 적재 스크립트              | `scripts/load-benefits.mjs`                  |
-| 주택 공고 수집·품질 보고   | `scripts/myhome/`                            |
-| Muse 작업 지시문           | `entities/housing-notices/data/muse-task.md` |
-| 청약홈 분양 수집           | `scripts/applyhome/sync.mjs`                 |
+| 용도                       | 경로                                          |
+| -------------------------- | --------------------------------------------- |
+| 환경변수                   | `.env.local` (예시: `.env.example`)           |
+| Supabase 서버 클라이언트   | `shared/lib/supabase/serverClient.ts`         |
+| 공공데이터포털 인증키·에러 | `shared/lib/api/dataGoKr.ts`                  |
+| 보조금24 클라이언트        | `shared/lib/api/gov24Client.ts`               |
+| Entity API                 | `entities/[entity]/api/`                      |
+| Entity 타입·라벨           | `entities/[entity]/model/types.ts`            |
+| 정적 데이터                | `data/regions.json`, `data/benefits.*.json`   |
+| DB 스키마                  | `supabase/migrations/`                        |
+| 적재 스크립트              | `scripts/load-benefits.mjs`                   |
+| 주택 공고 수집·품질 보고   | `scripts/myhome/`                             |
+| Muse 작업 지시문           | `entities/housing-notices/data/muse-task.md`  |
+| 청약홈 분양 수집           | `scripts/applyhome/sync.mjs`                  |
+| 지도 화면 상태·필터        | `features/housing-map/`                       |
+| 카카오 지도 컴포넌트       | `shared/ui/KakaoMap.tsx`, `shared/lib/kakao/` |

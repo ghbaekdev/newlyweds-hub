@@ -8,12 +8,15 @@ import { Suspense } from 'react';
 import HousingNoticeCatalogView from '@/views/housing-notices/ui/HousingNoticeCatalogView';
 
 import HousingBenefitResults from '@/widgets/benefit-results/ui/HousingBenefitResults';
+import LocationPreview from '@/widgets/housing-map-panels/ui/LocationPreview';
 
 import {
   housingConditionPath,
   housingSearchParams,
 } from '@/features/housing-filters/lib/housingSearchParams';
 import HousingAssessmentPanel from '@/features/housing-filters/ui/HousingAssessmentPanel';
+import { mapNoticeKey } from '@/features/housing-map/lib/mapNoticeKey';
+import { toPreviewPlaces } from '@/features/housing-map/lib/toPreviewPlaces';
 import { saleSearchParams } from '@/features/sale-filters/lib/saleSearchParams';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
@@ -25,18 +28,22 @@ import {
   findBenefitCandidates,
   housingBenefitContext,
 } from '@/entities/benefits/lib/personalizedBenefits';
+import { getGeocodedAddresses } from '@/entities/geocoded-addresses/api/getGeocodedAddresses';
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
 import { getHousingDetail } from '@/entities/housing-notices/api/getHousingDetail';
+import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
 import { getMyhomeNotice } from '@/entities/housing-notices/api/getMyhomeNotice';
 import { assessHousingNotice } from '@/entities/housing-notices/lib/assessHousingNotice';
 import { housingApplicationStatus } from '@/entities/housing-notices/lib/housingApplicationPeriod';
 import { housingDocuments } from '@/entities/housing-notices/lib/housingDocuments';
 import { isHousingDetailTarget } from '@/entities/housing-notices/lib/isHousingDetailTarget';
 import { koreanToday } from '@/entities/housing-notices/lib/koreanToday';
+import { HOUSING_DETAIL_SCHEMA } from '@/entities/housing-notices/model/housingDetail';
 import type { HousingFacts } from '@/entities/housing-notices/model/housingDetail';
 import { MyhomePdfStatus } from '@/entities/housing-notices/model/myhomeCatalog';
 import type { MyhomeCatalogItem } from '@/entities/housing-notices/model/myhomeCatalog';
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
+import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
 import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
 
 import LoadingSkeleton from '@/shared/ui/LoadingSkeleton';
@@ -137,7 +144,75 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
           </Suspense>
         )
       }
+      locationPreview={
+        // 규격 2 이전에 정리한 상세에는 locations가 없다.
+        row &&
+        Array.isArray(row.result.locations) &&
+        row.result.locations.length > 0 && (
+          <Suspense>
+            <NoticeLocations notice={notice} row={row} now={now} />
+          </Suspense>
+        )
+      }
       benefitControl={benefitControl}
+    />
+  );
+}
+
+type HousingDetailRow = NonNullable<Awaited<ReturnType<typeof getHousingDetail>>>;
+
+type NoticeLocationsProps = {
+  notice: MyhomeCatalogItem;
+  /** 지금 원문으로 정리한, 위치가 있는 상세 */
+  row: HousingDetailRow;
+  now: number;
+};
+
+/**
+ * 주소 사전을 읽지 못하거나 좌표가 하나도 없으면 그리지 않는다. 상세는 그대로 연다.
+ * 지도 화면이 이 공고를 보여주지 않으면(마감, 청약홈 주소에 좌표 없음 등) "지도에서 보기"를 뺀다.
+ */
+async function NoticeLocations({ notice, row, now }: NoticeLocationsProps) {
+  const [geocoded, catalog, snapshot] = await Promise.all([
+    getGeocodedAddresses().catch(() => []),
+    getMyhomeCatalog().catch(() => null),
+    getSaleSnapshot().catch(() => null),
+  ]);
+  const places = toPreviewPlaces(row.result.locations, geocoded);
+  if (!places) return null;
+  const key =
+    catalog &&
+    mapNoticeKey(
+      {
+        catalog: catalog.notices,
+        // 지도는 이 공고의 행만 있으면 판단할 수 있다. 위치가 배열이면 규격 2로 정리한 상세다.
+        facts: [
+          {
+            notice_slug: notice.slug,
+            document_version: row.document_version,
+            facts: row.result.facts,
+            organized_at: row.organized_at,
+          },
+        ],
+        locations: [
+          {
+            notice_slug: notice.slug,
+            document_version: row.document_version,
+            schema_version: HOUSING_DETAIL_SCHEMA,
+            locations: row.result.locations,
+          },
+        ],
+        snapshot,
+        geocoded,
+        now,
+      },
+      { slug: notice.slug },
+    );
+  return (
+    <LocationPreview
+      places={places}
+      mapHref={key ? `/housing/map?notice=${encodeURIComponent(key)}` : undefined}
+      appKey={process.env.KAKAO_JAVASCRIPT_KEY}
     />
   );
 }

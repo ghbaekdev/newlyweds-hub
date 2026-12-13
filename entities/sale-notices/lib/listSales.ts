@@ -1,6 +1,5 @@
 import type { HouseholdProfile } from '../../household-profiles/model/types';
 import { formatHousingLocations } from '../../housing-notices/lib/formatHousingLocations.ts';
-import { indexHousingRecruitments } from '../../housing-notices/lib/indexHousingRecruitments.ts';
 import { isHousingDetailTarget } from '../../housing-notices/lib/isHousingDetailTarget.ts';
 import { isNewAnnouncement } from '../../housing-notices/lib/isNewAnnouncement.ts';
 import { koreanToday } from '../../housing-notices/lib/koreanToday.ts';
@@ -11,6 +10,7 @@ import { MyhomePdfStatus } from '../../housing-notices/model/myhomeCatalog.ts';
 import { MyhomeKind } from '../../housing-notices/model/types.ts';
 import type { SaleListItem, SaleNotice, SaleSnapshot } from '../model/types';
 import { SaleKind, SaleStatus } from '../model/types.ts';
+import { applyhomeLinks } from './applyhomeLinks.ts';
 import { formatMonthDay, hasNewlywedSupply, newlywedSupply } from './formatSale.ts';
 import { announcementKey, latestCorrectionFirst } from './saleCorrections.ts';
 import { saleRegionMarks } from './saleRegionMarks.ts';
@@ -42,29 +42,20 @@ const closedRecently = (closesOn: string, today: string) =>
 export function listSales({ snapshot, catalog, household, now }: Input): SaleListItem[] {
   const today = koreanToday(now);
   const sales = snapshot?.notices ?? [];
-  const recruitments = indexHousingRecruitments(catalog);
-  // 묶은 뒤에 정정공고가 대표가 됐거나 따로 올라왔을 수 있어
-  // 지금의 대표 공고와, 정정 표시를 뗀 제목이 같은 공고도 함께 뺀다.
-  const linked = new Set(
-    sales.flatMap(({ catalogSlugs }) =>
-      catalogSlugs.flatMap((slug) => [slug, recruitments.get(slug)?.slug ?? slug]),
-    ),
-  );
-  const linkedKeys = new Set(catalog.filter(({ slug }) => linked.has(slug)).map(announcementKey));
+  // 청약홈 공고와 묶인 카탈로그 공고는 청약홈 공고로만 보여준다.
+  const linked = applyhomeLinks(sales, catalog);
   return [
     ...sales
       .filter(({ application }) => closedRecently(application.endsOn, today))
       .map((notice) => fromApplyhome(notice, today)),
     ...withoutSuperseded(
-      catalog
-        .filter((notice) => !linkedKeys.has(announcementKey(notice)))
-        .filter(
-          ({ kind, slug, duplicateOf, pdfStatus }) =>
-            kind === MyhomeKind.SALE &&
-            !linked.has(slug) &&
-            !duplicateOf &&
-            pdfStatus !== MyhomePdfStatus.CANCELLED,
-        ),
+      catalog.filter(
+        ({ kind, slug, duplicateOf, pdfStatus }) =>
+          kind === MyhomeKind.SALE &&
+          !linked.has(slug) &&
+          !duplicateOf &&
+          pdfStatus !== MyhomePdfStatus.CANCELLED,
+      ),
     ).flatMap((notice) => fromCatalog(notice, now, today)),
   ].map((item) => ({
     ...item,
@@ -91,6 +82,7 @@ function fromApplyhome(notice: SaleNotice, today: string): UnmarkedItem {
   const firstRank = notice.firstRank.map(({ startsOn }) => startsOn).sort()[0];
   return {
     href: `/housing/sales/${notice.id}`,
+    source: { applyhomeId: notice.id },
     title: notice.title,
     kind: notice.kind,
     regions: [notice.region],
@@ -123,6 +115,7 @@ function fromCatalog(notice: MyhomeCatalogItem, now: number, today: string): Unm
   return [
     {
       href: `/housing/${notice.slug}`,
+      source: { catalogSlug: notice.slug },
       title: notice.title,
       kind: town ? SaleKind.NEWLYWED_TOWN : SaleKind.PUBLIC,
       regions: summary.regions,

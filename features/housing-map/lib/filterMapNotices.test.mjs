@@ -1,0 +1,123 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { filterMapNotices } from './filterMapNotices.ts';
+import { emptyMapFilters } from './mapSearchParams.ts';
+
+const unit = (over = {}) => ({
+  supplyType: '전체',
+  houseType: 'x',
+  exclusiveAreaM2: null,
+  supplyAreaM2: null,
+  count: 1,
+  depositKrw: null,
+  monthlyRentKrw: null,
+  salePriceKrw: null,
+  ...over,
+});
+const place = (lat, lng, units = [unit()]) => ({
+  name: 'p',
+  address: 'a',
+  position: lat === null ? null : { lat, lng },
+  approximate: false,
+  station: null,
+  units,
+  sourcePage: null,
+});
+const notice = (key, over = {}) => ({
+  key,
+  kind: '임대',
+  status: '접수 중',
+  regions: ['서울특별시|서초구'],
+  matchesConditions: false,
+  places: [place(37.5, 127)],
+  ...over,
+});
+const run = (notices, filters = {}, bounds = null) =>
+  filterMapNotices(notices, { ...emptyMapFilters, ...filters }, bounds);
+
+test('no filters keeps every notice with its positioned places', () => {
+  const result = run([notice('a', { places: [place(null), place(37.5, 127)] })]);
+  assert.deepEqual(
+    result.map((r) => r.places),
+    [[1]],
+  );
+});
+
+test('area filter is per address on exclusive area', () => {
+  const n = notice('a', {
+    places: [
+      place(37.5, 127, [unit({ exclusiveAreaM2: 20 })]),
+      place(37.6, 127, [unit({ exclusiveAreaM2: 40 })]),
+    ],
+  });
+  assert.deepEqual(run([n], { areaMin: 30 })[0].places, [1]);
+  assert.deepEqual(run([n], { areaMax: 30 })[0].places, [0]);
+  assert.deepEqual(run([n], { areaMin: 10, areaMax: 50 })[0].places, [0, 1]);
+});
+
+test('unparsed area never matches an area filter', () => {
+  const n = notice('a', { places: [place(37.5, 127, [unit({ exclusiveAreaM2: null })])] });
+  assert.deepEqual(run([n], { areaMin: 0 }), []);
+  assert.deepEqual(run([n], { areaMax: 999 }), []);
+});
+
+test('deposit and rent filters apply per unit and drop sales', () => {
+  const rent = notice('r', {
+    places: [
+      place(37.5, 127, [unit({ depositKrw: 50000000, monthlyRentKrw: 300000 })]),
+      place(37.6, 127, [unit({ depositKrw: 150000000, monthlyRentKrw: 300000 })]),
+    ],
+  });
+  const sale = notice('s', { kind: '분양', places: [place(37.5, 127, [unit({ depositKrw: 1 })])] });
+  const result = run([rent, sale], { depositMax: 100000000 });
+  assert.deepEqual(
+    result.map((r) => [r.notice.key, r.places]),
+    [['r', [0]]],
+  );
+  assert.deepEqual(run([rent, sale], { rentMax: 200000 }), []);
+});
+
+test('conditions keep matchesConditions only', () => {
+  const result = run([notice('a'), notice('b', { matchesConditions: true })], { conditions: true });
+  assert.deepEqual(
+    result.map((r) => r.notice.key),
+    ['b'],
+  );
+});
+
+test('kind and status filters', () => {
+  const list = [notice('a'), notice('b', { kind: '분양', status: '접수 예정' })];
+  assert.deepEqual(
+    run(list, { kinds: ['분양'] }).map((r) => r.notice.key),
+    ['b'],
+  );
+  assert.deepEqual(
+    run(list, { statuses: ['접수 중'] }).map((r) => r.notice.key),
+    ['a'],
+  );
+});
+
+test('bounds restrict places and a notice needs one place inside', () => {
+  const n = notice('a', { places: [place(37.5, 127), place(35, 129)] });
+  const inside = { south: 37, west: 126, north: 38, east: 128 };
+  assert.deepEqual(run([n], {}, inside)[0].places, [0]);
+  assert.deepEqual(run([n], {}, { south: 0, west: 0, north: 1, east: 1 }), []);
+});
+
+test('bounds null means no bounds filter and null positions stay out of places', () => {
+  const n = notice('a', { places: [place(null), place(35, 129)] });
+  assert.deepEqual(
+    run([n], {}, null).map((r) => r.places),
+    [[1]],
+  );
+});
+
+test('region filter matches sido or sido|sigungu prefix', () => {
+  const n = notice('a');
+  assert.equal(run([n], { regions: ['서울특별시'] }).length, 1);
+  assert.equal(run([n], { regions: ['서울특별시|서초구'] }).length, 1);
+  assert.equal(run([n], { regions: ['서울특별시|강남구'] }).length, 0);
+  assert.equal(run([n], { regions: ['서울'] }).length, 0);
+  assert.equal(run([n], { regions: ['경기도', '서울특별시'] }).length, 1);
+});

@@ -1,0 +1,437 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { housingDocumentVersion } from '../../../entities/housing-notices/lib/housingDocuments.ts';
+import { filterMapNotices } from './filterMapNotices.ts';
+import { emptyMapFilters } from './mapSearchParams.ts';
+import { toMapNotices } from './toMapNotices.ts';
+
+const now = Date.parse('2026-12-13T12:00:00+09:00');
+
+const rental = {
+  slug: 'sh-1',
+  kind: '임대',
+  title: '2026년 2차 청년안심주택 입주자 모집공고',
+  supplier: 'SH',
+  supplyType: '청년안심주택',
+  noticeStatus: '',
+  regions: ['서울특별시 서초구'],
+  announceDate: '2026-12-05',
+  startsOn: '2026-12-16',
+  endsOn: '2026-12-24',
+  officialUrl: null,
+  pdfStatus: 'parsed',
+  pdfUrl: 'https://www.i-sh.co.kr/a.pdf',
+  pdfHash: 'a'.repeat(64),
+};
+const catalogSale = {
+  ...rental,
+  slug: 'lh-1',
+  kind: '분양',
+  title: '안산신길2 B-1블록 공공분양주택',
+  supplier: 'LH',
+  supplyType: '분양주택',
+  regions: ['경기도 안산시'],
+  startsOn: '2026-12-10',
+  endsOn: '2026-12-20',
+  pdfUrl: 'https://apply.lh.or.kr/b.pdf',
+  pdfHash: 'b'.repeat(64),
+};
+const applyhome = {
+  id: '1',
+  title: '트리븐 가흥',
+  kind: '민영',
+  region: '경상북도|영주시',
+  location: '경북 영주시 가흥동',
+  address: '경상북도 영주시 가흥동 1490',
+  totalUnits: 765,
+  announceDate: '2026-11-20',
+  application: { startsOn: '2026-12-10', endsOn: '2026-12-15' },
+  special: null,
+  firstRank: [],
+  secondRank: [],
+  winnersOn: null,
+  contract: null,
+  moveInMonth: null,
+  houseTypes: [
+    {
+      name: '084.9543A',
+      supplyAreaM2: 112.3,
+      topPriceManwon: 60000,
+      generalUnits: 100,
+      specialUnits: 20,
+      newlywedUnits: 10,
+      newbornUnits: 5,
+    },
+    {
+      name: '타입B',
+      supplyAreaM2: null,
+      topPriceManwon: null,
+      generalUnits: 3,
+      specialUnits: 0,
+      newlywedUnits: 0,
+      newbornUnits: 0,
+    },
+  ],
+  competition: null,
+  developer: '가흥개발',
+  builder: null,
+  phone: null,
+  regulations: [],
+  url: '',
+  catalogSlugs: [],
+};
+
+const 브릭스 = {
+  name: '브릭스 방배',
+  address: '서울특별시  서초구 방배동 1955 ',
+  units: [
+    {
+      supplyType: '청년 특별공급',
+      houseType: '20A',
+      exclusiveAreaM2: 20.1,
+      count: 9,
+      depositKrw: 50000000,
+      monthlyRentKrw: 300000,
+      salePriceKrw: null,
+    },
+  ],
+  source: { documentHash: 'a'.repeat(64), page: 4 },
+};
+const 이수 = {
+  name: '이수역 리가',
+  address: '서울특별시 동작구 사당동 100',
+  units: [],
+  source: { documentHash: 'a'.repeat(64) },
+};
+
+const row = (notice, schema, locations) => ({
+  notice_slug: notice.slug,
+  document_version: housingDocumentVersion(notice),
+  schema_version: schema,
+  locations,
+});
+const found = (address) => ({
+  address,
+  status: 'found',
+  precision: 'exact',
+  lat: 37.48,
+  lng: 126.98,
+  stationName: '총신대입구(이수)역 4호선',
+  stationDistanceM: 310,
+  attempts: 1,
+  updatedAt: '',
+});
+const approx = (address) => ({ ...found(address), precision: 'approximate' });
+const notFound = (address) => ({
+  ...found(address),
+  status: 'not_found',
+  precision: null,
+  lat: null,
+  lng: null,
+  stationName: null,
+  stationDistanceM: null,
+});
+
+const facts = (fields) => ({
+  tenure: '월세',
+  regions: [{ sido: '서울특별시', sigungu: '서초구' }],
+  targetGroups: ['일반'],
+  application: { opensAt: null, closesAt: null, methods: [] },
+  recruitUnits: 13,
+  homelessRequired: false,
+  subscriptionAccount: { required: false, minPayments: null },
+  income: [
+    {
+      label: '일반',
+      percent: 100,
+      basis: '도시근로자 월평균소득',
+      monthlyLimitKrwByHouseholdSize: { 2: 5000000 },
+      source: { documentHash: '' },
+    },
+  ],
+  assets: [
+    { label: '일반', totalAssetsKrw: 300000000, carKrw: 40000000, source: { documentHash: '' } },
+  ],
+  ageRange: null,
+  marriage: null,
+  residency: null,
+  costs: {},
+  exclusiveAreaM2: { min: null, max: null },
+  ...fields,
+});
+const factsRow = (notice, value) => ({
+  notice_slug: notice.slug,
+  document_version: housingDocumentVersion(notice),
+  schema_version: 2,
+  facts: value,
+  organized_at: '',
+});
+const household = (fields) => ({
+  desired_regions: ['서울특별시'],
+  applicant_residence_province: null,
+  applicant_residence_district: null,
+  applicant_residence_since: null,
+  partner_residence_province: null,
+  partner_residence_district: null,
+  partner_residence_since: null,
+  marriage_status: 'married',
+  marriage_registered_on: '2025-01-01',
+  household_size: 2,
+  housing_conditions: {
+    assessedHouseholdIncomeKrw: 3000000,
+    totalAssetsKrw: 100000000,
+    hasVehicle: false,
+  },
+  ...fields,
+});
+
+const input = ({ rentals = [], catalog = [], sales = [], ...fields }) => ({
+  catalog: [...rentals, ...catalog],
+  facts: [],
+  locations: [],
+  snapshot: sales.length ? { fetchedAt: '', notices: sales } : null,
+  geocoded: [],
+  household: null,
+  savedSlugs: [],
+  now,
+  ...fields,
+});
+const placed = (fields) =>
+  input({
+    rentals: [rental],
+    locations: [row(rental, 2, [브릭스])],
+    geocoded: [found('서울특별시 서초구 방배동 1955')],
+    ...fields,
+  });
+
+test('rental with current-schema locations becomes a map notice', () => {
+  const [n] = toMapNotices(placed({}));
+  assert.equal(n.key, rental.slug);
+  assert.equal(n.href, `/housing/${rental.slug}`);
+  assert.equal(n.kind, '임대');
+  assert.equal(n.title, rental.title);
+  assert.equal(n.supplier, 'SH');
+  assert.equal(n.status, '접수 예정');
+  assert.equal(n.opensOn, '2026-12-16');
+  assert.equal(n.closesOn, '2026-12-24');
+  assert.deepEqual(n.regions, ['서울특별시|서초구']);
+  assert.deepEqual(n.places[0].position, { lat: 37.48, lng: 126.98 });
+  assert.equal(n.places[0].approximate, false);
+  assert.equal(n.places[0].station.name, '총신대입구(이수)역 4호선');
+  assert.equal(n.places[0].station.distanceM, 310);
+  assert.equal(n.places[0].units[0].depositKrw, 50000000);
+  assert.equal(n.places[0].units[0].supplyAreaM2, null);
+  assert.equal(n.places[0].sourcePage, 4);
+});
+
+test('rental recruit units come from the current facts', () => {
+  const [n] = toMapNotices(placed({ facts: [factsRow(rental, facts())] }));
+  assert.equal(n.recruitUnits, 13);
+  assert.equal(toMapNotices(placed({}))[0].recruitUnits, null);
+});
+
+test('old-schema or missing locations keep a rental off the map', () => {
+  const geocoded = [found('서울특별시 서초구 방배동 1955')];
+  assert.deepEqual(
+    toMapNotices(input({ rentals: [rental], locations: [row(rental, 1, [브릭스])], geocoded })),
+    [],
+  );
+  assert.deepEqual(toMapNotices(input({ rentals: [rental], geocoded })), []);
+  assert.deepEqual(
+    toMapNotices(input({ rentals: [rental], locations: [row(rental, 2, null)], geocoded })),
+    [],
+  );
+  const stale = { ...row(rental, 2, [브릭스]), document_version: 'old' };
+  assert.deepEqual(toMapNotices(input({ rentals: [rental], locations: [stale], geocoded })), []);
+});
+
+test('toMapNotices drops notices with no positioned place', () => {
+  assert.deepEqual(
+    toMapNotices(input({ rentals: [rental], locations: [row(rental, 2, [브릭스])], geocoded: [] })),
+    [],
+  );
+  assert.deepEqual(
+    toMapNotices(placed({ geocoded: [notFound('서울특별시 서초구 방배동 1955')] })),
+    [],
+  );
+  const two = toMapNotices(
+    input({
+      rentals: [rental],
+      locations: [row(rental, 2, [브릭스, 이수])],
+      geocoded: [found(브릭스.address)],
+    }),
+  );
+  assert.equal(two[0].places[1].position, null);
+  assert.equal(two[0].places[1].station, null);
+  assert.equal(two[0].places[1].sourcePage, null);
+});
+
+test('approximate place has no station', () => {
+  const [n] = toMapNotices(input({ sales: [applyhome], geocoded: [approx(applyhome.address)] }));
+  assert.equal(n.places[0].approximate, true);
+  assert.equal(n.places[0].station, null);
+});
+
+test('applyhome sale uses its address and house types', () => {
+  const [n] = toMapNotices(input({ sales: [applyhome], geocoded: [found(applyhome.address)] }));
+  assert.equal(n.key, 'applyhome-1');
+  assert.equal(n.href, '/housing/sales/1');
+  assert.equal(n.kind, '분양');
+  assert.equal(n.status, '접수 중');
+  assert.equal(n.opensOn, '2026-12-10');
+  assert.equal(n.closesOn, '2026-12-15');
+  assert.equal(n.recruitUnits, 765);
+  assert.equal(n.places[0].address, applyhome.address);
+  assert.equal(n.places[0].sourcePage, null);
+  assert.deepEqual(n.places[0].units[0], {
+    supplyType: '전체',
+    houseType: '084.9543A',
+    exclusiveAreaM2: 84.9543,
+    supplyAreaM2: 112.3,
+    count: 120,
+    depositKrw: null,
+    monthlyRentKrw: null,
+    salePriceKrw: 600000000,
+  });
+  assert.equal(n.places[0].units[1].exclusiveAreaM2, null);
+  assert.equal(n.places[0].units[1].salePriceKrw, null);
+});
+
+test('catalog sale uses its location rows', () => {
+  const [n] = toMapNotices(
+    input({
+      catalog: [catalogSale],
+      locations: [row(catalogSale, 2, [브릭스])],
+      geocoded: [found(브릭스.address)],
+    }),
+  );
+  assert.equal(n.key, 'lh-1');
+  assert.equal(n.href, '/housing/lh-1');
+  assert.equal(n.kind, '분양');
+  assert.equal(n.supplier, 'LH');
+  assert.equal(n.status, '접수 중');
+  assert.equal(n.places[0].name, '브릭스 방배');
+  assert.deepEqual(
+    toMapNotices(
+      input({
+        catalog: [catalogSale],
+        locations: [row(catalogSale, 1, [브릭스])],
+        geocoded: [found(브릭스.address)],
+      }),
+    ),
+    [],
+  );
+});
+
+test('closed notices are not on the map', () => {
+  const closedRental = { ...rental, startsOn: '2026-12-01', endsOn: '2026-12-10' };
+  const closedSale = {
+    ...applyhome,
+    application: { startsOn: '2026-12-01', endsOn: '2026-12-10' },
+  };
+  assert.deepEqual(
+    toMapNotices(
+      input({
+        rentals: [closedRental],
+        sales: [closedSale],
+        locations: [row(closedRental, 2, [브릭스])],
+        geocoded: [found(브릭스.address), found(applyhome.address)],
+      }),
+    ),
+    [],
+  );
+});
+
+test('conditions: rental by assessment, sale by region marks', () => {
+  const rentalWith = (profile) =>
+    toMapNotices(placed({ facts: [factsRow(rental, facts())], household: profile }))[0];
+  const eligible = rentalWith(household());
+  assert.equal(eligible.conditionLabel, '내 조건에 맞아요');
+  assert.equal(eligible.matchesConditions, true);
+
+  const unknown = toMapNotices(placed({ household: household() }))[0];
+  assert.equal(unknown.conditionLabel, null);
+  assert.equal(unknown.matchesConditions, true);
+
+  const ineligible = rentalWith(household({ desired_regions: ['부산광역시'] }));
+  assert.equal(ineligible.conditionLabel, null);
+  assert.equal(ineligible.matchesConditions, false);
+
+  const sale = (profile) =>
+    toMapNotices(
+      input({ sales: [applyhome], geocoded: [found(applyhome.address)], household: profile }),
+    )[0];
+  const desired = sale(household({ desired_regions: ['경상북도'] }));
+  assert.equal(desired.conditionLabel, '희망 지역');
+  assert.equal(desired.matchesConditions, true);
+  const elsewhere = sale(household());
+  assert.equal(elsewhere.conditionLabel, null);
+  assert.equal(elsewhere.matchesConditions, false);
+
+  for (const n of [rentalWith(null), sale(null)]) {
+    assert.equal(n.conditionLabel, null);
+    assert.equal(n.matchesConditions, false);
+  }
+});
+
+test('only rentals are savable and saved follows savedSlugs', () => {
+  const notices = toMapNotices(
+    placed({
+      sales: [applyhome],
+      geocoded: [found(브릭스.address), found(applyhome.address)],
+      savedSlugs: [rental.slug, 'applyhome-1', '1'],
+    }),
+  );
+  const byKind = Object.fromEntries(notices.map((n) => [n.kind, n]));
+  assert.equal(byKind['임대'].savable, true);
+  assert.equal(byKind['임대'].saved, true);
+  assert.equal(byKind['분양'].savable, false);
+  assert.equal(byKind['분양'].saved, false);
+  assert.equal(toMapNotices(placed({}))[0].saved, false);
+});
+
+test('a 전세 rental reads an empty monthly rent as 0, a 월세 rental keeps null', () => {
+  const empty = { ...브릭스, units: [{ ...브릭스.units[0], monthlyRentKrw: null }] };
+  const rentOf = (tenure) =>
+    toMapNotices(
+      placed({
+        locations: [row(rental, 2, [empty])],
+        facts: [factsRow(rental, facts({ tenure }))],
+      }),
+    )[0].places[0].units[0].monthlyRentKrw;
+  assert.equal(rentOf('전세'), 0);
+  assert.equal(rentOf('월세'), null);
+  const underRent = (tenure) =>
+    filterMapNotices(
+      toMapNotices(
+        placed({
+          locations: [row(rental, 2, [empty])],
+          facts: [factsRow(rental, facts({ tenure }))],
+        }),
+      ),
+      { ...emptyMapFilters, rentMax: 300000 },
+      null,
+    ).length;
+  assert.equal(underRent('전세'), 1);
+  assert.equal(underRent('월세'), 0);
+  // 적힌 월세는 그대로 둔다.
+  const [n] = toMapNotices(placed({ facts: [factsRow(rental, facts({ tenure: '전세' }))] }));
+  assert.equal(n.places[0].units[0].monthlyRentKrw, 300000);
+});
+
+test('a catalog sale linked to an Applyhome notice is shown once, as the Applyhome notice', () => {
+  const linked = { ...applyhome, catalogSlugs: [catalogSale.slug] };
+  const notices = toMapNotices(
+    input({
+      catalog: [catalogSale],
+      sales: [linked],
+      locations: [row(catalogSale, 2, [브릭스])],
+      geocoded: [found(브릭스.address), found(applyhome.address)],
+    }),
+  );
+  assert.deepEqual(
+    notices.map((n) => n.key),
+    ['applyhome-1'],
+  );
+});

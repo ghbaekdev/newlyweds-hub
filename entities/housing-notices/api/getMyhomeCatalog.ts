@@ -19,7 +19,7 @@ async function readCachedCatalog() {
   const catalog = await readCatalog();
   // 게시본 대신 로컬 사본을 읽었으면 Supabase가 돌아오는 대로 바꾸도록 짧게 둔다.
   if (catalog?.verificationUnavailable) cacheLife('minutes');
-  else cacheLife('hours');
+  else cacheLife('days');
   return catalog;
 }
 

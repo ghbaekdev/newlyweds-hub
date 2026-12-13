@@ -1,0 +1,216 @@
+import type { GeocodedAddress } from '@/entities/geocoded-addresses/model/types';
+import type { HouseholdProfile } from '@/entities/household-profiles/model/types';
+import type { HousingDetailRow } from '@/entities/housing-notices/api/getHousingDetails';
+import type { HousingLocationRow } from '@/entities/housing-notices/api/getHousingLocations';
+import type { MyhomeCatalogItem } from '@/entities/housing-notices/model/myhomeCatalog';
+import type { SaleNotice, SaleSnapshot } from '@/entities/sale-notices/model/types';
+
+import { normalizeAddress } from '../../../entities/geocoded-addresses/lib/normalizeAddress.ts';
+import {
+  GeocodePrecision,
+  GeocodeStatus,
+} from '../../../entities/geocoded-addresses/model/types.ts';
+import { assessHousingNotice } from '../../../entities/housing-notices/lib/assessHousingNotice.ts';
+import { currentHousingDetail } from '../../../entities/housing-notices/lib/currentHousingDetail.ts';
+import { isRentalListTarget } from '../../../entities/housing-notices/lib/isRentalListTarget.ts';
+import { koreanToday } from '../../../entities/housing-notices/lib/koreanToday.ts';
+import { toHousingNoticeSummary } from '../../../entities/housing-notices/lib/toHousingNoticeSummary.ts';
+import { ApplicationStatus } from '../../../entities/housing-notices/model/applicationStatus.ts';
+import {
+  HOUSING_DETAIL_SCHEMA,
+  HousingTenure,
+} from '../../../entities/housing-notices/model/housingDetail.ts';
+import { AssessmentStatus } from '../../../entities/housing-notices/model/housingNotice.ts';
+import { MyhomeKind } from '../../../entities/housing-notices/model/types.ts';
+import { listSales } from '../../../entities/sale-notices/lib/listSales.ts';
+import { SaleStatus } from '../../../entities/sale-notices/model/types.ts';
+import type { MapNotice, MapPlace, MapUnit } from '../model/types';
+import { APPLYHOME_KEY_PREFIX, MapNoticeStatus } from '../model/types.ts';
+
+type Input = {
+  catalog: MyhomeCatalogItem[];
+  facts: HousingDetailRow[];
+  locations: HousingLocationRow[];
+  /** 청약홈 공고를 불러오지 못했으면 null */
+  snapshot: SaleSnapshot | null;
+  geocoded: GeocodedAddress[];
+  household: HouseholdProfile | null;
+  savedSlugs: string[];
+  now: number;
+};
+
+const ELIGIBLE_LABEL = '내 조건에 맞아요';
+/** 청약홈 주택형 이름 앞의 숫자가 전용면적이다. '084.9543A' */
+const EXCLUSIVE_AREA = /^\d+(\.\d+)?/;
+const MANWON = 10_000;
+
+const rentalStatus: Partial<Record<ApplicationStatus, MapNoticeStatus>> = {
+  [ApplicationStatus.OPEN]: MapNoticeStatus.OPEN,
+  [ApplicationStatus.UPCOMING]: MapNoticeStatus.UPCOMING,
+};
+const saleStatus: Partial<Record<SaleStatus, MapNoticeStatus>> = {
+  [SaleStatus.OPEN]: MapNoticeStatus.OPEN,
+  [SaleStatus.UPCOMING]: MapNoticeStatus.UPCOMING,
+};
+
+const toDate = (time: number | null) => (time === null ? null : koreanToday(time));
+
+/** 임대·분양 공고와 주소 사전을 지도 화면의 공고 목록으로 합친다. 좌표가 하나도 없는 공고는 뺀다. */
+export function toMapNotices(input: Input): MapNotice[] {
+  const { catalog, household, now } = input;
+  const factRows = new Map(input.facts.map((row) => [row.notice_slug, row]));
+  const locationRows = new Map(input.locations.map((row) => [row.notice_slug, row]));
+  const dictionary = new Map(
+    input.geocoded.map((entry) => [normalizeAddress(entry.address), entry]),
+  );
+  const saved = new Set(input.savedSlugs);
+  const catalogBySlug = new Map(catalog.map((notice) => [notice.slug, notice]));
+  const applyhomeById = new Map(input.snapshot?.notices.map((notice) => [notice.id, notice]));
+
+  const currentFacts = (notice: MyhomeCatalogItem) =>
+    currentHousingDetail(notice, factRows.get(notice.slug))?.facts;
+  /** 지금 원문을 지금 규격으로 정리한 위치만 쓴다. */
+  const currentLocations = (notice: MyhomeCatalogItem) => {
+    const row = currentHousingDetail(notice, locationRows.get(notice.slug));
+    return row?.schema_version === HOUSING_DETAIL_SCHEMA ? row.locations : null;
+  };
+  const place = (
+    name: string,
+    address: string,
+    units: MapUnit[],
+    sourcePage: number | null,
+  ): MapPlace => {
+    const entry = dictionary.get(normalizeAddress(address));
+    const position =
+      entry?.status === GeocodeStatus.FOUND && entry.lat !== null && entry.lng !== null
+        ? { lat: entry.lat, lng: entry.lng }
+        : null;
+    const approximate = position !== null && entry?.precision === GeocodePrecision.APPROXIMATE;
+    return {
+      name,
+      address,
+      position,
+      approximate,
+      station:
+        position && !approximate && entry?.stationName && entry.stationDistanceM !== null
+          ? { name: entry.stationName, distanceM: entry.stationDistanceM }
+          : null,
+      units,
+      sourcePage,
+    };
+  };
+  const catalogPlaces = (notice: MyhomeCatalogItem) => {
+    // 전세는 월세가 없다. 비워 둔 월세를 0으로 읽어 월세 필터에서 빠지지 않게 한다.
+    const jeonse = currentFacts(notice)?.tenure === HousingTenure.JEONSE;
+    return (currentLocations(notice) ?? []).map((location) =>
+      place(
+        location.name,
+        location.address,
+        location.units.map((unit) => ({
+          ...unit,
+          monthlyRentKrw: jeonse ? (unit.monthlyRentKrw ?? 0) : unit.monthlyRentKrw,
+          supplyAreaM2: null,
+        })),
+        location.source.page ?? null,
+      ),
+    );
+  };
+
+  const rentals = catalog.flatMap((notice): MapNotice[] => {
+    const facts = currentFacts(notice);
+    if (!isRentalListTarget(notice, facts, now)) return [];
+    const summary = toHousingNoticeSummary(notice, facts, now);
+    const status = rentalStatus[summary.applicationStatus];
+    if (!status) return [];
+    const assessment =
+      household && assessHousingNotice(facts, household, notice.announceDate ?? koreanToday(now));
+    return [
+      {
+        key: notice.slug,
+        href: `/housing/${notice.slug}`,
+        kind: MyhomeKind.RENT,
+        title: notice.title,
+        supplier: notice.supplier,
+        status,
+        opensOn: toDate(summary.opensAt),
+        closesOn: toDate(summary.closesAt),
+        regions: summary.regions,
+        recruitUnits: facts?.recruitUnits ?? null,
+        conditionLabel: assessment?.status === AssessmentStatus.ELIGIBLE ? ELIGIBLE_LABEL : null,
+        // 임대 목록과 같이 부적합만 뺀다.
+        matchesConditions:
+          Boolean(assessment) && assessment?.status !== AssessmentStatus.INELIGIBLE,
+        savable: true,
+        saved: saved.has(notice.slug),
+        places: catalogPlaces(notice),
+      },
+    ];
+  });
+
+  const sales = listSales({ snapshot: input.snapshot, catalog, household, now }).flatMap(
+    (item): MapNotice[] => {
+      const status = saleStatus[item.status];
+      if (!status) return [];
+      const shared = {
+        href: item.href,
+        kind: MyhomeKind.SALE,
+        title: item.title,
+        status,
+        closesOn: item.closesOn,
+        regions: item.regions,
+        conditionLabel: item.marks.length ? item.marks.join(' · ') : null,
+        matchesConditions: item.marks.length > 0,
+        savable: false,
+        saved: false,
+      };
+      if ('applyhomeId' in item.source) {
+        const notice = applyhomeById.get(item.source.applyhomeId);
+        if (!notice) return [];
+        return [
+          {
+            ...shared,
+            key: `${APPLYHOME_KEY_PREFIX}${notice.id}`,
+            supplier: notice.developer || null,
+            opensOn: notice.application.startsOn,
+            recruitUnits: notice.totalUnits,
+            places: [place(notice.title, notice.address, applyhomeUnits(notice), null)],
+          },
+        ];
+      }
+      const notice = catalogBySlug.get(item.source.catalogSlug);
+      if (!notice) return [];
+      // 분양 목록과 같이 기관 목록의 기간을 쓴다.
+      const summary = toHousingNoticeSummary(notice, null, now);
+      return [
+        {
+          ...shared,
+          key: notice.slug,
+          supplier: notice.supplier,
+          opensOn: toDate(summary.opensAt),
+          recruitUnits: currentFacts(notice)?.recruitUnits ?? null,
+          places: catalogPlaces(notice),
+        },
+      ];
+    },
+  );
+
+  return [...rentals, ...sales].filter(({ places }) =>
+    places.some(({ position }) => position !== null),
+  );
+}
+
+function applyhomeUnits(notice: SaleNotice): MapUnit[] {
+  return notice.houseTypes.map((type) => {
+    const area = EXCLUSIVE_AREA.exec(type.name);
+    return {
+      supplyType: '전체',
+      houseType: type.name,
+      exclusiveAreaM2: area ? Number(area[0]) : null,
+      supplyAreaM2: type.supplyAreaM2,
+      count: type.generalUnits + type.specialUnits,
+      depositKrw: null,
+      monthlyRentKrw: null,
+      salePriceKrw: type.topPriceManwon === null ? null : type.topPriceManwon * MANWON,
+    };
+  });
+}

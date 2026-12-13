@@ -1,3 +1,4 @@
+import regions from '../../../data/regions.json' with { type: 'json' };
 import {
   ApplicationMethod,
   HousingBlockType,
@@ -29,6 +30,7 @@ const costRanges = [
   ['salePriceMinKrw', 'salePriceMaxKrw'],
 ] as const;
 const DAY = 86_400_000;
+const sidos = Object.keys(regions);
 
 const isRecord = (value: unknown): value is Json =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -332,6 +334,64 @@ export function checkHousingDetail(result: unknown, notice: Notice) {
       fail('facts.exclusiveAreaM2', '최소가 최대보다 커요.');
   }
 
+  function checkLocations(value: unknown, facts: unknown) {
+    if (!Array.isArray(value)) return fail('locations', '배열이어야 해요(없으면 []).');
+    const { tenure, regions: placed, recruitUnits } = record(facts);
+    const seen = new Set<string>();
+    const duplicated = new Set<string>();
+    const unknownPlaces = new Set<string>();
+    let total = 0;
+    let counted = false;
+    value.forEach((item: unknown, index) => {
+      const where = `locations[${index}]`;
+      const location = record(item);
+      const { address } = location;
+      if (!isText(location.name)) fail(`${where}.name`, '이름이 없어요.');
+      const sido = isText(address) ? sidos.find((name) => address.startsWith(name)) : undefined;
+      if (!sido) fail(`${where}.address`, '시도 이름으로 시작하는 주소가 필요해요.');
+      else {
+        if (seen.has(address as string)) duplicated.add(address as string);
+        seen.add(address as string);
+        const rest = (address as string).slice(sido.length);
+        const known = Array.isArray(placed)
+          ? placed.some((place: unknown) => {
+              const { sido: placeSido, sigungu } = record(place);
+              return placeSido === sido && (!isText(sigungu) || rest.includes(sigungu));
+            })
+          : true;
+        if (!known) unknownPlaces.add(address as string);
+      }
+      checkSource(where, location.source);
+      if (!Array.isArray(location.units)) return fail(`${where}.units`, '배열이어야 해요.');
+      location.units.forEach((entry: unknown, position) => {
+        const unitWhere = `${where}.units[${position}]`;
+        const unit = record(entry);
+        if (!isText(unit.supplyType)) fail(`${unitWhere}.supplyType`, '공급 유형이 없어요.');
+        if (!isText(unit.houseType)) fail(`${unitWhere}.houseType`, '주택형이 없어요.');
+        const area = unit.exclusiveAreaM2;
+        if (area !== null && !(typeof area === 'number' && area > 0 && area <= 500))
+          fail(`${unitWhere}.exclusiveAreaM2`, '0 초과 500 이하 숫자 또는 null이에요.');
+        if (!isCount(unit.count, 100_000)) fail(`${unitWhere}.count`, '정수 또는 null이에요.');
+        for (const key of ['depositKrw', 'monthlyRentKrw', 'salePriceKrw'])
+          if (!isWon(unit[key])) fail(`${unitWhere}.${key}`, '원 단위 정수 또는 null이에요.');
+        if (tenure !== HousingTenure.SALE && unit.salePriceKrw != null)
+          fail(`${unitWhere}.salePriceKrw`, '분양이 아닌 공고에는 분양가가 없어요.');
+        // 지어내게 하지 않도록 경고만 한다. 지도는 전세 공고의 빈 월세를 0으로 읽는다.
+        if (tenure === HousingTenure.JEONSE && unit.monthlyRentKrw === null)
+          warn(`${unitWhere}.monthlyRentKrw`, '전세는 월세를 0으로 적어요.');
+        if (typeof unit.count === 'number') {
+          total += unit.count;
+          counted = true;
+        }
+      });
+    });
+    if (counted && typeof recruitUnits === 'number' && total !== recruitUnits)
+      warn('locations', `호수 합(${total})이 facts.recruitUnits(${recruitUnits})와 달라요.`);
+    for (const address of unknownPlaces)
+      warn('locations', `${address}의 지역이 facts.regions에 없어요.`);
+    for (const address of duplicated) warn('locations', `같은 주소가 중복돼요(${address}).`);
+  }
+
   if (result.slug !== notice.slug) fail('slug', `${notice.slug}여야 해요.`);
   if (result.documentHash !== notice.documents.find(({ main }) => main)?.documentHash)
     fail('documentHash', '본문 해시와 달라요.');
@@ -342,6 +402,7 @@ export function checkHousingDetail(result: unknown, notice: Notice) {
     fail('summary', '2~4개의 문장이어야 해요.');
   checkSections(result.sections);
   checkFacts(result.facts);
+  checkLocations(result.locations, result.facts);
   if (!Array.isArray(result.unresolved) || !result.unresolved.every(isText))
     fail('unresolved', '문자열 배열이어야 해요(없으면 []).');
   return { errors, warnings };

@@ -51,6 +51,7 @@ test('describes an Applyhome sale', () => {
   assert.deepEqual(list({ snapshot: snapshot(sale()) }), [
     {
       href: '/housing/sales/1',
+      source: { applyhomeId: '1' },
       title: '트리븐 가흥',
       kind: '민영',
       regions: ['경상북도|영주시'],
@@ -84,6 +85,7 @@ test('shows catalog sales even without the Applyhome snapshot', () => {
     catalog: [item('lh-1', { title: '인천계양 A17블록 신혼희망타운(공공분양)' }), item('lh-2')],
   });
   assert.equal(town.href, '/housing/lh-1');
+  assert.deepEqual(town.source, { catalogSlug: 'lh-1' });
   assert.equal(town.kind, '신혼희망타운');
   assert.equal(town.hasNewlywedUnits, true);
   assert.equal(plain.kind, '공공분양');

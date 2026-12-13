@@ -5,7 +5,10 @@ import {
   housingDocuments,
   housingDocumentVersion,
 } from '@/entities/housing-notices/lib/housingDocuments';
-import { selectHousingQueue } from '@/entities/housing-notices/lib/selectHousingQueue';
+import {
+  housingDailyLimit,
+  selectHousingQueue,
+} from '@/entities/housing-notices/lib/selectHousingQueue';
 
 import { museFailure, museResponse, readQueueInput, rejectMuseRequest } from '../_lib/museRequest';
 
@@ -25,7 +28,12 @@ export async function GET(request: Request) {
     return museResponse({
       instructions,
       submitUrl: new URL('/api/housing/muse/results', request.url).href,
-      notices: selectHousingQueue(all ? { ...input, limit: Infinity } : input).map((notice) => ({
+      notices: selectHousingQueue({
+        ...input,
+        limit: all
+          ? Infinity
+          : housingDailyLimit(process.env.HOUSING_DAILY_LIMIT) - input.publishedToday,
+      }).map((notice) => ({
         slug: notice.slug,
         documentVersion: housingDocumentVersion(notice),
         title: notice.title,

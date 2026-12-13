@@ -47,3 +47,4 @@ next-env.d.ts
 # local development tools
 /.claude/launch.json
 /.oil-ui/
+/.superpowers/

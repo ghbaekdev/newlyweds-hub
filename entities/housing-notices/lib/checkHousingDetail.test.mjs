@@ -6,6 +6,22 @@ import { checkHousingDetail } from './checkHousingDetail.ts';
 const main = 'a'.repeat(64);
 const sheet = 'b'.repeat(64);
 const source = { documentHash: main, page: 2 };
+const location = {
+  name: '브릭스 방배',
+  address: '서울특별시 서초구 방배동 1955',
+  units: [
+    {
+      supplyType: '청년 특별공급',
+      houseType: '20A',
+      exclusiveAreaM2: 20.17,
+      count: 9,
+      depositKrw: 50000000,
+      monthlyRentKrw: 250000,
+      salePriceKrw: null,
+    },
+  ],
+  source: { documentHash: main, page: 4 },
+};
 const notice = {
   slug: 'gh-1',
   announceDate: '2026-12-04',
@@ -62,10 +78,10 @@ function validResult(change = () => {}) {
     ],
     facts: {
       tenure: '전세',
-      regions: [{ sido: '경기도', sigungu: '남양주시' }],
+      regions: [{ sido: '서울특별시', sigungu: '서초구' }],
       targetGroups: ['일반'],
       application: { opensAt: '2026-12-14T10:00', closesAt: '2026-12-17', methods: ['온라인'] },
-      recruitUnits: 14,
+      recruitUnits: 9,
       homelessRequired: true,
       subscriptionAccount: { required: false, minPayments: null },
       income: [
@@ -91,6 +107,7 @@ function validResult(change = () => {}) {
       },
       exclusiveAreaM2: { min: 59.94, max: 59.94 },
     },
+    locations: [location],
     unresolved: [],
   };
   change(result);
@@ -208,4 +225,70 @@ test('a supply type without an income limit has no percent or basis', () => {
     ).errors;
   assert.deepEqual(open(), []);
   assert.equal(open({ monthlyLimitKrwByHouseholdSize: { 1: 4317797 } }).length, 2);
+});
+
+const valid = validResult();
+
+test('locations must be an array', () => {
+  const { errors } = checkHousingDetail({ ...valid, locations: undefined }, notice);
+  assert.ok(errors.some((e) => e.startsWith('locations')));
+});
+test('location needs name and an address that starts with a sido', () => {
+  const bad = { ...valid, locations: [{ ...location, address: '방배동 1955' }] };
+  assert.ok(checkHousingDetail(bad, notice).errors.some((e) => e.includes('locations[0].address')));
+  const noName = { ...valid, locations: [{ ...location, name: ' ' }] };
+  assert.ok(checkHousingDetail(noName, notice).errors.some((e) => e.includes('locations[0].name')));
+});
+test('unit numbers are range checked', () => {
+  const unit = { ...location.units[0], exclusiveAreaM2: 0 };
+  const result = checkHousingDetail(
+    { ...valid, locations: [{ ...location, units: [unit] }] },
+    notice,
+  );
+  assert.ok(result.errors.some((e) => e.includes('exclusiveAreaM2')));
+});
+test('rental location cannot carry a sale price', () => {
+  const unit = { ...location.units[0], salePriceKrw: 300000000 };
+  const result = checkHousingDetail(
+    { ...valid, locations: [{ ...location, units: [unit] }] },
+    notice,
+  );
+  assert.ok(result.errors.some((e) => e.includes('salePriceKrw')));
+});
+test('warns on unit total, unknown region and duplicate address', () => {
+  const other = { ...location, address: '경기도 구리시 인창동 1' };
+  const { errors, warnings } = checkHousingDetail(
+    {
+      ...valid,
+      facts: { ...valid.facts, recruitUnits: 99 },
+      locations: [location, location, other],
+    },
+    notice,
+  );
+  assert.deepEqual(errors, []);
+  assert.ok(warnings.some((w) => w.includes('recruitUnits')));
+  assert.ok(warnings.some((w) => w.includes('regions')));
+  assert.ok(warnings.some((w) => w.includes('중복')));
+});
+test('empty locations are allowed', () => {
+  assert.deepEqual(checkHousingDetail({ ...valid, locations: [] }, notice).errors, []);
+});
+test('a 전세 unit with an empty monthly rent is only a warning', () => {
+  const unit = { ...location.units[0], monthlyRentKrw: null };
+  const { errors, warnings } = checkHousingDetail(
+    { ...valid, locations: [{ ...location, units: [unit] }] },
+    notice,
+  );
+  assert.equal(valid.facts.tenure, '전세');
+  assert.deepEqual(errors, []);
+  assert.ok(warnings.some((w) => w.includes('monthlyRentKrw')));
+  const monthly = checkHousingDetail(
+    {
+      ...valid,
+      facts: { ...valid.facts, tenure: '월세' },
+      locations: [{ ...location, units: [unit] }],
+    },
+    notice,
+  );
+  assert.ok(!monthly.warnings.some((w) => w.includes('monthlyRentKrw')));
 });

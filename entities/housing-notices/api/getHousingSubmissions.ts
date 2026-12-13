@@ -5,20 +5,29 @@ import { createAdminClient } from '@/shared/lib/supabase/createAdminClient';
 import type { DocumentRow } from '../lib/selectHousingQueue';
 
 const REJECTION_DAYS = 90;
+const UNDEFINED_COLUMN = '42703';
 
 /** 재시도 제한에 쓰는 거절 기록과 오늘(한국 날짜) 게시한 건수 */
 export async function getHousingSubmissions(now: number) {
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(now);
   const client = createAdminClient();
-  const [rejections, published] = await Promise.all([
+  const since = new Date(now - REJECTION_DAYS * 86_400_000).toISOString();
+  const readRejections = (columns: string) =>
     client
       .from('housing_detail_submissions')
-      .select('notice_slug, document_version')
+      .select(columns)
       .eq('accepted', false)
-      .gte('submitted_at', new Date(now - REJECTION_DAYS * 86_400_000).toISOString())
+      .gte('submitted_at', since)
       .order('submitted_at', { ascending: false })
       .limit(1000)
-      .overrideTypes<DocumentRow[], { merge: false }>(),
+      .overrideTypes<DocumentRow[], { merge: false }>();
+  const [rejections, published] = await Promise.all([
+    readRejections('notice_slug, document_version, schema_version').then((result) =>
+      // schema_version 열을 만들기 전의 DB에서는 열 없이 읽는다.
+      result.error?.code === UNDEFINED_COLUMN
+        ? readRejections('notice_slug, document_version')
+        : result,
+    ),
     client
       .from('housing_detail_submissions')
       .select('id', { count: 'exact', head: true })

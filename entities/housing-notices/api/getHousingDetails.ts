@@ -7,9 +7,12 @@ import { missingTable } from '../lib/missingTable';
 import { HousingCacheTag } from '../model/cacheTags';
 import type { HousingFacts } from '../model/housingDetail';
 
+const UNDEFINED_COLUMN = '42703';
+
 export type HousingDetailRow = {
   notice_slug: string;
   document_version: string;
+  schema_version?: number;
   facts: HousingFacts;
   organized_at: string;
 };
@@ -24,20 +27,26 @@ export async function getHousingDetails(fresh = false): Promise<HousingDetailRow
 
 async function readCachedDetails() {
   'use cache';
-  cacheLife('hours');
+  cacheLife('days');
   cacheTag(HousingCacheTag.DETAILS);
   return readDetails();
 }
 
 async function readDetails() {
   await io();
-  const { data, error } = await createServerSupabase()
-    .from('housing_notice_details')
-    .select('notice_slug, document_version, organized_at, facts:result->facts')
-    .order('organized_at', { ascending: false })
-    .limit(1000)
-    .overrideTypes<HousingDetailRow[], { merge: false }>();
+  const client = createServerSupabase();
+  const read = (columns: string) =>
+    client
+      .from('housing_notice_details')
+      .select(columns)
+      .order('organized_at', { ascending: false })
+      .limit(1000)
+      .overrideTypes<HousingDetailRow[], { merge: false }>();
+  const columns = 'notice_slug, document_version, organized_at, facts:result->facts';
+  let { data, error } = await read(`${columns}, schema_version`);
+  // schema_version 열을 만들기 전의 DB에서는 열 없이 읽는다.
+  if (error?.code === UNDEFINED_COLUMN) ({ data, error } = await read(columns));
   if (missingTable(error)) return [];
   if (error) throw new Error(`공고 상세 목록 조회 실패: ${error.message}`);
-  return data;
+  return data ?? [];
 }

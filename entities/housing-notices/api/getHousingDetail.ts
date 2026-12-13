@@ -19,7 +19,7 @@ export async function getHousingDetail(notice: MyhomeCatalogItem) {
 /** 캐시 키를 공고 전체가 아니라 주소로 잡는다. */
 async function readDetail(slug: string) {
   'use cache';
-  cacheLife('hours');
+  cacheLife('days');
   cacheTag(HousingCacheTag.DETAILS);
   await io();
   const { data, error } = await createServerSupabase()

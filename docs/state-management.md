@@ -17,6 +17,7 @@
 | 쓰기 직전 최신 값이 필요한 경로 (Muse)    | 같은 entity API의 `fresh` 인자로 캐시를 건너뛴다                                                     |
 
 - 데이터를 게시한 곳에서 태그를 비운다. 앱 안(route handler)에서는 `revalidateTag(tag, 'max')`, 적재 스크립트에서는 `scripts/revalidate-cache.mjs`가 `POST /api/revalidate`를 호출한다.
+- 게시할 때마다 태그를 비우므로 공개 데이터는 `cacheLife('days')`로 둔다. 짧게 두면 바뀌지 않은 데이터를 Supabase에서 다시 받아 전송량만 늘어난다.
 - 비우지 못해도 `cacheLife`가 끝나면 다시 받는다. 게시본을 못 읽고 로컬 사본을 돌려줄 때처럼 불완전한 결과는 짧게 둔다.
 - 브라우저는 `next.config.ts`의 `experimental.staleTimes.dynamic`(60초) 동안 동적 페이지도 다시 쓴다. 탭을 오갈 때 서버에 다시 요청하지 않는다.
 
@@ -26,6 +27,20 @@
 
 - 필터·탭 같은 화면 상태는 `useState`로 `features/{domain}/model/use*Filters.ts`에 모은다.
 - 파생 값(필터 결과, 집계)은 상태로 두지 않고 렌더 중에 `features/{domain}/lib`의 순수 함수로 계산한다. `useMemo`는 쓰지 않는다 (React Compiler).
+
+### 지도 화면 (`/housing/map`)
+
+- `app/housing/map/page.tsx`가 공고·상세·위치·분양·주소 사전을 받아 `toMapNotices`로 합친 목록을 한 번에 넘긴다. 필터와 범위 계산은 클라이언트에서 한다.
+- 상태는 `features/housing-map/model/useHousingMap.ts` 한 곳에 둔다.
+
+| 상태                                                | 위치                                                                                |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 필터, 고른 공고(`notice`)와 주소(`place`)           | 주소의 검색 파라미터(`mapSearchParams`/`toMapSearch`). 처음 값은 page가 읽어 넘긴다 |
+| 정렬, 마우스를 올린 공고, 모바일 시트 펼침          | `useState`만                                                                        |
+| 지도 범위, "이 지역에서 다시 찾기"로 정한 목록 범위 | `useState`만 (주소에 적지 않는다)                                                   |
+
+- 필터·선택을 바꾸면 `window.history.replaceState`로 주소만 바꾼다. Next.js의 `useSearchParams`와 함께 동작하고, `router.replace`와 달리 서버 컴포넌트(공고 전체)를 다시 받지 않는다.
+- 목록 범위는 지도를 처음 맞춘 범위로 시작하고, 지도를 움직이면 "이 지역에서 다시 찾기"를 누를 때까지 바꾸지 않는다. 지역 필터를 바꾸면 그 지역으로 지도와 목록 범위를 함께 옮긴다. 지도를 불러오지 못하면 목록은 범위 없이 필터에만 맞춘다.
 
 ## 나중에 도입할 때
 

@@ -5,6 +5,8 @@ import type { HousingNoticeSummary } from '../model/housingNotice';
 import type { MyhomeCatalogItem } from '../model/myhomeCatalog';
 import { MyhomeKind } from '../model/types.ts';
 import { housingApplicationPeriod, housingApplicationStatus } from './housingApplicationPeriod.ts';
+import { isNewAnnouncement } from './isNewAnnouncement.ts';
+import { koreanToday } from './koreanToday.ts';
 
 const districts: Record<string, string[]> = regions;
 
@@ -38,6 +40,7 @@ export function toHousingNoticeSummary(
     supplyType: notice.supplyType,
     regions: [...new Set(noticeRegions)],
     announceDate: notice.announceDate,
+    isNew: isNewAnnouncement(notice.announceDate, koreanToday(now)),
     tenure: facts?.tenure ?? catalogTenure(notice),
     targetGroups: facts?.targetGroups ?? [],
     applicationStatus: housingApplicationStatus(notice, facts, now),

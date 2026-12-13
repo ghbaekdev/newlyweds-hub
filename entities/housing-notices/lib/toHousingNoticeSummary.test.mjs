@@ -56,3 +56,11 @@ test('knows the tenure only when the catalog says so', () => {
   assert.equal(tenure({ kind: '분양', supplyType: '' }), '분양');
   assert.equal(tenure({ supplyType: '매입임대' }), null);
 });
+
+test('marks a notice announced within the last seven days as new', () => {
+  const isNew = (announceDate) =>
+    toHousingNoticeSummary({ ...notice, announceDate }, undefined, now).isNew;
+  assert.equal(isNew('2026-12-06'), true);
+  assert.equal(isNew('2026-12-04'), false);
+  assert.equal(isNew(null), false);
+});

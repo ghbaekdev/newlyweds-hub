@@ -29,6 +29,8 @@ export type HousingNoticeSummary = {
   /** '시도|시군구' 또는 '시도' */
   regions: string[];
   announceDate: string | null;
+  /** 공고일이 최근 7일 안 */
+  isNew: boolean;
   tenure: HousingTenure | null;
   targetGroups: HousingTarget[];
   applicationStatus: ApplicationStatus;

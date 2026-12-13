@@ -2,6 +2,7 @@ import type { HouseholdProfile } from '../../household-profiles/model/types';
 import { formatHousingLocations } from '../../housing-notices/lib/formatHousingLocations.ts';
 import { indexHousingRecruitments } from '../../housing-notices/lib/indexHousingRecruitments.ts';
 import { isHousingDetailTarget } from '../../housing-notices/lib/isHousingDetailTarget.ts';
+import { isNewAnnouncement } from '../../housing-notices/lib/isNewAnnouncement.ts';
 import { koreanToday } from '../../housing-notices/lib/koreanToday.ts';
 import { toHousingNoticeSummary } from '../../housing-notices/lib/toHousingNoticeSummary.ts';
 import { ApplicationStatus } from '../../housing-notices/model/applicationStatus.ts';
@@ -65,7 +66,11 @@ export function listSales({ snapshot, catalog, household, now }: Input): SaleLis
             pdfStatus !== MyhomePdfStatus.CANCELLED,
         ),
     ).flatMap((notice) => fromCatalog(notice, now, today)),
-  ].map((item) => ({ ...item, marks: saleRegionMarks(household, item.regions) }));
+  ].map((item) => ({
+    ...item,
+    isNew: item.status !== SaleStatus.CLOSED && isNewAnnouncement(item.announceDate, today),
+    marks: saleRegionMarks(household, item.regions),
+  }));
 }
 
 /** 원공고와 정정공고가 따로 남아 있으면 마지막 정정공고만 남긴다. */
@@ -79,7 +84,7 @@ function withoutSuperseded(notices: MyhomeCatalogItem[]) {
   return [...latest.values()];
 }
 
-type UnmarkedItem = Omit<SaleListItem, 'marks'>;
+type UnmarkedItem = Omit<SaleListItem, 'isNew' | 'marks'>;
 
 function fromApplyhome(notice: SaleNotice, today: string): UnmarkedItem {
   const prices = notice.houseTypes.flatMap(({ topPriceManwon }) => topPriceManwon ?? []);

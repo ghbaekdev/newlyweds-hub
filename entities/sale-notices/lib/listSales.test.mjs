@@ -58,6 +58,7 @@ test('describes an Applyhome sale', () => {
       status: '접수 중',
       closesOn: '2026-12-13',
       announceDate: '2026-11-20',
+      isNew: false,
       totalUnits: 765,
       minPriceManwon: 52700,
       newlywed: '신혼부부 특공 45세대 · 신생아 특공 30세대',
@@ -173,4 +174,19 @@ test('marks the regions of the household', () => {
     list({ snapshot: snapshot(sale()), catalog: [item('lh-1')], household }).map((x) => x.marks),
     [['희망 지역'], ['거주 지역 공고']],
   );
+});
+
+test('marks recent announcements as new until they close', () => {
+  const isNew = (fields) => list({ snapshot: snapshot(sale(fields)) })[0].isNew;
+  assert.equal(isNew({ announceDate: '2026-12-10' }), true);
+  assert.equal(isNew({ announceDate: '2026-12-06' }), false);
+  assert.equal(
+    isNew({
+      announceDate: '2026-12-10',
+      application: { startsOn: '2026-12-11', endsOn: '2026-12-12' },
+    }),
+    false,
+  );
+  assert.equal(list({ catalog: [item('lh-1')] })[0].isNew, false);
+  assert.equal(list({ catalog: [item('lh-1', { announceDate: '2026-12-09' })] })[0].isNew, true);
 });

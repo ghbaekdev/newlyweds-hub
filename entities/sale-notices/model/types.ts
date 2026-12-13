@@ -104,6 +104,8 @@ export type SaleListItem = {
   status: SaleStatus;
   closesOn: string | null;
   announceDate: string | null;
+  /** 공고일이 최근 7일 안이고 아직 마감하지 않았다 */
+  isNew: boolean;
   totalUnits: number | null;
   minPriceManwon: number | null;
   /** 신혼 물량 문구. 카탈로그 공고는 세대수를 몰라 null */

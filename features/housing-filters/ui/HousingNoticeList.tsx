@@ -291,7 +291,10 @@ function NoticeOverview({ notice }: NoticeProps) {
   return (
     <>
       <div className="grid min-w-0 gap-1">
-        <h3 className="hub-result-title">{notice.title}</h3>
+        <h3 className="hub-result-title">
+          {notice.title}
+          {notice.isNew && <NewBadge />}
+        </h3>
         <p className="text-hub-muted text-sm">
           {[
             notice.supplier,
@@ -310,6 +313,14 @@ function NoticeOverview({ notice }: NoticeProps) {
           : notice.announceDate && <span>공고일 {notice.announceDate.replaceAll('-', '. ')}</span>}
       </div>
     </>
+  );
+}
+
+function NewBadge() {
+  return (
+    <Badge tone="new" className="relative -top-px ml-1.5 inline-block align-middle">
+      NEW
+    </Badge>
   );
 }
 

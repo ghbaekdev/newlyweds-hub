@@ -170,7 +170,14 @@ function SaleOverview({ sale }: SaleOverviewProps) {
   return (
     <>
       <div className="grid min-w-0 gap-1">
-        <h3 className="hub-result-title">{sale.title}</h3>
+        <h3 className="hub-result-title">
+          {sale.title}
+          {sale.isNew && (
+            <Badge tone="new" className="relative -top-px ml-1.5 inline-block align-middle">
+              NEW
+            </Badge>
+          )}
+        </h3>
         <p className="text-hub-muted text-sm tabular-nums">
           {[
             sale.kind,

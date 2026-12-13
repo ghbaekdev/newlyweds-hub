@@ -27,6 +27,8 @@ export type MapPoint = {
   tone: MapPointTone;
   /** 대략적인 위치. 점선 테두리로 그린다. */
   approximate?: boolean;
+  /** 지나간 항목(접수 종료 공고 등). 강조되지 않은 동안 흐리게 그린다. */
+  faded?: boolean;
   /** 화면 읽기 도구가 읽는 이름. 예: "브릭스 방배, 임대 9호" */
   accessibleName: string;
 };
@@ -398,6 +400,7 @@ function MapPin({ point, interactive }: MapPinProps) {
         // 오버레이는 아래 끝이 좌표다. 말풍선은 꼬리(after, 아래로 6px)만큼 띄우고,
         // 점은 반만큼 내려 가운데가 좌표에 닿게 한다.
         muted ? 'translate-y-1/2' : 'pb-1.5',
+        point.faded && !active && 'opacity-55',
       )}
     >
       {interactive ? (

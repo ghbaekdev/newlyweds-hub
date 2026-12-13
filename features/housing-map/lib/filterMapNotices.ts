@@ -2,6 +2,7 @@ import { MyhomeKind } from '../../../entities/housing-notices/model/types.ts';
 import { inBounds } from '../../../shared/lib/geo/bounds.ts';
 import type { Bounds } from '../../../shared/lib/geo/bounds.ts';
 import type { MapNotice, MapUnit } from '../model/types.ts';
+import { MapNoticeStatus } from '../model/types.ts';
 import type { MapFilters } from './mapSearchParams.ts';
 
 function matchesRegion(notice: MapNotice, regions: string[]) {
@@ -29,7 +30,7 @@ function unitMatches(unit: MapUnit, filters: MapFilters) {
 
 /**
  * 필터에 맞는 공고와, 핀으로 보여줄 주소 순번(`notice.places`의 인덱스).
- * 좌표가 없는 주소는 핀이 될 수 없으니 순번에 넣지 않는다. bounds가 null이면 범위는 보지 않는다.
+ * 접수 상태를 고르지 않으면 접수 종료 공고는 뺀다. 좌표가 없는 주소는 핀이 될 수 없으니 순번에 넣지 않는다. bounds가 null이면 범위는 보지 않는다.
  */
 export function filterMapNotices(
   notices: MapNotice[],
@@ -42,6 +43,8 @@ export function filterMapNotices(
   return notices.flatMap((notice) => {
     if (filters.kinds.length && !filters.kinds.includes(notice.kind)) return [];
     if (filters.statuses.length && !filters.statuses.includes(notice.status)) return [];
+    // 접수 상태를 고르지 않으면 접수 종료 공고는 숨긴다.
+    if (!filters.statuses.length && notice.status === MapNoticeStatus.CLOSED) return [];
     if (filters.regions.length && !matchesRegion(notice, filters.regions)) return [];
     if (filters.conditions && !notice.matchesConditions) return [];
     if (costFilter && notice.kind === MyhomeKind.SALE) return [];

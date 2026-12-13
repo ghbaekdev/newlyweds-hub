@@ -26,6 +26,8 @@ type Input = {
   catalog: MyhomeCatalogItem[];
   household: HouseholdProfile | null;
   now: number;
+  /** 마감한 공고를 남겨 두는 날 수. null이면 기한 없이 남긴다. 기본은 목록 화면의 60일 */
+  closedDays?: number | null;
 };
 
 const catalogStatus: Record<ApplicationStatus, SaleStatus> = {
@@ -35,18 +37,24 @@ const catalogStatus: Record<ApplicationStatus, SaleStatus> = {
   [ApplicationStatus.UNKNOWN]: SaleStatus.UNKNOWN,
 };
 
-const closedRecently = (closesOn: string, today: string) =>
-  Date.parse(today) - Date.parse(closesOn) <= CLOSED_DAYS * DAY;
+const closedRecently = (closesOn: string, today: string, closedDays: number | null) =>
+  closedDays === null || Date.parse(today) - Date.parse(closesOn) <= closedDays * DAY;
 
 /** 청약홈 공고와, 청약홈에 없는 카탈로그 분양 공고를 한 목록으로 만든다. */
-export function listSales({ snapshot, catalog, household, now }: Input): SaleListItem[] {
+export function listSales({
+  snapshot,
+  catalog,
+  household,
+  now,
+  closedDays = CLOSED_DAYS,
+}: Input): SaleListItem[] {
   const today = koreanToday(now);
   const sales = snapshot?.notices ?? [];
   // 청약홈 공고와 묶인 카탈로그 공고는 청약홈 공고로만 보여준다.
   const linked = applyhomeLinks(sales, catalog);
   return [
     ...sales
-      .filter(({ application }) => closedRecently(application.endsOn, today))
+      .filter(({ application }) => closedRecently(application.endsOn, today, closedDays))
       .map((notice) => fromApplyhome(notice, today)),
     ...withoutSuperseded(
       catalog.filter(
@@ -56,7 +64,7 @@ export function listSales({ snapshot, catalog, household, now }: Input): SaleLis
           !duplicateOf &&
           pdfStatus !== MyhomePdfStatus.CANCELLED,
       ),
-    ).flatMap((notice) => fromCatalog(notice, now, today)),
+    ).flatMap((notice) => fromCatalog(notice, now, today, closedDays)),
   ].map((item) => ({
     ...item,
     isNew: item.status !== SaleStatus.CLOSED && isNewAnnouncement(item.announceDate, today),
@@ -104,11 +112,16 @@ function fromApplyhome(notice: SaleNotice, today: string): UnmarkedItem {
 }
 
 /** 공고문 정리 내용은 읽지 않고 기관 목록의 값만 쓴다. */
-function fromCatalog(notice: MyhomeCatalogItem, now: number, today: string): UnmarkedItem[] {
+function fromCatalog(
+  notice: MyhomeCatalogItem,
+  now: number,
+  today: string,
+  closedDays: number | null,
+): UnmarkedItem[] {
   const summary = toHousingNoticeSummary(notice, null, now);
   const opensOn = summary.opensAt === null ? null : koreanToday(summary.opensAt);
   const closesOn = summary.closesAt === null ? null : koreanToday(summary.closesAt);
-  const recent = closesOn !== null && closedRecently(closesOn, today);
+  const recent = closesOn !== null && closedRecently(closesOn, today, closedDays);
   if (!recent && !isHousingDetailTarget(notice, null, now)) return [];
 
   const town = notice.title.includes(SaleKind.NEWLYWED_TOWN);

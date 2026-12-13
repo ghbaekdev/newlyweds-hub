@@ -29,3 +29,21 @@ test('sortMapResults puts the latest start first', () => {
     'unknown',
   ]);
 });
+
+test('by deadline, closed notices come after the rest, the latest closed first', () => {
+  const closed = (key, closesOn) => ({
+    notice: { key, opensOn: null, closesOn, status: '접수 종료' },
+  });
+  const list = [
+    { notice: { key: 'open-20', opensOn: null, closesOn: '2026-12-20', status: '접수 중' } },
+    closed('closed-11-01', '2026-11-01'),
+    closed('closed-12-01', '2026-12-01'),
+    { notice: { key: 'open-15', opensOn: null, closesOn: '2026-12-15', status: '접수 중' } },
+  ];
+  assert.deepEqual(keys(sortMapResults(list, MapSort.DEADLINE)), [
+    'open-15',
+    'open-20',
+    'closed-12-01',
+    'closed-11-01',
+  ]);
+});

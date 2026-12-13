@@ -121,3 +121,15 @@ test('region filter matches sido or sido|sigungu prefix', () => {
   assert.equal(run([n], { regions: ['서울'] }).length, 0);
   assert.equal(run([n], { regions: ['경기도', '서울특별시'] }).length, 1);
 });
+
+test('closed notices are hidden until 접수 종료 is chosen', () => {
+  const notices = [notice('open'), notice('closed', { status: '접수 종료' })];
+  assert.deepEqual(
+    run(notices).map(({ notice }) => notice.key),
+    ['open'],
+  );
+  assert.deepEqual(
+    run(notices, { statuses: ['접수 종료'] }).map(({ notice }) => notice.key),
+    ['closed'],
+  );
+});

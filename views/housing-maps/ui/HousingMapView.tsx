@@ -14,6 +14,7 @@ import { initialMapBounds } from '@/features/housing-map/lib/initialMapBounds';
 import { emptyMapFilters, mapSearchParams } from '@/features/housing-map/lib/mapSearchParams';
 import { selectedPinPlaces } from '@/features/housing-map/lib/selectedPinPlaces';
 import { MapSort } from '@/features/housing-map/lib/sortMapResults';
+import { MapNoticeStatus } from '@/features/housing-map/model/types';
 import type { MapNotice } from '@/features/housing-map/model/types';
 import { useHousingMap } from '@/features/housing-map/model/useHousingMap';
 import MapFilterBar from '@/features/housing-map/ui/MapFilterBar';
@@ -79,7 +80,11 @@ export default function HousingMapView({
   // 뒤로 가기로 돌아오면 라우터가 처음 검색 파라미터로 그린 화면을 다시 쓰기 때문이다.
   const [initial] = useState(() => {
     const { filters, selection } = mapSearchParams(searchParams);
-    return { filters, selection, fitTo: initialMapBounds(notices, selection, desiredRegions) };
+    return {
+      filters,
+      selection,
+      fitTo: initialMapBounds(notices, selection, desiredRegions, filters),
+    };
   });
   const map = useHousingMap(notices, initial);
   const toast = useToast();
@@ -138,7 +143,11 @@ export default function HousingMapView({
             sublabel: text.sublabel,
             tone: notice.key === map.hovered ? MapPointTone.ACTIVE : MapPointTone.DEFAULT,
             approximate: notice.places[index].approximate,
-            accessibleName: text.name,
+            faded: notice.status === MapNoticeStatus.CLOSED,
+            accessibleName:
+              notice.status === MapNoticeStatus.CLOSED
+                ? `${text.name}, ${MapNoticeStatus.CLOSED}`
+                : text.name,
           };
         }),
       );

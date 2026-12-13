@@ -9,10 +9,12 @@ type Props = {
   profile: HouseholdProfile;
   patch?: ConditionPatch;
   excluded: string[];
+  /** 이미 적용한 조건이 있는지 */
+  hasApplied: boolean;
   onEdit: (step: number) => void;
 };
 
-export default function ConditionReview({ profile, patch, excluded, onEdit }: Props) {
+export default function ConditionReview({ profile, patch, excluded, hasApplied, onEdit }: Props) {
   const available = conditionSteps(profile);
   return (
     <>
@@ -42,7 +44,11 @@ export default function ConditionReview({ profile, patch, excluded, onEdit }: Pr
       ))}
       <ExcludedConditions labels={excluded} />
       {!Object.keys(patch ?? {}).length && (
-        <p className="text-hub-muted text-sm">이전 질문에서 적용할 조건을 입력해 주세요.</p>
+        <p className="text-hub-muted text-sm">
+          {hasApplied
+            ? '바꾼 조건이 없어요. 적용한 조건은 그대로 유지돼요.'
+            : '이전 질문에서 적용할 조건을 입력해 주세요.'}
+        </p>
       )}
     </>
   );

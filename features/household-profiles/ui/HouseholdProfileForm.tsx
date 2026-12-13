@@ -151,19 +151,23 @@ export default function HouseholdProfileForm({
           ? 'applyItem'
           : 'previewItem'
         : step === reviewStep
-          ? 'apply'
+          ? hasChanges
+            ? 'apply'
+            : // 바꾼 답이 없으면 적용할 것이 없다. 남은 초안만 지우고 돌아간다.
+              'discard'
           : editingReview
             ? 'review'
             : 'next',
     );
   }
 
+  const hasChanges = Object.keys(draft?.patch ?? {}).length > 0;
   /** 제출 버튼(다음·확인·적용)이 보낸 요청을 기다리거나 저장 후 이동 중인지 */
   const submitting =
     navigating ||
     (pendingIntent !== null && pendingIntent !== 'skip' && pendingIntent !== 'review');
   const showStepActions = item === undefined && step !== reviewStep && !editingReview;
-  const hasChanges = Object.keys(draft?.patch ?? {}).length > 0;
+  const toHousing = afterSave.startsWith('/housing');
   const stepCount = conditionGroups.length + 1;
   const position = step === reviewStep ? stepCount : groupIndex + 1;
   const fields = (
@@ -259,6 +263,7 @@ export default function HouseholdProfileForm({
                       profile={merged.profile}
                       patch={draft?.patch}
                       excluded={merged.excluded}
+                      hasApplied={Boolean(applied)}
                       onEdit={(next) => {
                         setEditingReview(true);
                         move(next, -1);
@@ -336,7 +341,7 @@ export default function HouseholdProfileForm({
                 type="submit"
                 variant="primary"
                 className="min-h-12 w-full rounded-xl font-semibold"
-                disabled={step === reviewStep && !hasChanges}
+                disabled={step === reviewStep && !hasChanges && !applied}
                 pending={submitting}
               >
                 {submitting
@@ -346,9 +351,13 @@ export default function HouseholdProfileForm({
                     : item !== undefined
                       ? '변경사항 확인'
                       : step === reviewStep
-                        ? afterSave.startsWith('/housing')
-                          ? '저장하고 맞춤 공고 보기'
-                          : '저장하고 마이페이지로'
+                        ? !hasChanges && applied
+                          ? toHousing
+                            ? '변경 없이 공고로 돌아가기'
+                            : '변경 없이 마이페이지로'
+                          : toHousing
+                            ? '저장하고 맞춤 공고 보기'
+                            : '저장하고 마이페이지로'
                         : editingReview
                           ? '수정 내용 확인'
                           : '다음'}

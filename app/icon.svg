@@ -1,6 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="8" fill="#204bc5"/>
-  <path d="M6.5 15.5 16 7l9.5 8.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="11.5" cy="21" r="3" fill="#fff"/>
-  <circle cx="20.5" cy="21" r="3" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" role="img" aria-label="내집알림 심볼">
+<g fill="#3662E3">
+  <path d="M2 44 45 8 88 44V88Q88 96 80 96H10Q2 96 2 88Z"/>
+  <circle cx="86" cy="13" r="11.8"/>
+</g>
+<g fill="#FFFFFF">
+  <path d="M26 65Q24 65 26 62L30 56V45C30 37 36 31 45 31S60 37 60 45V56L64 62Q66 65 63 66H27Q25 66 26 65Z"/>
+  <circle cx="45" cy="73" r="5.4"/>
+</g>
 </svg>

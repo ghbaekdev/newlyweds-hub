@@ -6,11 +6,22 @@ import SiteNavigationVisibility from '@/widgets/site-navigation/ui/SiteNavigatio
 
 import ToastProvider from '@/shared/ui/ToastProvider';
 
-import { siteDescription, siteTitle } from './_lib/seo';
+import { siteDescription, siteName, siteTitle } from './_lib/seo';
 import './fonts/pretendard/pretendardvariable-dynamic-subset.css';
 import './globals.css';
 
-export const metadata: Metadata = { title: siteTitle, description: siteDescription };
+export const metadata: Metadata = {
+  title: { default: siteTitle, template: `%s | ${siteName}` },
+  description: siteDescription,
+  applicationName: siteName,
+  openGraph: {
+    title: siteTitle,
+    description: siteDescription,
+    siteName,
+    locale: 'ko_KR',
+    type: 'website',
+  },
+};
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (

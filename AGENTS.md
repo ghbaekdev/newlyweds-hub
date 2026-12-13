@@ -12,7 +12,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Project Intent
 
-- Next.js 16 기반 신혼부부 혜택·주택 공고 탐색 서비스.
+- 내집알림: Next.js 16 기반 청년·신혼부부 주거·생활 혜택 플랫폼.
 - FSD 구조를 지키고, 로직은 가능한 가장 낮은 레이어에 둔다.
 - 규칙 전문과 문서 목록은 `CLAUDE.md`와 `docs/`에 있다.
 

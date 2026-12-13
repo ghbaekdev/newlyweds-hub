@@ -10,16 +10,19 @@ import KakaoMap, { type MapPoint, MapPointTone } from '@/shared/ui/KakaoMap';
 type Props = {
   /** 좌표가 하나 이상 있는 공고의 주소 전부. 공고에 적힌 순서 */
   places: MapPlace[];
-  mapHref: string;
-  /** 카카오 JavaScript 키. 없으면 지도 없이 주소와 버튼만 보인다. */
+  /** 지도 화면이 이 공고를 보여줄 때만 준다. 없으면 "지도에서 보기"를 뺀다. */
+  mapHref?: string;
+  /** 카카오 JavaScript 키. 없으면 지도 없이 주소(와 버튼)만 보인다. */
   appKey: string | undefined;
 };
 
-/** 공고 상세의 "주택 위치". 움직이지 않는 낮은 지도에 공고의 핀을 모두 찍고 지도 화면으로 보낸다. */
+/** 공고 상세의 "주택 위치". 움직이지 않는 낮은 지도에 공고의 핀을 모두 찍고, 지도에 있는 공고면 지도 화면으로 보낸다. */
 export default function LocationPreview({ places, mapHref, appKey }: Props) {
   const [first] = places;
   const others = places.length - 1;
-  const approximate = places.some((place) => place.position && place.approximate);
+  // 지도를 그리지 않으면 점선 핀도 없다.
+  const approximate =
+    Boolean(appKey) && places.some((place) => place.position && place.approximate);
   const points: MapPoint[] = places.flatMap((place, index) =>
     place.position
       ? [
@@ -52,37 +55,39 @@ export default function LocationPreview({ places, mapHref, appKey }: Props) {
         </p>
       </div>
       {appKey && (
-        // 미리보기 지도는 누르거나 옮길 수 없다. 핀까지 초점이 가지 않게 통째로 막는다.
-        <div inert>
-          <KakaoMap
-            appKey={appKey}
-            points={points}
-            fitTo={placesBounds(places)}
-            interactive={false}
-            className="h-40 sm:h-48"
-          />
+        // 미리보기 지도는 누르거나 옮길 수 없다. 핀은 초점을 받지 않고, 실패해도 다시 시도 버튼이 없다.
+        <KakaoMap
+          appKey={appKey}
+          points={points}
+          fitTo={placesBounds(places)}
+          interactive={false}
+          className="h-40 sm:h-48"
+        />
+      )}
+      {(approximate || mapHref) && (
+        <div className="space-y-3 p-4">
+          {approximate && (
+            <p className="text-hub-muted text-sm">
+              {places.length > 1 ? '점선 핀은 대략적인 위치예요.' : '대략적인 위치예요.'} 정확한
+              위치는 공고문에서 확인하세요.
+            </p>
+          )}
+          {mapHref && (
+            <Button
+              asChild
+              variant="secondary"
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold"
+            >
+              <Link href={mapHref}>
+                <MapPinned aria-hidden="true" className="size-4" />
+                <span>
+                  지도에서 보기 · 주소 <span className="tabular-nums">{places.length}곳</span>
+                </span>
+              </Link>
+            </Button>
+          )}
         </div>
       )}
-      <div className="space-y-3 p-4">
-        {approximate && (
-          <p className="text-hub-muted text-sm">
-            {places.length > 1 ? '점선 핀은 대략적인 위치예요.' : '대략적인 위치예요.'} 정확한
-            위치는 공고문에서 확인하세요.
-          </p>
-        )}
-        <Button
-          asChild
-          variant="secondary"
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold"
-        >
-          <Link href={mapHref}>
-            <MapPinned aria-hidden="true" className="size-4" />
-            <span>
-              지도에서 보기 · 주소 <span className="tabular-nums">{places.length}곳</span>
-            </span>
-          </Link>
-        </Button>
-      </div>
     </div>
   );
 }

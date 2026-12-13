@@ -9,13 +9,14 @@ import SaleNoticeView from '@/views/sale-notices/ui/SaleNoticeView';
 
 import LocationPreview from '@/widgets/housing-map-panels/ui/LocationPreview';
 
+import { mapNoticeKey } from '@/features/housing-map/lib/mapNoticeKey';
 import { toPreviewPlaces } from '@/features/housing-map/lib/toPreviewPlaces';
-import { APPLYHOME_KEY_PREFIX } from '@/features/housing-map/model/types';
 import { saleSearchParams } from '@/features/sale-filters/lib/saleSearchParams';
 
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
 import { getGeocodedAddresses } from '@/entities/geocoded-addresses/api/getGeocodedAddresses';
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
+import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
 import { koreanToday } from '@/entities/housing-notices/lib/koreanToday';
 import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
 import { saleRegionMarks } from '@/entities/sale-notices/lib/saleRegionMarks';
@@ -63,24 +64,33 @@ export default async function Page({ params, searchParams }: Props) {
       }
       locationPreview={
         <Suspense fallback={<p>{notice.address}</p>}>
-          <SaleLocation notice={notice} />
+          <SaleLocation notice={notice} now={now} />
         </Suspense>
       }
     />
   );
 }
 
-/** 좌표를 찾지 못했거나 주소 사전을 읽지 못하면 주소만 보여준다. */
-async function SaleLocation({ notice }: { notice: SaleNotice }) {
-  const places = toPreviewPlaces(
-    [{ name: notice.title, address: notice.address }],
-    await getGeocodedAddresses().catch(() => []),
-  );
+/**
+ * 좌표를 찾지 못했거나 주소 사전을 읽지 못하면 주소만 보여준다.
+ * 지도 화면이 이 공고를 보여주지 않으면(마감 등) "지도에서 보기"를 뺀다.
+ */
+async function SaleLocation({ notice, now }: { notice: SaleNotice; now: number }) {
+  const [geocoded, catalog, snapshot] = await Promise.all([
+    getGeocodedAddresses().catch(() => []),
+    getMyhomeCatalog().catch(() => null),
+    getSaleSnapshot().catch(() => null),
+  ]);
+  const places = toPreviewPlaces([{ name: notice.title, address: notice.address }], geocoded);
   if (!places) return <p>{notice.address}</p>;
+  const key = mapNoticeKey(
+    { catalog: catalog?.notices ?? [], facts: [], locations: [], snapshot, geocoded, now },
+    { applyhomeId: notice.id },
+  );
   return (
     <LocationPreview
       places={places}
-      mapHref={`/housing/map?notice=${APPLYHOME_KEY_PREFIX}${encodeURIComponent(notice.id)}`}
+      mapHref={key ? `/housing/map?notice=${encodeURIComponent(key)}` : undefined}
       appKey={process.env.KAKAO_JAVASCRIPT_KEY}
     />
   );

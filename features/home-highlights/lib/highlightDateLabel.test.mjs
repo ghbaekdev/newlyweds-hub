@@ -14,5 +14,6 @@ test('says tomorrow for a notice opening tomorrow, and counts down otherwise', (
 });
 
 test('shows the announcement date for a new notice', () => {
-  assert.equal(highlightDateLabel('new', -2, '2026-12-11'), '12. 11.');
+  assert.equal(highlightDateLabel('new', -2, '2026-12-11'), '12.11 공고');
+  assert.equal(highlightDateLabel('new', 0, '2027-01-05'), '01.05 공고');
 });

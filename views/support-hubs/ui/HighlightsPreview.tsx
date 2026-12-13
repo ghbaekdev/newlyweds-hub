@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 import { highlightDateLabel } from '@/features/home-highlights/lib/highlightDateLabel';
 import {
+  HighlightKind,
   HighlightSection,
   type HomeHighlight,
   type HomeHighlightGroup,
@@ -23,6 +24,28 @@ const URGENT_DAYS = 3;
 
 const listPath = (path: string, status: string, sort: string) =>
   `${path}?${new URLSearchParams({ status, sort })}`;
+
+const lists = [
+  { href: '/housing', label: '임대 공고 모두 보기' },
+  { href: '/housing/sales', label: '분양 공고 모두 보기' },
+];
+
+/** 섹션 아래에 더 보기 링크가 없을 때 목록으로 가는 길 */
+function ListLinks() {
+  return (
+    <nav aria-label="공고 목록" className="flex flex-wrap gap-x-6">
+      {lists.map(({ href, label }) => (
+        <Link
+          key={href}
+          href={href}
+          className="hub-source-link inline-flex min-h-11 items-center text-sm font-semibold"
+        >
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
 
 const sections = {
   [HighlightSection.CLOSING]: {
@@ -55,40 +78,46 @@ export default function HighlightsPreview({ groups }: Props) {
         <p className="text-hub-muted py-4 text-sm">
           {groups ? '이번 주에 마감하거나 시작하는 공고가 없어요.' : '공고를 불러오지 못했습니다.'}
         </p>
+        <ListLinks />
       </section>
     );
   }
 
-  return groups.map(({ section, items, total }) => {
-    const { title, rentals, sales } = sections[section];
-    const rest = total - items.length;
-    return (
-      <section key={section} aria-labelledby={`hub-${section}`} className="min-w-0">
-        <h2 id={`hub-${section}`} className="hub-list-heading border-hub-line border-b">
-          {title}
-          <span className="text-hub-muted text-sm font-medium tabular-nums">{total}건</span>
-        </h2>
-        <ul className="divide-hub-line divide-y">
-          {items.map((item) => (
-            <li key={item.key}>
-              <HighlightRow section={section} item={item} />
-            </li>
-          ))}
-        </ul>
-        {rest > 0 && (
-          <p className="border-hub-line text-hub-muted flex flex-wrap items-center gap-x-4 border-t text-sm">
-            <span className="tabular-nums">외 {rest}건</span>
-            <Link href={rentals} className="hub-source-link inline-flex min-h-11 items-center">
-              임대 공고 보기
-            </Link>
-            <Link href={sales} className="hub-source-link inline-flex min-h-11 items-center">
-              분양 공고 보기
-            </Link>
-          </p>
-        )}
-      </section>
-    );
-  });
+  const overflowing = groups.some(({ items, total }) => total > items.length);
+
+  return [
+    ...groups.map(({ section, items, total }) => {
+      const { title, rentals, sales } = sections[section];
+      const rest = total - items.length;
+      return (
+        <section key={section} aria-labelledby={`hub-${section}`} className="min-w-0">
+          <h2 id={`hub-${section}`} className="hub-list-heading border-hub-line border-b">
+            {title}
+            <span className="text-hub-muted text-sm font-medium tabular-nums">{total}건</span>
+          </h2>
+          <ul className="divide-hub-line divide-y">
+            {items.map((item) => (
+              <li key={item.key}>
+                <HighlightRow section={section} item={item} />
+              </li>
+            ))}
+          </ul>
+          {rest > 0 && (
+            <p className="border-hub-line text-hub-muted flex flex-wrap items-center gap-x-4 border-t text-sm">
+              <span className="tabular-nums">외 {rest}건</span>
+              <Link href={rentals} className="hub-source-link inline-flex min-h-11 items-center">
+                임대 공고 보기
+              </Link>
+              <Link href={sales} className="hub-source-link inline-flex min-h-11 items-center">
+                분양 공고 보기
+              </Link>
+            </p>
+          )}
+        </section>
+      );
+    }),
+    ...(overflowing ? [] : [<ListLinks key="lists" />]),
+  ];
 }
 
 type RowProps = { section: HighlightSection; item: HomeHighlight };
@@ -106,7 +135,7 @@ function HighlightRow({ section, item }: RowProps) {
     >
       <span
         className={cn(
-          'shrink-0 text-sm tabular-nums sm:w-[4.25rem]',
+          'shrink-0 tabular-nums sm:w-[5.25rem]',
           !dated && 'text-hub-muted font-medium',
           dated && 'font-bold',
           dated && (item.days <= URGENT_DAYS ? 'text-amber-800' : 'text-hub-accent'),
@@ -132,7 +161,11 @@ function HighlightRow({ section, item }: RowProps) {
         </span>
         {(item.newlywed || item.desiredRegion) && (
           <span className="mt-0.5 flex flex-wrap gap-1.5">
-            {item.newlywed && <Badge tone="accent">{item.newlywed}</Badge>}
+            {item.newlywed && (
+              <Badge tone={item.kind === HighlightKind.SALE ? 'accent' : 'neutral'}>
+                {item.newlywed}
+              </Badge>
+            )}
             {item.desiredRegion && <Badge>희망 지역</Badge>}
           </span>
         )}

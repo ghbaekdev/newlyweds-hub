@@ -17,7 +17,7 @@ export default function DesiredRegionFields({ initialRegions }: DesiredRegionFie
 
   return (
     <FieldSet className="grid gap-3">
-      <FieldLegend className="mb-2 text-base font-semibold">희망 지역</FieldLegend>
+      <FieldLegend className="sr-only">희망 지역</FieldLegend>
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-0 flex-1">
           <RegionFields

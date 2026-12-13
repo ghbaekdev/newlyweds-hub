@@ -74,8 +74,6 @@ const couple = (fields, conditions) => ({
     dualIncome: false,
     totalAssetsKrw: 100_000_000,
     hasVehicle: false,
-    depositCapKrw: 50_000_000,
-    monthlyRentCapKrw: 500_000,
     ...conditions,
   },
 });
@@ -141,15 +139,6 @@ test('region compares districts and leaves an unknown district open', () => {
     '확인 필요',
   );
   assert.equal(status('region', {}, couple({ desired_regions: ['경기도'] })), '부적합');
-});
-
-test('budget compares the lowest deposit and rent separately', () => {
-  assert.equal(status('budget', {}, couple({}, { depositCapKrw: 3_000_000 })), '부적합');
-  assert.equal(status('budget', {}, couple({}, { monthlyRentCapKrw: 0 })), '부적합');
-  assert.equal(status('budget', {}, couple({}, { monthlyRentCapKrw: undefined })), '확인 필요');
-  const noRent = { costs: { ...lh.costs, monthlyRentMinKrw: 0 } };
-  assert.equal(status('budget', noRent, couple({}, { monthlyRentCapKrw: undefined })), '적합');
-  assert.equal(status('budget', { tenure: '분양' }, couple()), '확인 필요');
 });
 
 test('home ownership is judged on the whole household', () => {

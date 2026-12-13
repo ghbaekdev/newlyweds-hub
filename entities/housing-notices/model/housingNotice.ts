@@ -10,16 +10,7 @@ export const AssessmentStatus = {
 export type AssessmentStatus = (typeof AssessmentStatus)[keyof typeof AssessmentStatus];
 
 export type AssessmentItem = {
-  key:
-    | 'region'
-    | 'budget'
-    | 'homeless'
-    | 'income'
-    | 'assets'
-    | 'age'
-    | 'marriage'
-    | 'target'
-    | 'subscription';
+  key: 'region' | 'homeless' | 'income' | 'assets' | 'age' | 'marriage' | 'target' | 'subscription';
   label: string;
   status: AssessmentStatus;
   reason: string;

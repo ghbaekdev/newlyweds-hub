@@ -4,9 +4,11 @@ const removed = [
   'accessibleHousingEligible',
   'benefitRecipient',
   'nearPovertyEligible',
+  'depositCapKrw',
+  'monthlyRentCapKrw',
 ];
 
-/** 이전 화면에서 저장한 조건을 지금 구조로 읽는다. 20261213000200_drop_person_conditions.sql과 규칙이 같다. */
+/** 이전 화면에서 저장한 조건을 지금 구조로 읽는다. 임대 예산을 버리는 것 말고는 20261213000200_drop_person_conditions.sql과 규칙이 같다. */
 export function upgradeHousingConditions(value: Record<string, unknown>) {
   const { benefitRecipient, nearPovertyEligible, supportedSingleParent } = value;
   const upgraded = Object.fromEntries(

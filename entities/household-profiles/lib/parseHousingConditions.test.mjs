@@ -15,8 +15,12 @@ test('answers saved under removed keys are read in the current shape', () => {
     [{ lowIncomeEligible: false, benefitRecipient: true }, { lowIncomeEligible: false }],
     [{ singleParent: false, accessibleHousingEligible: true }, {}],
     [
-      { children: [{ bornOn: '2024-02-29', adoptedOn: null }], depositCapKrw: 0 },
-      { children: [{ bornOn: '2024-02-29' }], depositCapKrw: 0 },
+      { children: [{ bornOn: '2024-02-29', adoptedOn: null }], totalAssetsKrw: 0 },
+      { children: [{ bornOn: '2024-02-29' }], totalAssetsKrw: 0 },
+    ],
+    [
+      { depositCapKrw: 100_000_000, monthlyRentCapKrw: 500_000, pregnant: false },
+      { pregnant: false },
     ],
     [{ children: [] }, { children: [] }],
   ])

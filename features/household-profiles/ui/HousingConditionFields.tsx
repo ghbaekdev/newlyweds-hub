@@ -27,8 +27,6 @@ const numbers = {
 } as const;
 
 const amounts = {
-  depositCapKrw: '보증금 상한 (만원)',
-  monthlyRentCapKrw: '월세 상한 (만원)',
   assessedHouseholdIncomeKrw: '세대 월평균 소득 (만원)',
   totalAssetsKrw: '세대 총자산 (만원)',
   vehicleValueKrw: '자동차가액 (만원)',
@@ -134,15 +132,6 @@ export default function HousingConditionFields({ initial, questions, hasPartner 
   return (
     <>
       <input type="hidden" name="housing_conditions" value={JSON.stringify(conditions)} />
-      {questions.includes(ConditionStep.BUDGET) && (
-        <Section legend="임대 예산">
-          <p className="text-hub-muted text-sm">
-            모르면 비워두세요. 0을 입력하면 비용이 없는 집만 찾아요.
-          </p>
-          {amount('depositCapKrw', '예: 10000')}
-          {amount('monthlyRentCapKrw', '예: 50')}
-        </Section>
-      )}
       {questions.includes(ConditionStep.HOUSEHOLD) && (
         <div className="grid gap-4">
           <div>

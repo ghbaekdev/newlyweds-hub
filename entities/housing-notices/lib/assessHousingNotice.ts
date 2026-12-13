@@ -1,7 +1,7 @@
 import type { HouseholdProfile } from '../../household-profiles/model/types';
 import { HomeOwnership, MarriageStatus } from '../../household-profiles/model/types.ts';
 import type { HousingFacts } from '../model/housingDetail';
-import { HousingTarget, HousingTenure } from '../model/housingDetail.ts';
+import { HousingTarget } from '../model/housingDetail.ts';
 import type { AssessmentItem, HousingAssessment } from '../model/housingNotice';
 import { AssessmentStatus } from '../model/housingNotice.ts';
 import { formatKrw } from './formatHousingFacts.ts';
@@ -35,7 +35,6 @@ export function assessHousingNotice(
   if (!facts) return { status: UNKNOWN, items: [] };
   const results: [AssessmentItem['key'], string, Result | null][] = [
     ['region', '지역', assessRegion(facts, profile)],
-    ['budget', '예산', assessBudget(facts, profile)],
     ['homeless', '무주택', assessHomeless(facts, profile)],
     ['income', '소득', assessIncome(facts, profile)],
     ['assets', '자산', assessAssets(facts, profile)],
@@ -64,33 +63,6 @@ function assessRegion({ regions }: HousingFacts, { desired_regions: desired }: H
     );
   if (approximate.length) return unknown('세부 공급 지역을 공고에서 확인해 주세요');
   return ineligible('희망 지역에 공급하는 주택이 없어요');
-}
-
-function assessBudget({ tenure, costs }: HousingFacts, profile: HouseholdProfile) {
-  if (tenure === HousingTenure.SALE) return unknown('분양가는 저장한 임대 예산과 비교하지 않아요');
-  const conditions = profile.housing_conditions;
-  const parts = [
-    { label: '보증금', min: costs.depositMinKrw, cap: conditions?.depositCapKrw },
-    { label: '월세', min: costs.monthlyRentMinKrw, cap: conditions?.monthlyRentCapKrw },
-  ];
-  const over = parts.filter(({ min, cap }) => min !== null && cap != null && min > cap);
-  if (over.length)
-    return ineligible(
-      over
-        .map(({ label, min, cap }) => `${label} 최저 ${formatKrw(min!)}, 한도 ${formatKrw(cap!)}`)
-        .join(' · '),
-    );
-  const unsettled = parts.filter(({ min }) => min === null);
-  if (unsettled.length)
-    return unknown(`${unsettled.map(({ label }) => label).join('·')}을 공고에서 확인해 주세요`);
-  const missing = parts.filter(({ min, cap }) => min !== 0 && cap == null);
-  if (missing.length)
-    return unknown(`${missing.map(({ label }) => label).join('·')} 한도를 저장하지 않았어요`);
-  return eligible(
-    parts
-      .map(({ label, min }) => (min === 0 ? `${label} 없음` : `${label} 최저 ${formatKrw(min!)}`))
-      .join(' · '),
-  );
 }
 
 function assessHomeless({ homelessRequired }: HousingFacts, profile: HouseholdProfile) {

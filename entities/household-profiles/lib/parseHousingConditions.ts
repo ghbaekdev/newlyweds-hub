@@ -2,8 +2,6 @@ import type { HousingConditions } from '../model/types';
 import { upgradeHousingConditions } from './upgradeHousingConditions.ts';
 
 const money = [
-  'depositCapKrw',
-  'monthlyRentCapKrw',
   'assessedHouseholdIncomeKrw',
   'totalAssetsKrw',
   'vehicleValueKrw',

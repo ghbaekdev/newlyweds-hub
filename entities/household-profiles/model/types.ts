@@ -15,8 +15,6 @@ export type MarriageStatus = (typeof MarriageStatus)[keyof typeof MarriageStatus
 export type HousingConditions = {
   applicantBirthYear?: number | null;
   partnerBirthYear?: number | null;
-  depositCapKrw?: number | null;
-  monthlyRentCapKrw?: number | null;
   householdHomeOwnership?: HomeOwnership | null;
   assessedHouseholdIncomeKrw?: number | null;
   dualIncome?: boolean | null;

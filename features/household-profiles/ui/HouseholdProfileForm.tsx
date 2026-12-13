@@ -243,7 +243,7 @@ export default function HouseholdProfileForm({
                 >
                   {step === ConditionStep.REGION && (
                     <p className="text-hub-muted text-sm">
-                      지역이나 예산 하나부터 적용할 수 있어요. 다음을 누르면 계정에 초안이 저장돼요.
+                      지역 하나만 골라도 적용할 수 있어요. 다음을 누르면 계정에 초안이 저장돼요.
                     </p>
                   )}
                   {step === reviewStep ? (

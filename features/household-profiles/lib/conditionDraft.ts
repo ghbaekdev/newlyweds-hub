@@ -16,16 +16,15 @@ export type ConditionDraft = { patch: ConditionPatch; nextStep: number };
 
 export const ConditionStep = {
   REGION: 0,
-  BUDGET: 1,
-  MARRIAGE: 2,
-  MARRIAGE_DATE: 3,
-  HOUSEHOLD: 4,
-  CHILDREN: 5,
-  INCOME: 6,
-  ASSETS: 7,
-  RESIDENCE: 8,
-  PARTNER_RESIDENCE: 9,
-  EXTRA: 10,
+  MARRIAGE: 1,
+  MARRIAGE_DATE: 2,
+  HOUSEHOLD: 3,
+  CHILDREN: 4,
+  INCOME: 5,
+  ASSETS: 6,
+  RESIDENCE: 7,
+  PARTNER_RESIDENCE: 8,
+  EXTRA: 9,
 } as const;
 
 /** 순서는 ConditionStep의 번호와 같다. */
@@ -35,12 +34,6 @@ export const conditionQuestions = [
     label: '희망 지역',
     fields: ['desired_regions'],
     housing: [],
-  },
-  {
-    title: '어느 정도의 임대료를 생각하고 있나요?',
-    label: '임대 예산',
-    fields: [],
-    housing: ['depositCapKrw', 'monthlyRentCapKrw'],
   },
   {
     title: '현재 혼인 상태를 알려주세요',
@@ -113,8 +106,6 @@ const partnerHousingKeys = Object.keys(partnerHousing) as (keyof typeof partnerH
 
 /** 만원 단위로 입력받는 금액. 저장은 원 단위다. */
 export const manwonInputNames = {
-  depositCapKrw: 'depositCapManwon',
-  monthlyRentCapKrw: 'monthlyRentCapManwon',
   assessedHouseholdIncomeKrw: 'assessedHouseholdIncomeManwon',
   totalAssetsKrw: 'totalAssetsManwon',
   vehicleValueKrw: 'vehicleValueManwon',
@@ -124,7 +115,7 @@ export type ManwonKey = keyof typeof manwonInputNames;
 
 export const reviewStep = conditionQuestions.length;
 export const conditionGroups = [
-  { title: '희망 지역·예산', steps: [ConditionStep.REGION, ConditionStep.BUDGET] },
+  { title: '희망 지역', steps: [ConditionStep.REGION] },
   {
     title: '우리 부부',
     steps: [

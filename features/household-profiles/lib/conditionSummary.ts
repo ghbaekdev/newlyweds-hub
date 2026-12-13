@@ -5,8 +5,6 @@ import { type ConditionPatch, conditionQuestions } from './conditionDraft.ts';
 
 const labels = {
   desired_regions: '희망 지역',
-  depositCapKrw: '보증금 상한',
-  monthlyRentCapKrw: '월세 상한',
   marriage_status: '혼인 상태',
   marriage_registered_on: '혼인신고일',
   household_size: '가구원 수',

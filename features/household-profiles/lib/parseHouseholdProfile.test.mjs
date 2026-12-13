@@ -118,8 +118,7 @@ test('stores extended housing conditions with zero and unknown kept distinct', (
   form.set(
     'housing_conditions',
     JSON.stringify({
-      depositCapKrw: 0,
-      monthlyRentCapKrw: 300000,
+      assessedHouseholdIncomeKrw: 300000,
       householdHomeOwnership: 'not_owned',
       totalAssetsKrw: 0,
       vehicleValueKrw: null,

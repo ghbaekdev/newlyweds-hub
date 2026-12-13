@@ -37,7 +37,7 @@ $sql$, '23514', null, 'a profile constraint failure rolls back draft cleanup');
 select is((select draft->>'nextStep' from public.household_condition_drafts), '1', 'draft survives a failed apply');
 select is(public.write_household_condition_draft(
   'af130000-0000-4000-8000-000000000001', 'af130000-0000-4000-8000-000000000002', null,
-  '{"user_id":"af110000-0000-4000-8000-000000000002","desired_regions":["경기도"],"housing_conditions":{"monthlyRentCapKrw":0}}'
+  '{"user_id":"af110000-0000-4000-8000-000000000002","desired_regions":["경기도"],"housing_conditions":{"totalAssetsKrw":0}}'
 ), 'saved', 'the draft applies to the authenticated owner');
 select is(public.write_household_condition_draft(
   'af130000-0000-4000-8000-000000000001', 'af130000-0000-4000-8000-000000000002', null, null

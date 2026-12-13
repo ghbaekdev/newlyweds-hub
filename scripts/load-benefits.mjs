@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // 정규화한 혜택 데이터를 Supabase에 upsert 한다.
 //   node --env-file=.env.local scripts/load-benefits.mjs [data/benefits.sources.json] [data/benefits.normalized.json]
-// 필요 env: NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY
+// 필요 env: NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY (선택: SITE_URL, CACHE_REVALIDATE_TOKEN)
 import { createClient } from '@supabase/supabase-js';
 import { readFileSync } from 'node:fs';
+
+import { revalidateCache } from './revalidate-cache.mjs';
 
 const [
   sourcesPath = 'data/benefits.sources.json',
@@ -81,3 +83,4 @@ async function upsert(table, rows) {
 
 await upsert('benefit_sources', sourceRows);
 await upsert('benefits', benefitRows);
+await revalidateCache(['benefits']);

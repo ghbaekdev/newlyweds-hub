@@ -1,3 +1,5 @@
+import { revalidateTag } from 'next/cache';
+
 import { publishHousingDetail } from '@/entities/housing-notices/api/publishHousingDetail';
 import { recordHousingSubmission } from '@/entities/housing-notices/api/recordHousingSubmission';
 import { checkHousingDetail } from '@/entities/housing-notices/lib/checkHousingDetail';
@@ -11,6 +13,7 @@ import {
   SubmissionOutcome,
   submissionOutcome,
 } from '@/entities/housing-notices/lib/selectHousingQueue';
+import { HousingCacheTag } from '@/entities/housing-notices/model/cacheTags';
 import type { HousingDetail } from '@/entities/housing-notices/model/housingDetail';
 
 import { museFailure, museResponse, readQueueInput, rejectMuseRequest } from '../_lib/museRequest';
@@ -79,7 +82,10 @@ export async function POST(request: Request) {
       documents: housingDocuments(notice),
     });
     const accepted = errors.length === 0;
-    if (accepted) await publishHousingDetail(notice, version, result as HousingDetail);
+    if (accepted) {
+      await publishHousingDetail(notice, version, result as HousingDetail);
+      revalidateTag(HousingCacheTag.DETAILS, 'max');
+    }
     await recordHousingSubmission({
       notice_slug: notice.slug,
       document_version: version,

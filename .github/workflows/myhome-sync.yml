@@ -55,6 +55,14 @@ jobs:
           DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      # 게시한 목록이 화면 캐시에 바로 반영되도록 비운다. 비우지 못해도 몇 시간 안에 만료된다.
+      - name: Refresh the site cache
+        if: ${{ !cancelled() && steps.catalog.outcome != 'skipped' }}
+        continue-on-error: true
+        run: node scripts/revalidate-cache.mjs housing-catalog housing-details sale-notices
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          CACHE_REVALIDATE_TOKEN: ${{ secrets.CACHE_REVALIDATE_TOKEN }}
       - name: Compare published details with the documents
         if: always()
         continue-on-error: true

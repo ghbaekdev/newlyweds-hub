@@ -24,23 +24,23 @@ test('removes only answers dependent on a changed marriage status', () => {
   const result = mergeConditionProfile(
     {
       marriage_status: 'married',
-      partner_monthly_income_krw: 100,
+      partner_residence_province: '경기도',
       marriage_registered_on: '2025-01-01',
       household_size: 2,
     },
     { marriage_status: 'other' },
   );
-  assert.equal(result.profile.partner_monthly_income_krw, null);
+  assert.equal(result.profile.partner_residence_province, null);
   assert.equal(result.profile.marriage_registered_on, null);
   assert.equal(result.profile.household_size, 2);
   assert.equal(result.excluded.length, 2);
-  assert.ok(!conditionSteps(result.profile).includes(7));
+  assert.ok(!conditionSteps(result.profile).includes(9));
 });
 
 test('item edits preserve unrelated draft answers and remove obsolete answers', () => {
   const draft = {
-    partner_monthly_income_krw: 100,
-    housing_conditions: { depositCapKrw: 10, monthlyRentCapKrw: 3 },
+    partner_residence_province: '경기도',
+    housing_conditions: { dualIncome: true, depositCapKrw: 10, monthlyRentCapKrw: 3 },
   };
   const change = { marriage_status: 'other', housing_conditions: { depositCapKrw: 20 } };
   assert.deepEqual(
@@ -49,14 +49,14 @@ test('item edits preserve unrelated draft answers and remove obsolete answers', 
   );
 });
 
-test('a skipped question restores the applied income without losing a draft budget', () => {
-  const applied = { applicant_monthly_income_krw: 2000000 };
+test('a skipped question restores the applied answer without losing a draft budget', () => {
+  const applied = { household_size: 2 };
   const draft = {
-    applicant_monthly_income_krw: 3000000,
+    household_size: 3,
     housing_conditions: { monthlyRentCapKrw: 0 },
   };
-  const result = mergeConditionProfile(applied, skipConditionStep(draft, 6)).profile;
-  assert.equal(result.applicant_monthly_income_krw, 2000000);
+  const result = mergeConditionProfile(applied, skipConditionStep(draft, 4)).profile;
+  assert.equal(result.household_size, 2);
   assert.equal(result.housing_conditions.monthlyRentCapKrw, 0);
 });
 
@@ -146,4 +146,26 @@ test('birth years are saved with the household size and the partner year follows
     mergeConditionProfile(base, { marriage_status: 'prospective' }).profile.housing_conditions,
     base.housing_conditions,
   );
+});
+
+test('leaving a partnered status drops every partner-only answer', () => {
+  const { profile, excluded } = mergeConditionProfile(
+    {
+      marriage_status: 'married',
+      housing_conditions: { partnerBirthYear: 1993, dualIncome: true, totalAssetsKrw: 1 },
+    },
+    { marriage_status: 'other' },
+  );
+  assert.deepEqual(profile.housing_conditions, { totalAssetsKrw: 1 });
+  assert.deepEqual(excluded, ['배우자 출생 연도', '맞벌이']);
+});
+
+test('a draft saved by the previous version still merges', () => {
+  const { profile } = mergeConditionProfile(null, {
+    applicant_monthly_income_krw: 1,
+    household_size: 2,
+    housing_conditions: { singleParent: true, depositCapKrw: 0 },
+  });
+  assert.equal(profile.household_size, 2);
+  assert.equal(profile.housing_conditions.depositCapKrw, 0);
 });

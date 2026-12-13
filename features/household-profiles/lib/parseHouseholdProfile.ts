@@ -38,26 +38,6 @@ export function parseHouseholdProfile(form: FormData, regions: RegionMap): Parse
     return invalid('희망 지역을 목록에서 다시 선택해 주세요.');
   }
 
-  const applicantIncome = optionalIncome(form, 'applicant');
-  const partnerIncome = optionalIncome(form, 'partner');
-  if (applicantIncome === undefined || partnerIncome === undefined) {
-    return invalid(
-      '월평균 소득을 0 이상의 만원 단위로 입력해 주세요. 소수점은 넷째 자리까지 입력할 수 있어요.',
-    );
-  }
-
-  const applicantHomeOwnership = optionalChoice(
-    form.get('applicant_home_ownership'),
-    HomeOwnershipChoice,
-  );
-  const partnerHomeOwnership = optionalChoice(
-    form.get('partner_home_ownership'),
-    HomeOwnershipChoice,
-  );
-  if (applicantHomeOwnership === undefined || partnerHomeOwnership === undefined) {
-    return invalid('주택 소유 여부를 다시 선택해 주세요.');
-  }
-
   const applicantProvince = String(form.get('applicant_residence_province') ?? '');
   const applicantDistrict = String(form.get('applicant_residence_district') ?? '');
   const partnerProvince = String(form.get('partner_residence_province') ?? '');
@@ -103,10 +83,6 @@ export function parseHouseholdProfile(form: FormData, regions: RegionMap): Parse
     error: null,
     data: {
       desired_regions: [...new Set(requested)],
-      applicant_monthly_income_krw: applicantIncome,
-      partner_monthly_income_krw: partnerIncome,
-      applicant_home_ownership: applicantHomeOwnership,
-      partner_home_ownership: partnerHomeOwnership,
       applicant_residence_province: applicantProvince || null,
       applicant_residence_district: applicantDistrict || null,
       applicant_residence_since: applicantSince,
@@ -159,25 +135,13 @@ function optionalDate(entry: FormDataEntryValue | null) {
 
 type HouseholdPerson = 'applicant' | 'partner';
 
-export function formatIncomeManwon(won: number | null | undefined): string {
+export function formatManwon(won: number | null | undefined): string {
   if (won == null) return '';
   const whole = Math.floor(won / wonPerManwon);
   const fraction = String(won % wonPerManwon)
     .padStart(4, '0')
     .replace(/0+$/, '');
   return fraction ? `${whole}.${fraction}` : String(whole);
-}
-
-function optionalIncome(form: FormData, person: HouseholdPerson) {
-  const entry = form.get(`${person}_monthly_income_manwon`);
-  if (entry === null) {
-    return optionalWholeNumber(
-      form.get(`${person}_monthly_income_krw`),
-      0,
-      Number.MAX_SAFE_INTEGER,
-    );
-  }
-  return parseManwon(entry);
 }
 
 export function parseManwon(entry: FormDataEntryValue) {

@@ -13,10 +13,10 @@ const profile = {
   applicant_residence_district: '구리시',
   partner_residence_province: '경기도',
   partner_residence_district: '하남시',
-  applicant_home_ownership: 'not_owned',
-  partner_home_ownership: 'not_owned',
-  applicant_monthly_income_krw: 20_000_000,
-  partner_monthly_income_krw: 0,
+  housing_conditions: {
+    householdHomeOwnership: 'not_owned',
+    assessedHouseholdIncomeKrw: 20_000_000,
+  },
 };
 const current = { mode: 'current', profile };
 const rentAnswers = {
@@ -132,6 +132,21 @@ test('household criteria can pass while the public contract details remain unkno
     ).status,
     'candidate',
   );
+});
+
+test('the guarantee household check follows the home ownership of the whole household', () => {
+  const notice = { mode: 'notice', region: '경기도|구리시', property: { kind: 'rental' } };
+  const household = (householdHomeOwnership) =>
+    evaluateBenefit(
+      rent,
+      { ...notice, profile: { ...profile, housing_conditions: { householdHomeOwnership } } },
+      today,
+      rentAnswers,
+    ).householdStatus;
+  assert.equal(household('not_owned'), 'met');
+  assert.equal(household('owned'), 'unmet');
+  assert.equal(household('unknown'), 'check');
+  assert.equal(household(undefined), 'check');
 });
 
 test('a known cutoff is separate from eligibility and unknown overlap remains a reason', () => {

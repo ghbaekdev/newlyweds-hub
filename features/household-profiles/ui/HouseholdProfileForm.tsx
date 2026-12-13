@@ -18,7 +18,9 @@ import {
   type ConditionDraft,
   conditionGroups,
   conditionQuestions,
+  ConditionStep,
   conditionSteps,
+  hasPartner,
   mergeConditionProfile,
   reviewStep,
 } from '../lib/conditionDraft';
@@ -27,8 +29,8 @@ import { MarriageStatusChoice } from '../lib/parseHouseholdProfile';
 import { updateConditionDraft } from '../model/updateConditionDraft';
 import ConditionAnswers from './ConditionAnswers';
 import DesiredRegionFields from './DesiredRegionFields';
-import HouseholdPersonFields from './HouseholdPersonFields';
 import HousingConditionFields from './HousingConditionFields';
+import ResidenceFields from './ResidenceFields';
 
 type Props = {
   applied: HouseholdProfile | null;
@@ -41,6 +43,15 @@ type Props = {
 
 type Intent = Parameters<typeof updateConditionDraft>[0]['intent'];
 type Result = Awaited<ReturnType<typeof updateConditionDraft>>;
+
+const residenceSteps: number[] = [ConditionStep.RESIDENCE, ConditionStep.PARTNER_RESIDENCE];
+/** 주택 공고와 맞춤 혜택이 함께 읽는 질문 */
+const sharedSteps: number[] = [
+  ConditionStep.MARRIAGE,
+  ConditionStep.MARRIAGE_DATE,
+  ConditionStep.INCOME,
+  ...residenceSteps,
+];
 
 export default function HouseholdProfileForm({
   applied,
@@ -231,14 +242,13 @@ export default function HouseholdProfileForm({
             지역이나 예산 하나부터 적용할 수 있어요. 다음을 누르면 계정에 초안이 저장돼요.
           </p>
         )}
-        {visibleQuestions.some((question) => [2, 3, 4, 6, 7, 9, 10].includes(question)) &&
-          !preview && (
-            <p className="text-hub-muted text-sm">
-              이 답변은 맞춤 혜택과 주택 공고에서 함께 사용돼요.
-              {[9, 10].includes(step) &&
-                ' 실제 거주지는 공고의 자격이나 우선순위에 필요할 때 사용돼요.'}
-            </p>
-          )}
+        {visibleQuestions.some((question) => sharedSteps.includes(question)) && !preview && (
+          <p className="text-hub-muted text-sm">
+            이 답변은 맞춤 혜택과 주택 공고에서 함께 사용돼요.
+            {residenceSteps.includes(step) &&
+              ' 실제 거주지는 공고의 자격이나 우선순위에 필요할 때 사용돼요.'}
+          </p>
+        )}
         {questions.length > 0 && (
           <div hidden={Boolean(preview)}>
             <ConditionQuestionFields
@@ -423,16 +433,18 @@ function ConditionQuestionFields({
 }) {
   const [marriageStatus, setMarriageStatus] = useState<string>(profile?.marriage_status ?? '');
   const [householdSize, setHouseholdSize] = useState(String(profile?.household_size ?? ''));
-  const hasPartner =
-    marriageStatus === MarriageStatusChoice.MARRIED ||
-    marriageStatus === MarriageStatusChoice.PROSPECTIVE;
+  const partnered = hasPartner((marriageStatus || null) as HouseholdProfile['marriage_status']);
 
   return (
     <div className="grid gap-5">
-      <div data-step={0} hidden={!questions.includes(0)}>
+      <div data-step={ConditionStep.REGION} hidden={!questions.includes(ConditionStep.REGION)}>
         <DesiredRegionFields initialRegions={profile?.desired_regions ?? []} />
       </div>
-      <div data-step={2} hidden={!questions.includes(2)} className="grid gap-3 [&[hidden]]:hidden">
+      <div
+        data-step={ConditionStep.MARRIAGE}
+        hidden={!questions.includes(ConditionStep.MARRIAGE)}
+        className="grid gap-3 [&[hidden]]:hidden"
+      >
         <Label className="grid gap-1.5 text-sm font-medium">
           혼인 상태
           <Select
@@ -449,8 +461,11 @@ function ConditionQuestionFields({
         </Label>
       </div>
       <div
-        data-step={3}
-        hidden={!questions.includes(3) || marriageStatus !== MarriageStatusChoice.MARRIED}
+        data-step={ConditionStep.MARRIAGE_DATE}
+        hidden={
+          !questions.includes(ConditionStep.MARRIAGE_DATE) ||
+          marriageStatus !== MarriageStatusChoice.MARRIED
+        }
       >
         <Label className="grid gap-1.5 text-sm font-medium">
           혼인신고일
@@ -461,7 +476,10 @@ function ConditionQuestionFields({
           />
         </Label>
       </div>
-      <div data-step={4} hidden={!questions.includes(4)}>
+      <div
+        data-step={ConditionStep.HOUSEHOLD}
+        hidden={!questions.includes(ConditionStep.HOUSEHOLD)}
+      >
         <Label className="grid gap-1.5 text-sm font-medium">
           가구원 수 (명)
           <Input
@@ -474,46 +492,27 @@ function ConditionQuestionFields({
           />
         </Label>
       </div>
-      <div data-step={6} hidden={!questions.includes(6)}>
-        <HouseholdPersonFields
-          person="applicant"
-          label="신청자"
-          profile={profile}
-          section="finances"
-        />
-      </div>
-      <fieldset data-step={7} hidden={!questions.includes(7) || !hasPartner} disabled={!hasPartner}>
-        <HouseholdPersonFields
-          person="partner"
-          label="배우자 또는 결혼 예정자"
-          profile={profile}
-          section="finances"
-        />
-      </fieldset>
-      <div data-step={9} hidden={!questions.includes(9)}>
-        <HouseholdPersonFields
-          person="applicant"
-          label="신청자 거주지"
-          profile={profile}
-          section="residence"
-        />
+      <div
+        data-step={ConditionStep.RESIDENCE}
+        hidden={!questions.includes(ConditionStep.RESIDENCE)}
+      >
+        <ResidenceFields person="applicant" label="본인 거주지" profile={profile} />
       </div>
       <fieldset
-        data-step={10}
-        hidden={!questions.includes(10) || !hasPartner}
-        disabled={!hasPartner}
+        data-step={ConditionStep.PARTNER_RESIDENCE}
+        hidden={!questions.includes(ConditionStep.PARTNER_RESIDENCE) || !partnered}
+        disabled={!partnered}
       >
-        <HouseholdPersonFields
+        <ResidenceFields
           person="partner"
           label="배우자 또는 결혼 예정자 거주지"
           profile={profile}
-          section="residence"
         />
       </fieldset>
       <HousingConditionFields
         initial={profile?.housing_conditions}
         questions={questions}
-        hasPartner={hasPartner}
+        hasPartner={partnered}
       />
     </div>
   );

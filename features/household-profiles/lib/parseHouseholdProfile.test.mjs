@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import regions from '../../../data/regions.json' with { type: 'json' };
-import { formatIncomeManwon, parseHouseholdProfile } from './parseHouseholdProfile.ts';
+import { formatManwon, parseHouseholdProfile, parseManwon } from './parseHouseholdProfile.ts';
 
 function profileForm(fields = {}) {
   const form = new FormData();
@@ -12,12 +12,10 @@ function profileForm(fields = {}) {
   return form;
 }
 
-test('keeps zero income, an unknown owner, a province and its districts, and separate residencies', () => {
+test('keeps a province and its districts, and separate residencies', () => {
   const result = parseHouseholdProfile(
     profileForm({
       desired_regions: ['경기도', '경기도|고양시', '경기도|수원시', '경기도|고양시'],
-      applicant_monthly_income_krw: '0',
-      partner_home_ownership: 'unknown',
       applicant_residence_province: '경기도',
       applicant_residence_district: '고양시',
       applicant_residence_since: '2024-02-29',
@@ -31,10 +29,6 @@ test('keeps zero income, an unknown owner, a province and its districts, and sep
   assert.equal(result.error, null);
   assert.deepEqual(result.data, {
     desired_regions: ['경기도', '경기도|고양시', '경기도|수원시'],
-    applicant_monthly_income_krw: 0,
-    partner_monthly_income_krw: null,
-    applicant_home_ownership: null,
-    partner_home_ownership: 'unknown',
     applicant_residence_province: '경기도',
     applicant_residence_district: '고양시',
     applicant_residence_since: '2024-02-01',
@@ -50,7 +44,6 @@ test('keeps zero income, an unknown owner, a province and its districts, and sep
 test('clears all optional fields', () => {
   const { data, error } = parseHouseholdProfile(
     profileForm({
-      applicant_monthly_income_krw: '',
       marriage_registered_on: '',
       household_size: '',
     }),
@@ -68,13 +61,11 @@ test('rejects impossible dates, ambiguous numbers, and invalid region pairs or a
   for (const fields of [
     { applicant_residence_since: '2025-02-29' },
     { marriage_registered_on: '2026-04-31' },
-    { partner_monthly_income_krw: '1.25' },
-    { partner_monthly_income_krw: '-1' },
-    { partner_monthly_income_krw: '1e6' },
-    { partner_monthly_income_krw: '9007199254740992' },
+    { household_size: '1.25' },
+    { household_size: '-1' },
+    { household_size: '1e6' },
     { household_size: '0' },
     { household_size: '2147483648' },
-    { applicant_home_ownership: 'other' },
     { desired_regions: '서울특별시|고양시' },
     { desired_regions: '서울특별시|강남구|테헤란로 1' },
     { desired_regions: 'constructor' },
@@ -87,11 +78,9 @@ test('rejects impossible dates, ambiguous numbers, and invalid region pairs or a
   }
 });
 
-test('converts 만원 and residence months to the existing storage format', () => {
+test('converts residence months to the existing storage format', () => {
   const { data, error } = parseHouseholdProfile(
     profileForm({
-      applicant_monthly_income_manwon: '320.0123',
-      partner_monthly_income_manwon: '900719925474.0991',
       applicant_residence_month: '2024-02',
       partner_residence_month: '2025/12',
       marriage_registered_on: '2024-02-29',
@@ -100,18 +89,13 @@ test('converts 만원 and residence months to the existing storage format', () =
   );
 
   assert.equal(error, null);
-  assert.equal(data.applicant_monthly_income_krw, 3_200_123);
-  assert.equal(data.partner_monthly_income_krw, Number.MAX_SAFE_INTEGER);
   assert.equal(data.applicant_residence_since, '2024-02-01');
   assert.equal(data.partner_residence_since, '2025-12-01');
   assert.equal(data.marriage_registered_on, '2024-02-29');
 });
 
-test('rejects amounts that cannot be represented exactly and invalid months', () => {
+test('rejects invalid months', () => {
   for (const fields of [
-    { applicant_monthly_income_manwon: '0.00001' },
-    { applicant_monthly_income_manwon: '900719925474.0992' },
-    { applicant_monthly_income_manwon: '1e3' },
     { applicant_residence_month: '2024-13' },
     { applicant_residence_month: '0000-02' },
     { applicant_residence_month: '2024-02-29' },
@@ -122,9 +106,11 @@ test('rejects amounts that cannot be represented exactly and invalid months', ()
 
 test('round-trips an existing won amount without rounding it to a whole 만원', () => {
   for (const won of [0, 1, 10_000, 3_200_123, Number.MAX_SAFE_INTEGER]) {
-    const form = profileForm({ applicant_monthly_income_manwon: formatIncomeManwon(won) });
-    assert.equal(parseHouseholdProfile(form, regions).data?.applicant_monthly_income_krw, won);
+    assert.equal(parseManwon(formatManwon(won)), won);
   }
+  assert.equal(parseManwon('900719925474.0991'), Number.MAX_SAFE_INTEGER);
+  for (const value of ['0.00001', '900719925474.0992', '1e3', '-1'])
+    assert.equal(parseManwon(value), undefined);
 });
 
 test('stores extended housing conditions with zero and unknown kept distinct', () => {
@@ -137,16 +123,13 @@ test('stores extended housing conditions with zero and unknown kept distinct', (
       householdHomeOwnership: 'not_owned',
       totalAssetsKrw: 0,
       vehicleValueKrw: null,
-      children: [{ bornOn: '2024-02-29', adoptedOn: null }],
+      children: [{ bornOn: '2024-02-29' }],
     }),
   );
   const parsed = parseHouseholdProfile(form, {});
   assert.equal(parsed.error, null);
   assert.deepEqual(parsed.data.housing_conditions, JSON.parse(form.get('housing_conditions')));
-  form.set(
-    'housing_conditions',
-    JSON.stringify({ children: [{ bornOn: '2023-02-29', adoptedOn: null }] }),
-  );
+  form.set('housing_conditions', JSON.stringify({ children: [{ bornOn: '2023-02-29' }] }));
   assert.ok(parseHouseholdProfile(form, {}).error);
   form.delete('housing_conditions');
   assert.equal(Object.hasOwn(parseHouseholdProfile(form, {}).data, 'housing_conditions'), false);

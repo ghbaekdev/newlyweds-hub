@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { parseHousingConditions } from './parseHousingConditions.ts';
+
+test('answers saved under removed keys are read in the current shape', () => {
+  for (const [saved, expected] of [
+    [{ benefitRecipient: false, nearPovertyEligible: true }, { lowIncomeEligible: true }],
+    [
+      { benefitRecipient: false, nearPovertyEligible: false, singleParent: true },
+      { lowIncomeEligible: false },
+    ],
+    [{ benefitRecipient: false }, { lowIncomeEligible: null }],
+    [{ supportedSingleParent: true }, { lowIncomeEligible: true }],
+    [{ lowIncomeEligible: false, benefitRecipient: true }, { lowIncomeEligible: false }],
+    [{ singleParent: false, accessibleHousingEligible: true }, {}],
+    [
+      { children: [{ bornOn: '2024-02-29', adoptedOn: null }], depositCapKrw: 0 },
+      { children: [{ bornOn: '2024-02-29' }], depositCapKrw: 0 },
+    ],
+    [{ children: [] }, { children: [] }],
+  ])
+    assert.deepEqual(parseHousingConditions(saved), expected, JSON.stringify(saved));
+});
+
+test('a child without a birth month is valid', () => {
+  assert.deepEqual(parseHousingConditions({ children: [{ bornOn: null }] }), {
+    children: [{ bornOn: null }],
+  });
+});
+
+test('unknown keys and invalid values are still rejected', () => {
+  assert.equal(parseHousingConditions({ surprise: 1 }), undefined);
+  assert.equal(parseHousingConditions({ singleParent: true, totalAssetsKrw: -1 }), undefined);
+  assert.equal(parseHousingConditions({ children: ['2024-01'] }), undefined);
+});

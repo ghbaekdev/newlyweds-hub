@@ -9,8 +9,8 @@ import Input from '@/shared/ui/Input';
 import Label from '@/shared/ui/Label';
 import Select, { SelectItem } from '@/shared/ui/Select';
 
-import { budgetInputNames } from '../lib/conditionDraft';
-import { formatIncomeManwon } from '../lib/parseHouseholdProfile';
+import { budgetInputNames, ConditionStep } from '../lib/conditionDraft';
+import { formatManwon } from '../lib/parseHouseholdProfile';
 
 type Props = {
   initial?: HousingConditions | null;
@@ -30,19 +30,14 @@ const amounts = {
 const answers = {
   dualIncome: '맞벌이인가요?',
   hasVehicle: '세대에 자동차가 있나요?',
-  singleParent: '한부모 가구인가요?',
-  supportedSingleParent: '지원대상 한부모가족에 해당하나요?',
-  pregnant: '태아를 포함해 가구 조건을 확인할까요?',
-  accessibleHousingEligible: '주거약자용 주택의 신청 대상인가요?',
-  benefitRecipient: '수급자에 해당하나요?',
-  nearPovertyEligible: '차상위계층에 해당하나요?',
+  pregnant: '임신 중인가요?',
+  lowIncomeEligible: '수급자나 차상위계층에 해당하나요?',
   hasHousingSubscription: '청약통장에 가입했나요?',
 } as const;
 
 export default function HousingConditionFields({ initial, questions, hasPartner }: Props) {
   const [conditions, setConditions] = useState<HousingConditions>(initial ?? {});
   const children = conditions.children ?? [];
-  const completedChildren = children.filter(({ bornOn, adoptedOn }) => bornOn || adoptedOn);
 
   function amount(key: keyof typeof amounts) {
     return (
@@ -101,18 +96,12 @@ export default function HousingConditionFields({ initial, questions, hasPartner 
         value={JSON.stringify({
           ...conditions,
           partnerBirthYear: hasPartner ? conditions.partnerBirthYear : undefined,
-          children:
-            children.length > 0
-              ? completedChildren.length
-                ? completedChildren
-                : undefined
-              : conditions.children,
         })}
       />
 
       <fieldset
-        data-step={1}
-        hidden={!questions.includes(1)}
+        data-step={ConditionStep.BUDGET}
+        hidden={!questions.includes(ConditionStep.BUDGET)}
         className="grid gap-3 [&[hidden]]:hidden"
       >
         <legend className="mb-2 font-semibold">임대 예산</legend>
@@ -124,7 +113,7 @@ export default function HousingConditionFields({ initial, questions, hasPartner 
           <Input
             name={budgetInputNames.depositCapKrw}
             inputMode="decimal"
-            defaultValue={formatIncomeManwon(initial?.depositCapKrw)}
+            defaultValue={formatManwon(initial?.depositCapKrw)}
           />
         </Label>
         <Label className="grid gap-1 text-sm font-medium">
@@ -132,11 +121,15 @@ export default function HousingConditionFields({ initial, questions, hasPartner 
           <Input
             name={budgetInputNames.monthlyRentCapKrw}
             inputMode="decimal"
-            defaultValue={formatIncomeManwon(initial?.monthlyRentCapKrw)}
+            defaultValue={formatManwon(initial?.monthlyRentCapKrw)}
           />
         </Label>
       </fieldset>
-      <div data-step={4} hidden={!questions.includes(4)} className="grid gap-3 [&[hidden]]:hidden">
+      <div
+        data-step={ConditionStep.HOUSEHOLD}
+        hidden={!questions.includes(ConditionStep.HOUSEHOLD)}
+        className="grid gap-3 [&[hidden]]:hidden"
+      >
         {amount('applicantBirthYear')}
         {hasPartner && amount('partnerBirthYear')}
         <p className="text-hub-muted text-sm">
@@ -144,19 +137,18 @@ export default function HousingConditionFields({ initial, questions, hasPartner 
         </p>
       </div>
       <fieldset
-        data-step={5}
-        hidden={!questions.includes(5)}
+        data-step={ConditionStep.CHILDREN}
+        hidden={!questions.includes(ConditionStep.CHILDREN)}
         className="grid gap-3 [&[hidden]]:hidden"
       >
         <legend className="mb-2 font-semibold">우리 가구</legend>
-        {answer('singleParent')}
         {answer('pregnant')}
         {children.map((child, index) => (
           <fieldset key={index} className="border-hub-line grid gap-2 border p-3">
             <legend className="text-sm font-medium">자녀 {index + 1}</legend>
-            {(['bornOn', 'adoptedOn'] as const).map((key) => (
+            {(['bornOn'] as const).map((key) => (
               <Label key={key} className="grid gap-1 text-sm">
-                {key === 'bornOn' ? '출생일' : '입양일'}
+                출생 연월
                 <Input
                   type="text"
                   placeholder="YYYY-MM-DD 또는 YYYY-MM"
@@ -206,7 +198,7 @@ export default function HousingConditionFields({ initial, questions, hasPartner 
           onClick={() =>
             setConditions((previous) => ({
               ...previous,
-              children: [...(previous.children ?? []), { bornOn: null, adoptedOn: null }],
+              children: [...(previous.children ?? []), { bornOn: null }],
             }))
           }
         >
@@ -214,11 +206,11 @@ export default function HousingConditionFields({ initial, questions, hasPartner 
         </Button>
       </fieldset>
       <fieldset
-        data-step={8}
-        hidden={!questions.includes(8)}
+        data-step={ConditionStep.INCOME}
+        hidden={!questions.includes(ConditionStep.INCOME)}
         className="grid gap-3 [&[hidden]]:hidden"
       >
-        <legend className="mb-2 font-semibold">주택·소득·자산</legend>
+        <legend className="mb-2 font-semibold">주택 소유·소득</legend>
         <Label className="grid gap-1 text-sm font-medium">
           공고 기준 세대원 전원의 무주택 여부
           <Select
@@ -238,21 +230,25 @@ export default function HousingConditionFields({ initial, questions, hasPartner 
           </Select>
         </Label>
         {amount('assessedHouseholdIncomeKrw')}
-        {answer('dualIncome')}
+        {hasPartner && answer('dualIncome')}
+      </fieldset>
+      <fieldset
+        data-step={ConditionStep.ASSETS}
+        hidden={!questions.includes(ConditionStep.ASSETS)}
+        className="grid gap-3 [&[hidden]]:hidden"
+      >
+        <legend className="mb-2 font-semibold">자산·자동차</legend>
         {amount('totalAssetsKrw')}
         {answer('hasVehicle')}
         {conditions.hasVehicle === true && amount('vehicleValueKrw')}
       </fieldset>
       <fieldset
-        data-step={11}
-        hidden={!questions.includes(11)}
+        data-step={ConditionStep.EXTRA}
+        hidden={!questions.includes(ConditionStep.EXTRA)}
         className="grid gap-3 [&[hidden]]:hidden"
       >
         <legend className="mb-2 font-semibold">추가 조건</legend>
-        {conditions.singleParent !== false && answer('supportedSingleParent')}
-        {answer('accessibleHousingEligible')}
-        {answer('benefitRecipient')}
-        {answer('nearPovertyEligible')}
+        {answer('lowIncomeEligible')}
         {answer('hasHousingSubscription')}
         {conditions.hasHousingSubscription === true && amount('subscriptionPayments')}
       </fieldset>

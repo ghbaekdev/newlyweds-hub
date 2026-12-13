@@ -98,41 +98,23 @@ function assessHomeless({ homelessRequired }: HousingFacts, profile: HouseholdPr
   if (homelessRequired === null) return unknown('무주택 요건을 공고에서 확인해 주세요');
   const household = profile.housing_conditions?.householdHomeOwnership;
   if (household === HomeOwnership.NOT_OWNED) return eligible('세대원 모두 무주택');
-  const owned =
-    household === HomeOwnership.OWNED ||
-    profile.applicant_home_ownership === HomeOwnership.OWNED ||
-    (profile.marriage_status === MarriageStatus.MARRIED &&
-      profile.partner_home_ownership === HomeOwnership.OWNED);
-  return owned
+  return household === HomeOwnership.OWNED
     ? ineligible('무주택 세대만 신청할 수 있어요')
     : unknown('세대원 모두 무주택인지 확인해 주세요');
 }
 
-/** 수급자·차상위·지원대상 한부모는 소득·자산 검증을 면제하는 공고가 있다. */
-function mayBeExempt({ housing_conditions: conditions }: HouseholdProfile) {
-  return Boolean(
-    conditions?.benefitRecipient ||
-    conditions?.nearPovertyEligible ||
-    conditions?.supportedSingleParent,
-  );
-}
+/** 수급자·차상위는 소득·자산 검증을 면제하는 공고가 있다. */
+const mayBeExempt = ({ housing_conditions: conditions }: HouseholdProfile) =>
+  Boolean(conditions?.lowIncomeEligible);
 
 /** 수급자·차상위에게만 해당하는 면제 항목. 다른 가구의 구간이 아니라 mayBeExempt로 다룬다. */
 const isWelfareExemption = (label: string) => /수급|차상위/.test(label);
-
-function householdIncome(profile: HouseholdProfile) {
-  const { applicant_monthly_income_krw: applicant, partner_monthly_income_krw: partner } = profile;
-  return (
-    profile.housing_conditions?.assessedHouseholdIncomeKrw ??
-    (applicant !== null && partner !== null ? applicant + partner : null)
-  );
-}
 
 function assessIncome({ income: listed }: HousingFacts, profile: HouseholdProfile) {
   const tiers = listed.filter(
     (tier) => tier.monthlyLimitKrwByHouseholdSize || !isWelfareExemption(tier.label),
   );
-  const income = householdIncome(profile);
+  const income = profile.housing_conditions?.assessedHouseholdIncomeKrw ?? null;
   const size = profile.household_size;
   if (!tiers.length) return unknown('소득 기준을 공고에서 확인해 주세요');
   if (income === null) return unknown('세대 소득을 저장하지 않았어요');
@@ -328,8 +310,6 @@ function inTarget(
       return status === null ? null : status === MarriageStatus.PROSPECTIVE;
     case HousingTarget.NEWBORN:
       return hasNewborn(profile, asOf);
-    case HousingTarget.SINGLE_PARENT:
-      return conditions?.singleParent ?? null;
     case HousingTarget.MULTI_CHILD: {
       if (!conditions?.children) return null;
       const minors = conditions.children.filter(
@@ -346,10 +326,7 @@ function inTarget(
       return inside && status !== MarriageStatus.OTHER ? null : inside;
     }
     case HousingTarget.LOW_INCOME:
-      if (conditions?.benefitRecipient || conditions?.nearPovertyEligible) return true;
-      return conditions?.benefitRecipient === false && conditions.nearPovertyEligible === false
-        ? false
-        : null;
+      return conditions?.lowIncomeEligible ?? null;
     default:
       return null;
   }
@@ -358,9 +335,9 @@ function inTarget(
 function hasNewborn({ housing_conditions: conditions }: HouseholdProfile, asOf: string) {
   if (conditions?.pregnant) return true;
   const since = addYears(asOf, -2);
-  const children = conditions?.children?.map(({ bornOn, adoptedOn }) => {
+  const children = conditions?.children?.map(({ bornOn }) => {
     if (bornOn && bornOn >= since) return true;
-    const undecided = !bornOn || adoptedOn || (bornOn.length === 7 && bornOn === since.slice(0, 7));
+    const undecided = !bornOn || (bornOn.length === 7 && bornOn === since.slice(0, 7));
     return undecided ? null : false;
   });
   if (children?.includes(true)) return true;
@@ -371,6 +348,7 @@ function hasNewborn({ housing_conditions: conditions }: HouseholdProfile, asOf: 
 const undecidableTargets: HousingTarget[] = [
   HousingTarget.STUDENT,
   HousingTarget.DISABLED,
+  HousingTarget.SINGLE_PARENT,
   HousingTarget.CARE_LEAVER,
   HousingTarget.OTHER,
 ];

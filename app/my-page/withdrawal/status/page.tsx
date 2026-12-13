@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 
+import WithdrawalLoading from '@/views/account-withdrawals/ui/WithdrawalLoading';
 import WithdrawalStatusView from '@/views/account-withdrawals/ui/WithdrawalStatusView';
 
 import { withdrawalSecretPattern } from '@/features/account-withdrawals/lib/withdrawalToken';
@@ -16,7 +17,7 @@ export const metadata: Metadata = { title: '탈퇴 상태 확인', robots: { ind
 
 export default function WithdrawalStatusPage() {
   return (
-    <Suspense fallback={<main className="hub-page" aria-busy="true" />}>
+    <Suspense fallback={<WithdrawalLoading label="탈퇴 상태를 확인하는 중이에요." />}>
       <WithdrawalStatusContent />
     </Suspense>
   );

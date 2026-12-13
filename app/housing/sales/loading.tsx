@@ -1,5 +1,5 @@
-import PageLoading from '@/shared/ui/PageLoading';
+import SaleNoticesLoading from '@/views/sale-notices/ui/SaleNoticesLoading';
 
 export default function Loading() {
-  return <PageLoading title="주택 공고" label="분양 공고 목록을 불러오는 중이에요." catalog />;
+  return <SaleNoticesLoading />;
 }

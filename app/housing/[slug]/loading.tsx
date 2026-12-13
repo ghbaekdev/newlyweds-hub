@@ -1,5 +1,5 @@
-import PageLoading from '@/shared/ui/PageLoading';
+import DetailPageLoading from '@/shared/ui/DetailPageLoading';
 
 export default function Loading() {
-  return <PageLoading title="주택 공고 상세" label="공고 상세를 불러오는 중이에요." />;
+  return <DetailPageLoading label="공고 상세를 불러오는 중이에요." />;
 }

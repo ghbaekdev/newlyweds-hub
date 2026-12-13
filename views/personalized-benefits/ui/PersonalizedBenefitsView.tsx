@@ -30,7 +30,10 @@ type Props = {
   profileError: boolean;
 };
 
-const groups = [
+export const personalizedBenefitsDescription =
+  '전국과 우리 지역의 주거비·생활 혜택을 가구 조건에 맞춰 확인해 보세요.';
+
+export const benefitGroupTabs = [
   ['', '전체'],
   [BenefitGroup.HOUSING, '주거비·주거'],
   [BenefitGroup.LIFE, '생활'],
@@ -60,10 +63,7 @@ export default function PersonalizedBenefitsView({
           >
             <ArrowLeft size={16} aria-hidden="true" /> 전체 지원 혜택
           </Link>
-          <PageHeading
-            title="우리 집에 맞는 혜택"
-            description="전국과 우리 지역의 주거비·생활 혜택을 가구 조건에 맞춰 확인해 보세요."
-          />
+          <PageHeading title="우리 집에 맞는 혜택" description={personalizedBenefitsDescription} />
           <section
             aria-labelledby="benefit-region"
             className="border-hub-line space-y-3 border-y py-4"
@@ -146,7 +146,7 @@ export default function PersonalizedBenefitsView({
               </p>
             )}
             <nav aria-label="혜택 유형" className="my-3 flex flex-wrap gap-2">
-              {groups.map(([value, label]) => (
+              {benefitGroupTabs.map(([value, label]) => (
                 <Link
                   key={value}
                   href={personalizedBenefitsUrl(value, region)}

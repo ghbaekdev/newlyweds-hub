@@ -39,6 +39,9 @@ import type { MyhomeCatalogItem } from '@/entities/housing-notices/model/myhomeC
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
 import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
 
+import LoadingSkeleton from '@/shared/ui/LoadingSkeleton';
+import Skeleton from '@/shared/ui/Skeleton';
+
 import { housingNoticePath, pageMetadata } from '../../_lib/seo';
 
 export async function generateMetadata({
@@ -75,7 +78,7 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
   const [now, row] = await Promise.all([requestTime(), getHousingDetail(notice).catch(() => null)]);
   const detail = row?.result;
   const saveControl = (
-    <Suspense>
+    <Suspense fallback={<Skeleton className="h-11 w-36 rounded-md" />}>
       <NoticeSaveControl slug={notice.slug} relatedSlugs={relatedSlugs} />
     </Suspense>
   );
@@ -88,9 +91,11 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
       <div id="housing-cost-support" className="scroll-mt-4 pt-3">
         <Suspense
           fallback={
-            <p className="text-sm" role="status">
-              주거비 지원 후보 확인 중…
-            </p>
+            <LoadingSkeleton
+              variant="preview"
+              rows={2}
+              label="주거비 지원 후보를 확인하는 중이에요."
+            />
           }
         >
           <NoticeBenefits
@@ -122,7 +127,7 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
       saveControl={saveControl}
       comparison={
         (detail || isHousingDetailTarget(notice, null, now)) && (
-          <Suspense>
+          <Suspense fallback={<AssessmentLoading />}>
             <NoticeAssessment
               notice={notice}
               facts={detail?.facts}
@@ -144,6 +149,22 @@ function missingDetail(notice: MyhomeCatalogItem, now: number) {
   return isHousingDetailTarget(notice, null, now) && housingDocuments(notice).length
     ? '상세 정리 준비 중이에요. 그동안 공식 공고문에서 확인해 주세요.'
     : '자세한 내용은 공식 공고문에서 확인해 주세요.';
+}
+
+function AssessmentLoading() {
+  return (
+    <section id="housing-match" className="border-hub-line scroll-mt-4 border-t pt-6">
+      <h2 className="text-xl font-bold tracking-tight">내 조건과 비교</h2>
+      <p role="status" className="sr-only">
+        내 조건과 비교하는 중이에요.
+      </p>
+      <div className="mt-3 grid gap-2.5">
+        <Skeleton className="h-5 w-40" />
+        <Skeleton className="bg-hub-soft h-4 w-full max-w-md" />
+        <Skeleton className="bg-hub-soft h-4 w-2/3 max-w-sm" />
+      </div>
+    </section>
+  );
 }
 
 type ListReturnProps = Pick<PageProps<'/housing/[slug]'>, 'searchParams'>;

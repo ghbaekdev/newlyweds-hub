@@ -1,17 +1,45 @@
+import type { ReactNode } from 'react';
+
+import { cn } from '@/shared/lib/cn';
+
 import LoadingSkeleton from './LoadingSkeleton';
+import PageHeading from './PageHeading';
 
 type Props = {
   title: string;
   label: string;
-  catalog?: boolean;
+  description?: string;
+  /** 실제 화면의 본문 폭. container: hub-container, reading: hub-reading */
+  width?: 'container' | 'reading';
+  /** 제목 오른쪽(모바일은 아래)에 놓이는 요소 자리 */
+  aside?: ReactNode;
+  /** 본문 스켈레톤. 없으면 목록 행을 그린다. */
+  children?: ReactNode;
 };
 
-export default function PageLoading({ title, label, catalog }: Props) {
+/** 제목과 설명은 실제 글자로 그리고 불러올 본문만 스켈레톤으로 둔다. */
+export default function PageLoading({
+  title,
+  label,
+  description,
+  width = 'container',
+  aside,
+  children,
+}: Props) {
   return (
-    <main className="hub-page">
-      <div className="hub-container hub-page-content">
-        <h1 className="hub-page-heading mb-6 sm:mb-8">{title}</h1>
-        <LoadingSkeleton label={label} variant={catalog ? 'catalog' : 'page'} />
+    <main className="hub-page" aria-busy="true">
+      <div
+        className={cn(width === 'reading' ? 'hub-reading' : 'hub-container', 'hub-page-content')}
+      >
+        <PageHeading title={title} description={description}>
+          {aside}
+        </PageHeading>
+        {children ?? <LoadingSkeleton label={label} />}
+        {children && (
+          <p role="status" className="sr-only">
+            {label}
+          </p>
+        )}
       </div>
     </main>
   );

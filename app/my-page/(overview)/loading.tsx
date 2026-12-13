@@ -1,5 +1,6 @@
-import PageLoading from '@/shared/ui/PageLoading';
+import MyPageLoading from '@/views/my-pages/ui/MyPageLoading';
 
+// 이 로딩은 마이페이지 본문에만 쓴다. 조건 입력·탈퇴 화면은 각자의 로딩을 쓴다.
 export default function Loading() {
-  return <PageLoading title="마이페이지" label="계정 정보를 불러오는 중이에요." />;
+  return <MyPageLoading />;
 }

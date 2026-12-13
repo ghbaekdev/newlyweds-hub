@@ -7,6 +7,8 @@ import type { SaleListItem } from '@/entities/sale-notices/model/types';
 
 import PageHeading from '@/shared/ui/PageHeading';
 
+export const saleNoticesDescription = '전국의 민영·공공분양·신혼희망타운 공고예요.';
+
 type Props = {
   sales: SaleListItem[];
   fetchedAt: string;
@@ -18,7 +20,7 @@ export default function SaleNoticesView({ sales, fetchedAt, applyhomeMissing }: 
   return (
     <main className="hub-page">
       <div className="hub-container hub-page-content">
-        <PageHeading title="주택 공고" description="전국의 민영·공공분양·신혼희망타운 공고예요.">
+        <PageHeading title="주택 공고" description={saleNoticesDescription}>
           <p className="text-hub-muted flex items-center gap-1.5 text-sm">
             업데이트
             <time dateTime={fetchedAt}>

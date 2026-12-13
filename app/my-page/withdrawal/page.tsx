@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 
+import WithdrawalLoading from '@/views/account-withdrawals/ui/WithdrawalLoading';
 import WithdrawalView from '@/views/account-withdrawals/ui/WithdrawalView';
 
 import { loginPath } from '@/features/account-sessions/lib/loginPath';
@@ -18,7 +19,7 @@ import { isWithdrawalPending } from '@/entities/account-withdrawals/api/isWithdr
 
 export default function WithdrawalPage({ searchParams }: PageProps<'/my-page/withdrawal'>) {
   return (
-    <Suspense fallback={<main className="hub-page" aria-busy="true" />}>
+    <Suspense fallback={<WithdrawalLoading label="회원 탈퇴 정보를 확인하는 중이에요." />}>
       <WithdrawalContent searchParams={searchParams} />
     </Suspense>
   );

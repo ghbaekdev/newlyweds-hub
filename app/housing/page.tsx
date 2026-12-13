@@ -1,6 +1,7 @@
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 
+import HousingNoticesLoading from '@/views/housing-notices/ui/HousingNoticesLoading';
 import HousingNoticesView from '@/views/housing-notices/ui/HousingNoticesView';
 
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
@@ -15,8 +16,6 @@ import { koreanToday } from '@/entities/housing-notices/lib/koreanToday';
 import { toHousingNoticeSummary } from '@/entities/housing-notices/lib/toHousingNoticeSummary';
 import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
 
-import PageLoading from '@/shared/ui/PageLoading';
-
 import { pageMetadata } from '../_lib/seo';
 
 export const metadata = pageMetadata(
@@ -27,9 +26,7 @@ export const metadata = pageMetadata(
 
 export default function Page() {
   return (
-    <Suspense
-      fallback={<PageLoading title="주택 공고" label="공고 목록을 불러오는 중이에요." catalog />}
-    >
+    <Suspense fallback={<HousingNoticesLoading />}>
       <HousingNotices />
     </Suspense>
   );

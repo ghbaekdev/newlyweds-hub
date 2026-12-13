@@ -60,6 +60,21 @@ app/{route}/page.tsx                      — <View />만 렌더
 
 Canonical example: `/benefits/raw` (`/api/gov24/*`, `useGov24Request`)
 
+### 로딩 화면
+
+스켈레톤은 실제 화면과 같은 틀(폭, 제목, 탭, 행 높이)로 그려 로딩이 끝날 때 레이아웃이 밀리지 않게 한다.
+
+```
+views/{domain}/ui/{Domain}Loading.tsx     — 실제 View의 틀 + 불러올 부분만 Skeleton
+app/{route}/loading.tsx                   — <{Domain}Loading />
+app/{route}/page.tsx                      — 같은 컴포넌트를 Suspense fallback에도 쓴다
+```
+
+- 제목·설명·탭처럼 고정된 글자는 스켈레톤 대신 그대로 그린다. 설명 문구는 View 파일에서 상수로 export해 함께 쓴다.
+- 공용 조각: `shared/ui/Skeleton`(막대), `LoadingSkeleton`(목록·카탈로그 행), `PageLoading`(제목 + 본문), `DetailPageLoading`(공고 상세)
+- `loading.tsx`는 하위 경로까지 감싼다. 하위 경로의 모양이 다르면 route group으로 나눈다(예: `app/my-page/(overview)/loading.tsx`).
+- 버튼이 요청을 기다리는 동안은 `<Button pending>`으로 스피너를 띄운다. 저장 뒤 `router.push`·`router.refresh`는 `useTransition`으로 감싸 이동이 끝날 때까지 pending을 유지한다.
+
 ## Feature model / lib 분리
 
 - `features/{domain}/model/`: 상태 훅, fetch 훅, 기능 전용 타입·상수

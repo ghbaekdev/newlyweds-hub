@@ -13,6 +13,9 @@ const messages = {
     '서버에서 로그아웃을 확인하지 못했어요. 마이페이지가 열리면 로그아웃을 다시 시도해 주세요.',
 };
 
+export const loginDescription =
+  '카카오 계정으로 로그인하면 희망 지역과 관심 공고를 저장할 수 있어요.';
+
 type LoginViewProps = { next: string; issue?: string | string[] };
 
 export default function LoginView({ next, issue }: LoginViewProps) {
@@ -26,9 +29,7 @@ export default function LoginView({ next, issue }: LoginViewProps) {
       <div className="hub-container hub-page-content">
         <section className="mx-auto max-w-xl sm:mt-8">
           <h1 className="hub-page-heading">로그인</h1>
-          <p className="text-hub-muted mt-3 text-sm leading-relaxed">
-            카카오 계정으로 로그인하면 희망 지역과 관심 공고를 저장할 수 있어요.
-          </p>
+          <p className="text-hub-muted mt-3 text-sm leading-relaxed">{loginDescription}</p>
           {message && (
             <p role="status" className="bg-hub-soft mt-5 rounded-md px-3 py-2 text-sm">
               {message}

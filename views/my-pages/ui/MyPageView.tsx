@@ -13,6 +13,8 @@ import PageHeading from '@/shared/ui/PageHeading';
 
 import MyPageTabs from './MyPageTabs';
 
+export const myPageDescription = '가구 조건과 희망 지역을 관리하고 저장한 공고를 확인하세요.';
+
 type MyPageViewProps = {
   draftVersion?: string | null;
   saved?: (SavedHousingNotice & {
@@ -35,10 +37,7 @@ export default function MyPageView({
   return (
     <main className="hub-page">
       <div className="hub-reading hub-page-content">
-        <PageHeading
-          title="마이페이지"
-          description="가구 조건과 희망 지역을 관리하고 저장한 공고를 확인하세요."
-        />
+        <PageHeading title="마이페이지" description={myPageDescription} />
         <MyPageTabs
           savedCount={saved?.length}
           account={

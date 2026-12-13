@@ -1,5 +1,9 @@
 import type { HouseholdProfile } from '../../household-profiles/model/types';
-import { HomeOwnership, MarriageStatus } from '../../household-profiles/model/types.ts';
+import {
+  EmploymentStatus,
+  HomeOwnership,
+  MarriageStatus,
+} from '../../household-profiles/model/types.ts';
 import type { HousingFacts } from '../model/housingDetail';
 import { HousingTarget } from '../model/housingDetail.ts';
 import type { AssessmentItem, HousingAssessment } from '../model/housingNotice';
@@ -297,6 +301,8 @@ function inTarget(
       // 청년 유형은 미혼만 받는 공고가 많다.
       return inside && status !== MarriageStatus.OTHER ? null : inside;
     }
+    case HousingTarget.STUDENT:
+      return conditions?.employmentStatus === EmploymentStatus.STUDENT ? true : null;
     case HousingTarget.LOW_INCOME:
       return conditions?.lowIncomeEligible ?? null;
     default:

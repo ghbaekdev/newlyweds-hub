@@ -2,18 +2,19 @@ import { connection } from 'next/server';
 import { Suspense } from 'react';
 
 import BenefitsPreview from '@/views/support-hubs/ui/BenefitsPreview';
-import HousingPreview from '@/views/support-hubs/ui/HousingPreview';
+import HighlightsLoading from '@/views/support-hubs/ui/HighlightsLoading';
+import HighlightsPreview from '@/views/support-hubs/ui/HighlightsPreview';
 import SupportHubView from '@/views/support-hubs/ui/SupportHubView';
 
+import { pickHomeHighlights } from '@/features/home-highlights/lib/pickHomeHighlights';
+
+import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
 import { getBenefits } from '@/entities/benefits/api/getBenefits';
 import { BenefitRelevance } from '@/entities/benefits/model/types';
+import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
 import { getHousingDetails } from '@/entities/housing-notices/api/getHousingDetails';
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
-import { currentHousingDetail } from '@/entities/housing-notices/lib/currentHousingDetail';
-import { isNewlywedNotice } from '@/entities/housing-notices/lib/isNewlywedNotice';
-import { isRentalListTarget } from '@/entities/housing-notices/lib/isRentalListTarget';
-import { toHousingNoticeSummary } from '@/entities/housing-notices/lib/toHousingNoticeSummary';
-import { HousingTarget } from '@/entities/housing-notices/model/housingDetail';
+import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
 
 import LoadingSkeleton from '@/shared/ui/LoadingSkeleton';
 
@@ -24,11 +25,9 @@ export const metadata = pageMetadata('/', siteTitle, siteDescription);
 export default function Home() {
   return (
     <SupportHubView
-      notices={
-        <Suspense
-          fallback={<LoadingSkeleton variant="preview" label="주택 공고를 불러오는 중이에요." />}
-        >
-          <RecentNotices />
+      highlights={
+        <Suspense fallback={<HighlightsLoading />}>
+          <Highlights />
         </Suspense>
       }
       benefits={
@@ -42,33 +41,28 @@ export default function Home() {
   );
 }
 
-const newlywedTargets: HousingTarget[] = [
-  HousingTarget.NEWLYWED,
-  HousingTarget.ENGAGED,
-  HousingTarget.NEWBORN,
-];
-
-async function RecentNotices() {
-  const [now, catalog, details] = await Promise.all([
+async function Highlights() {
+  // 임대와 분양 가운데 한쪽만 불러와도 받은 쪽 공고를 보여준다.
+  const [now, catalog, facts, snapshot, household] = await Promise.all([
     requestTime(),
     getMyhomeCatalog().catch(() => null),
     getHousingDetails().catch(() => []),
+    getSaleSnapshot().catch(() => null),
+    currentHousehold(),
   ]);
-  if (!catalog) return <HousingPreview notices={null} />;
+  if (!catalog && !snapshot) return <HighlightsPreview groups={null} />;
 
-  const rows = new Map(details.map((row) => [row.notice_slug, row]));
-  const notices = catalog.notices
-    .flatMap((notice) => {
-      const facts = currentHousingDetail(notice, rows.get(notice.slug))?.facts;
-      const forNewlyweds =
-        isNewlywedNotice(notice.title) ||
-        facts?.targetGroups.some((target) => newlywedTargets.includes(target));
-      return forNewlyweds && isRentalListTarget(notice, facts, now)
-        ? [toHousingNoticeSummary(notice, facts, now)]
-        : [];
-    })
-    .slice(0, 4);
-  return <HousingPreview notices={notices} />;
+  return (
+    <HighlightsPreview
+      groups={pickHomeHighlights({
+        catalog: catalog?.notices ?? null,
+        facts,
+        snapshot,
+        household,
+        now,
+      })}
+    />
+  );
 }
 
 async function RecentBenefits() {
@@ -77,6 +71,16 @@ async function RecentBenefits() {
     ?.filter((item) => item.relevance === BenefitRelevance.CORE && !item.stale_suspect)
     .slice(0, 4);
   return <BenefitsPreview benefits={previews ?? null} />;
+}
+
+/** 희망 지역 표시에만 쓴다. 조건을 불러오지 못하면 표시하지 않는다. */
+async function currentHousehold() {
+  try {
+    const account = await getCurrentAccount();
+    return account ? await getHouseholdProfile(account.id) : null;
+  } catch {
+    return null;
+  }
 }
 
 async function requestTime() {

@@ -3,7 +3,10 @@
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { audienceRelevance, isForAudience } from '@/entities/benefits/lib/benefitAudience';
 import {
+  BenefitAudience,
+  BenefitAudienceLabel,
   BenefitLevel,
   BenefitRelevance,
   BenefitCategoryLabel as CATEGORY,
@@ -17,6 +20,7 @@ import type { Benefit, EligibilityScope as Scope } from '@/entities/benefits/mod
 
 import Button from '@/shared/ui/Button';
 import Checkbox from '@/shared/ui/Checkbox';
+import ChoiceGroup from '@/shared/ui/ChoiceGroup';
 import Collapsible, { CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/Collapsible';
 import FieldSet, { FieldLegend } from '@/shared/ui/FieldSet';
 import FilterPanel from '@/shared/ui/FilterPanel';
@@ -27,13 +31,20 @@ import Select, { SelectItem } from '@/shared/ui/Select';
 
 const Status = { ANY: 'any', PROSPECTIVE: 'prospective', MARRIED: 'married' } as const;
 type Status = (typeof Status)[keyof typeof Status];
+const AudienceChoice = { ALL: 'all', ...BenefitAudience } as const;
+type AudienceChoice = (typeof AudienceChoice)[keyof typeof AudienceChoice];
+const audienceOptions = [
+  { value: AudienceChoice.ALL, label: '전체' },
+  { value: AudienceChoice.YOUTH, label: BenefitAudienceLabel[BenefitAudience.YOUTH] },
+  { value: AudienceChoice.NEWLYWED, label: BenefitAudienceLabel[BenefitAudience.NEWLYWED] },
+];
 type Props = {
   query?: string;
   benefits: Benefit[];
   regions: Record<string, string[]>;
 };
 type Category = Benefit['category'];
-type BenefitRowProps = { benefit: Benefit };
+type BenefitRowProps = { benefit: Benefit; audience: BenefitAudience | null };
 type RowProps = { k: string; v?: string | null };
 
 const won = (n: number) =>
@@ -44,6 +55,7 @@ const won = (n: number) =>
 export default function BenefitsBrowser({ benefits, regions, query = '' }: Props) {
   const [sido, setSido] = useState('');
   const [sigungu, setSigungu] = useState('');
+  const [audience, setAudience] = useState<BenefitAudience | null>(null);
   const [status, setStatus] = useState<Status>(Status.ANY);
   const [years, setYears] = useState('');
   const [age, setAge] = useState('');
@@ -60,7 +72,11 @@ export default function BenefitsBrowser({ benefits, regions, query = '' }: Props
   const sidos = Object.keys(regions).sort();
   const localCount: Record<string, number> = {};
   for (const benefit of benefits) {
-    if (benefit.sido && benefit.sigungu && benefit.relevance !== BenefitRelevance.INCIDENTAL) {
+    if (
+      benefit.sido &&
+      benefit.sigungu &&
+      audienceRelevance(benefit, null) !== BenefitRelevance.INCIDENTAL
+    ) {
       const key = `${benefit.sido}|${benefit.sigungu}`;
       localCount[key] = (localCount[key] ?? 0) + 1;
     }
@@ -74,8 +90,9 @@ export default function BenefitsBrowser({ benefits, regions, query = '' }: Props
   const base = benefits.filter((b) => {
     if (![b.name, b.sido, b.sigungu].filter(Boolean).join(' ').toLocaleLowerCase().includes(term))
       return false;
-    if (b.relevance === BenefitRelevance.INCIDENTAL) return false;
-    if (!includeBroad && b.relevance !== BenefitRelevance.CORE) return false;
+    const relevance = audienceRelevance(b, audience);
+    if (relevance === null || relevance === BenefitRelevance.INCIDENTAL) return false;
+    if (!includeBroad && relevance !== BenefitRelevance.CORE) return false;
     if (hideStale && b.stale_suspect) return false;
     // 지역: 전국 사업 + 선택 광역 사업 + (시군구를 고르면) 그 시군구 사업만. 광역만 고르면 그 안의 시군구 사업도 모두 보인다
     if (sido && b.sido && b.sido !== sido) return false;
@@ -114,6 +131,7 @@ export default function BenefitsBrowser({ benefits, regions, query = '' }: Props
   ].filter(Boolean).length;
 
   function reset() {
+    setAudience(null);
     setSido('');
     setSigungu('');
     setStatus(Status.ANY);
@@ -134,6 +152,14 @@ export default function BenefitsBrowser({ benefits, regions, query = '' }: Props
         ]}
         query={query}
         className="hub-catalog-search"
+      />
+      <ChoiceGroup
+        label="대상"
+        options={audienceOptions}
+        value={audience ?? AudienceChoice.ALL}
+        onValueChange={(value) =>
+          setAudience(value === '' || value === AudienceChoice.ALL ? null : value)
+        }
       />
       <FilterPanel
         activeCount={detailFilterCount}
@@ -233,7 +259,7 @@ export default function BenefitsBrowser({ benefits, regions, query = '' }: Props
                 checked={includeBroad}
                 onCheckedChange={(checked) => setIncludeBroad(checked === true)}
               />
-              신혼 포함 일반 사업도
+              대상을 포함하는 일반 사업도
             </Label>
             <Label className="flex min-h-9 items-center gap-2">
               <Checkbox
@@ -277,13 +303,13 @@ export default function BenefitsBrowser({ benefits, regions, query = '' }: Props
         </h2>
         {selectedLocal === 0 && (
           <p className="mb-3 text-sm text-amber-900">
-            {sigungu}가 보조금24에 등록한 신혼부부 대상 자체 사업이 없습니다. 전국·{sido} 단위
+            {sigungu}가 보조금24에 등록한 청년·신혼부부 대상 자체 사업이 없습니다. 전국·{sido} 단위
             혜택만 보여 드려요. 시·구청 홈페이지에 따로 공고된 사업이 있을 수 있습니다.
           </p>
         )}
         <ul className="hub-results empty:hidden">
           {shown.map((benefit) => (
-            <BenefitRow key={benefit.service_id} benefit={benefit} />
+            <BenefitRow key={benefit.service_id} benefit={benefit} audience={audience} />
           ))}
         </ul>
         {shown.length === 0 && (
@@ -300,7 +326,7 @@ export default function BenefitsBrowser({ benefits, regions, query = '' }: Props
   );
 }
 
-function BenefitRow({ benefit: b }: BenefitRowProps) {
+function BenefitRow({ benefit: b, audience }: BenefitRowProps) {
   const region =
     b.level === BenefitLevel.NATIONAL ? '전국' : [b.sido, b.sigungu].filter(Boolean).join(' ');
   const scope = (s: Scope | null) => (s ? ` (${SCOPE[s]})` : '');
@@ -312,6 +338,14 @@ function BenefitRow({ benefit: b }: BenefitRowProps) {
         : b.income_kind === IncomeKind.OTHER
           ? '소득기준 있음'
           : null;
+  const audienceBadge =
+    audience === null
+      ? Object.values(BenefitAudience)
+          .filter((target) => isForAudience(b, target))
+          .map((target) => BenefitAudienceLabel[target])
+          .join(' · ')
+      : audienceRelevance(b, audience) === BenefitRelevance.INCLUDES &&
+        `${BenefitAudienceLabel[audience]} 포함 일반`;
   const deadline =
     b.deadline_type === DeadlineType.PERIOD && (b.apply_start || b.apply_end)
       ? `${b.apply_start ?? ''} ~ ${b.apply_end ?? ''}`
@@ -363,10 +397,7 @@ function BenefitRow({ benefit: b }: BenefitRowProps) {
               />
               <Row
                 k="분류"
-                v={[
-                  ...b.tags.map((tag) => TAG[tag] ?? tag),
-                  b.relevance === BenefitRelevance.INCLUDES && '신혼 포함 일반',
-                ]
+                v={[...b.tags.map((tag) => TAG[tag] ?? tag), audienceBadge]
                   .filter(Boolean)
                   .join(' · ')}
               />

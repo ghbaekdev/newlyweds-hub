@@ -29,7 +29,14 @@ with upgraded as (
       || case
         when jsonb_typeof(housing_conditions->'children') = 'array' then jsonb_build_object(
           'children', (
-            select coalesce(jsonb_agg(child - 'adoptedOn' order by position), '[]')
+            -- An adoption could qualify as a newborn household, so keep that child undecided.
+            select coalesce(jsonb_agg(
+              child - 'adoptedOn' || case
+                when child->>'adoptedOn' is not null then '{"bornOn": null}'::jsonb
+                else '{}'
+              end
+              order by position
+            ), '[]')
             from jsonb_array_elements(housing_conditions->'children')
               with ordinality as listed (child, position)
           )

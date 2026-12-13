@@ -144,6 +144,7 @@
   - `lowIncomeEligible`이 없으면 옛 키로 만든다: `benefitRecipient`, `nearPovertyEligible`, `supportedSingleParent` 중 하나라도 `true`면 `true`. 수급·차상위가 둘 다 `false`면 `false`. 수급·차상위 키가 하나라도 있었으면 `null`(잘 모르겠어요). 그 외는 넣지 않는다.
   - `singleParent`, `supportedSingleParent`, `accessibleHousingEligible`, `benefitRecipient`, `nearPovertyEligible`과 각 자녀의 `adoptedOn`은 버린다. 조건 전체를 무효로 만들지 않는다.
 - 옛 형식의 초안(옛 질문 번호, 옛 키)을 만나도 오류 없이 동작한다. 무시할지 변환할지는 구현자 판단이다.
+- 입양일이 있던 자녀는 `bornOn`을 비운다. 출생 연월만 남기면 신생아가구 공고에서 부적합이 새로 생기기 때문이다. B도 같다.
 - 이 상태에서 옛 저장 함수와 동작한다. 저장하면 개인별 컬럼이 비워지지만 A에서 이미 옮겼다.
 
 **B. 배포 후: 정리** (한 트랜잭션)

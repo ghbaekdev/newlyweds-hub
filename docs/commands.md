@@ -97,7 +97,7 @@ GitHub Actions의 예약 실행은 몇 시간씩 늦게 시작한다(2026년 12�
 
 ## 저장한 주택 매칭 조건
 
-- 소득과 주택 소유는 사람별이 아니라 세대 값 하나(`assessedHouseholdIncomeKrw`, `householdHomeOwnership`)만 저장한다. 이 구조로 바꾸는 배포는 아래 순서를 지킨다. 두 마이그레이션을 한꺼번에 적용하지 않는다.
+- 소득과 주택 소유는 사람별이 아니라 세대 값 하나(`assessedHouseholdIncomeKrw`, `householdHomeOwnership`)만 저장한다. 이 구조로 바꾸는 배포는 아래 순서를 지킨다. 두 마이그레이션은 Supabase 대시보드의 SQL Editor에서 파일 하나씩 실행한다. `supabase db push`는 남은 파일을 모두 적용하므로 쓰지 않는다. 배포 전에 두 번째 파일이 적용되면 운영 중인 이전 코드가 조건을 읽지 못한다.
   1. 배포가 연결하는 Supabase 프로젝트에 `20261213000000`까지의 마이그레이션이 모두 적용됐는지 확인한다.
   2. `20261213000100_backfill_household_conditions.sql`을 적용한다. 사람별 값을 세대 값으로 옮기며, 이전 코드도 그대로 동작한다.
   3. 코드를 바로 이어서 배포한다.

@@ -23,7 +23,9 @@ export function upgradeHousingConditions(value: Record<string, unknown>) {
   if (Array.isArray(value.children)) {
     upgraded.children = value.children.map((child) => {
       if (!child || typeof child !== 'object') return child;
-      return Object.fromEntries(Object.entries(child).filter(([key]) => key !== 'adoptedOn'));
+      const { adoptedOn, ...rest } = child as Record<string, unknown>;
+      // 입양일로 신생아가구가 될 수 있던 자녀는 출생 연월을 비워 '확인 필요'로 남긴다.
+      return adoptedOn ? { ...rest, bornOn: null } : rest;
     });
   }
   return upgraded;

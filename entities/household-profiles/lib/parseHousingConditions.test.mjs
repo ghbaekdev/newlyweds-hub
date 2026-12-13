@@ -34,3 +34,16 @@ test('unknown keys and invalid values are still rejected', () => {
   assert.equal(parseHousingConditions({ singleParent: true, totalAssetsKrw: -1 }), undefined);
   assert.equal(parseHousingConditions({ children: ['2024-01'] }), undefined);
 });
+
+test('an adopted child keeps an unknown birth month so a newborn notice is not newly rejected', () => {
+  assert.deepEqual(
+    parseHousingConditions({
+      pregnant: false,
+      children: [
+        { bornOn: '2020-01-01', adoptedOn: '2026-06-01' },
+        { bornOn: '2018-03', adoptedOn: null },
+      ],
+    }),
+    { pregnant: false, children: [{ bornOn: null }, { bornOn: '2018-03' }] },
+  );
+});

@@ -7,7 +7,6 @@ import { loginPath } from '@/features/account-sessions/lib/loginPath';
 import { withdrawalStatusPath } from '@/features/account-withdrawals/lib/withdrawalPaths';
 import type { ConditionDraft } from '@/features/household-profiles/lib/conditionDraft';
 
-import { getAccountProfile } from '@/entities/account-profiles/api/getAccountProfile';
 import { isWithdrawalPending } from '@/entities/account-withdrawals/api/isWithdrawalPending';
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
 import { getHouseholdConditionDraft } from '@/entities/household-profiles/api/getHouseholdConditionDraft';
@@ -26,8 +25,7 @@ export default async function AccountPage() {
   if (!account) redirect(loginPath());
   if (await isWithdrawalPending()) redirect(withdrawalStatusPath);
 
-  const [profile, household, saved, catalog, draft, details] = await Promise.allSettled([
-    getAccountProfile(account.id),
+  const [household, saved, catalog, draft, details] = await Promise.allSettled([
     getHouseholdProfile(account.id),
     getSavedHousingNotices(account.id),
     getMyhomeCatalog(),
@@ -88,9 +86,6 @@ export default async function AccountPage() {
     <MyPageView
       draftVersion={
         draft.status === 'fulfilled' ? draft.value.draft && draft.value.version : undefined
-      }
-      displayName={
-        profile.status === 'fulfilled' ? (profile.value?.display_name ?? null) : undefined
       }
       saved={savedRows}
       household={household.status === 'fulfilled' ? household.value : undefined}

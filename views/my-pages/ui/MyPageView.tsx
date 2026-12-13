@@ -2,7 +2,6 @@ import Link from 'next/link';
 
 import AppliedConditionGroups from '@/widgets/household-conditions/ui/AppliedConditionGroups';
 
-import SaveAccountProfileForm from '@/features/account-profiles/ui/SaveAccountProfileForm';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
 import type { HouseholdProfile } from '@/entities/household-profiles/model/types';
@@ -24,16 +23,10 @@ type MyPageViewProps = {
     /** 저장한 뒤 원문이 바뀌었는지 */
     changed: boolean;
   })[];
-  displayName: string | null | undefined;
   household: HouseholdProfile | null | undefined;
 };
 
-export default function MyPageView({
-  displayName,
-  household,
-  saved,
-  draftVersion,
-}: MyPageViewProps) {
+export default function MyPageView({ household, saved, draftVersion }: MyPageViewProps) {
   return (
     <main className="hub-page">
       <div className="hub-reading hub-page-content">
@@ -48,15 +41,6 @@ export default function MyPageView({
                   <dt className="text-hub-muted">연결된 로그인 수단</dt>
                   <dd className="font-semibold">카카오</dd>
                 </dl>
-                <div className="mt-5">
-                  {displayName === undefined ? (
-                    <p role="status" className="text-hub-muted text-sm">
-                      표시 이름을 불러오지 못했어요. 새로고침해 주세요.
-                    </p>
-                  ) : (
-                    <SaveAccountProfileForm displayName={displayName} />
-                  )}
-                </div>
               </section>
               <section
                 id="household-conditions"

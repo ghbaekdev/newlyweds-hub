@@ -102,6 +102,8 @@ export type SaleListItem = {
   regions: string[];
   location: string;
   status: SaleStatus;
+  /** 접수 시작일 YYYY-MM-DD */
+  opensOn: string | null;
   closesOn: string | null;
   announceDate: string | null;
   /** 공고일이 최근 7일 안이고 아직 마감하지 않았다 */

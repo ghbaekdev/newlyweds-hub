@@ -56,6 +56,7 @@ test('describes an Applyhome sale', () => {
       regions: ['경상북도|영주시'],
       location: '경북 영주시 가흥동',
       status: '접수 중',
+      opensOn: '2026-12-10',
       closesOn: '2026-12-13',
       announceDate: '2026-11-20',
       isNew: false,
@@ -189,4 +190,13 @@ test('marks recent announcements as new until they close', () => {
   );
   assert.equal(list({ catalog: [item('lh-1')] })[0].isNew, false);
   assert.equal(list({ catalog: [item('lh-1', { announceDate: '2026-12-09' })] })[0].isNew, true);
+});
+
+test('carries the day applications open', () => {
+  const [applyhome] = list({ snapshot: snapshot(sale()) });
+  assert.equal(applyhome.opensOn, '2026-12-10');
+  const [catalog] = list({ catalog: [item('lh-1')] });
+  assert.equal(catalog.opensOn, '2026-12-10');
+  const [undated] = list({ catalog: [item('lh-2', { startsOn: null })] });
+  assert.equal(undated.opensOn, null);
 });

@@ -5,3 +5,5 @@ pnpm-lock.yaml
 data/*.json
 supabase/.temp
 next-env.d.ts
+.claude/
+.impeccable/

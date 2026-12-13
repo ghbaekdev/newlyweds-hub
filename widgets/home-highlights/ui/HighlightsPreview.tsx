@@ -1,12 +1,5 @@
 import Link from 'next/link';
 
-import { highlightDateLabel } from '@/features/home-highlights/lib/highlightDateLabel';
-import {
-  HighlightKind,
-  HighlightSection,
-  type HomeHighlight,
-  type HomeHighlightGroup,
-} from '@/features/home-highlights/model/types';
 import { HousingSort } from '@/features/housing-filters/lib/housingSearchParams';
 import { SaleSort } from '@/features/sale-filters/lib/saleSearchParams';
 
@@ -15,6 +8,14 @@ import { SaleStatus } from '@/entities/sale-notices/model/types';
 
 import { cn } from '@/shared/lib/cn';
 import Badge from '@/shared/ui/Badge';
+
+import { highlightDateLabel } from '../lib/highlightDateLabel';
+import {
+  HighlightKind,
+  HighlightSection,
+  type HomeHighlight,
+  type HomeHighlightGroup,
+} from '../model/types';
 
 type Props = {
   /** null은 임대·분양 공고를 모두 불러오지 못한 경우 */

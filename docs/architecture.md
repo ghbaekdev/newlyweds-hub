@@ -69,7 +69,7 @@ app → views → widgets → features → entities → shared
 | `gov24-services` (보조금24 원본)             | ✓        | ✓        | ✓       | ✓     | `/benefits/raw`, `/api/gov24/*`                      |
 | `housing-notices` (마이홈·SH·GH·LH 카탈로그) | ✓        | ✓        | ✓       | ✓     | `/housing`, `/housing/[slug]`, `/api/housing/muse/*` |
 | `sale-notices` (청약홈 분양)                 | ✓        | ✓        | ✓       | ✓     | `/housing/sales`, `/housing/sales/[id]`              |
-| `home-highlights` (첫 화면의 임대·분양 공고) |          | ✓        |         |       | `/`                                                  |
+| `home-highlights` (첫 화면의 임대·분양 공고) |          |          | ✓       |       | `/`                                                  |
 | `housing-map` (임대·분양 공고 지도)          | —        | ✓        | ✓       | ✓     | `/map`                                               |
 | `geocoded-addresses` (주소 좌표 사전)        | ✓        | —        | —       | —     | (`/map`, `/api/housing/muse/results`)                |
 | `saved-housing-notices` (관심 공고)          | ✓        | ✓        | —       | —     | `/my-page`, `/housing`, `/map`                       |

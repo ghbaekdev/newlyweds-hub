@@ -2,11 +2,11 @@ import { connection } from 'next/server';
 import { Suspense } from 'react';
 
 import BenefitsPreview from '@/views/support-hubs/ui/BenefitsPreview';
-import HighlightsLoading from '@/views/support-hubs/ui/HighlightsLoading';
-import HighlightsPreview from '@/views/support-hubs/ui/HighlightsPreview';
 import SupportHubView from '@/views/support-hubs/ui/SupportHubView';
 
-import { pickHomeHighlights } from '@/features/home-highlights/lib/pickHomeHighlights';
+import { pickHomeHighlights } from '@/widgets/home-highlights/lib/pickHomeHighlights';
+import HighlightsLoading from '@/widgets/home-highlights/ui/HighlightsLoading';
+import HighlightsPreview from '@/widgets/home-highlights/ui/HighlightsPreview';
 
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
 import { getBenefits } from '@/entities/benefits/api/getBenefits';

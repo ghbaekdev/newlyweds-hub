@@ -25,6 +25,10 @@ export async function getBenefits(): Promise<Benefit[]> {
 }
 ```
 
+- 캐시 태그는 `entities/{domain}/model/cacheTags.ts`에 상수로 두고, 새 태그는 `app/api/revalidate/route.ts`의 허용 목록에도 넣는다.
+- 인자가 큰 객체면 캐시 키가 커지므로 주소·ID 같은 작은 값으로 받는 내부 함수에 `'use cache'`를 둔다. 예: `getHousingDetail`
+- 사용자별 데이터(`cookies()`를 읽는 함수)는 캐시하지 않는다.
+
 `entities`에는 React hook을 두지 않는다.
 
 Canonical example: `entities/benefits/`

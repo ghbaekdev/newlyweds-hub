@@ -34,7 +34,7 @@ async function Sales() {
   const [now, snapshot, catalog, household] = await Promise.all([
     requestTime(),
     getSaleSnapshot().catch(() => null),
-    getMyhomeCatalog(true).catch(() => null),
+    getMyhomeCatalog().catch(() => null),
     currentHousehold(),
   ]);
   const fetchedAt = snapshot?.fetchedAt ?? catalog?.fetchedAt;

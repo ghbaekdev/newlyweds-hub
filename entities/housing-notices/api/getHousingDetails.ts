@@ -1,9 +1,10 @@
-import { io } from 'next/cache';
+import { cacheLife, cacheTag, io } from 'next/cache';
 import 'server-only';
 
 import { createServerSupabase } from '@/shared/lib/supabase/serverClient';
 
 import { missingTable } from '../lib/missingTable';
+import { HousingCacheTag } from '../model/cacheTags';
 import type { HousingFacts } from '../model/housingDetail';
 
 export type HousingDetailRow = {
@@ -13,8 +14,22 @@ export type HousingDetailRow = {
   organized_at: string;
 };
 
-/** 목록에 쓰는 검색용 값. 최근에 정리한 1,000건이면 접수 중·예정 공고를 모두 덮는다. */
-export async function getHousingDetails(): Promise<HousingDetailRow[]> {
+/**
+ * 목록에 쓰는 검색용 값. 최근에 정리한 1,000건이면 접수 중·예정 공고를 모두 덮는다.
+ * 화면에는 캐시한 값을 쓰고, 게시 여부를 판단하는 Muse 경로만 fresh로 새로 읽는다.
+ */
+export async function getHousingDetails(fresh = false): Promise<HousingDetailRow[]> {
+  return fresh ? readDetails() : readCachedDetails();
+}
+
+async function readCachedDetails() {
+  'use cache';
+  cacheLife('hours');
+  cacheTag(HousingCacheTag.DETAILS);
+  return readDetails();
+}
+
+async function readDetails() {
   await io();
   const { data, error } = await createServerSupabase()
     .from('housing_notice_details')

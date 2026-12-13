@@ -1,10 +1,11 @@
-import { io } from 'next/cache';
+import { cacheLife, cacheTag, io } from 'next/cache';
 import 'server-only';
 
 import { createServerSupabase } from '@/shared/lib/supabase/serverClient';
 
 import { currentHousingDetail } from '../lib/currentHousingDetail';
 import { missingTable } from '../lib/missingTable';
+import { HousingCacheTag } from '../model/cacheTags';
 import type { HousingDetail } from '../model/housingDetail';
 import type { MyhomeCatalogItem } from '../model/myhomeCatalog';
 
@@ -12,13 +13,21 @@ type Row = { document_version: string; result: HousingDetail; organized_at: stri
 
 /** 공고의 현재 원문으로 정리한 상세. 없거나 원문이 바뀌었으면 undefined */
 export async function getHousingDetail(notice: MyhomeCatalogItem) {
+  return currentHousingDetail(notice, await readDetail(notice.slug));
+}
+
+/** 캐시 키를 공고 전체가 아니라 주소로 잡는다. */
+async function readDetail(slug: string) {
+  'use cache';
+  cacheLife('hours');
+  cacheTag(HousingCacheTag.DETAILS);
   await io();
   const { data, error } = await createServerSupabase()
     .from('housing_notice_details')
     .select('document_version, result, organized_at')
-    .eq('notice_slug', notice.slug)
+    .eq('notice_slug', slug)
     .maybeSingle<Row>();
   if (missingTable(error)) return undefined;
   if (error) throw new Error(`공고 상세 조회 실패: ${error.message}`);
-  return currentHousingDetail(notice, data ?? undefined);
+  return data ?? undefined;
 }

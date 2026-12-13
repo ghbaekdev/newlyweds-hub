@@ -3,6 +3,7 @@ import 'server-only';
 
 import { createServerSupabase } from '@/shared/lib/supabase/serverClient';
 
+import { BENEFITS_CACHE_TAG } from '../model/cacheTags';
 import type { Benefit } from '../model/types';
 
 const COLUMNS =
@@ -15,7 +16,7 @@ const COLUMNS =
 export async function getBenefits(): Promise<Benefit[]> {
   'use cache';
   cacheLife('hours');
-  cacheTag('benefits');
+  cacheTag(BENEFITS_CACHE_TAG);
 
   const { data, error } = await createServerSupabase()
     .from('benefits')

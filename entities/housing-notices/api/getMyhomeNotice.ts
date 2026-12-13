@@ -6,7 +6,7 @@ import { getMyhomeCatalog } from './getMyhomeCatalog';
 
 /** 주소의 공고 한 건. 정정·중복 공고 주소로 들어와도 최신 공고를 돌려준다. */
 export const getMyhomeNotice = cache(async function getMyhomeNotice(slug: string) {
-  const catalog = await getMyhomeCatalog(true);
+  const catalog = await getMyhomeCatalog();
   const indexed = indexHousingRecruitments(catalog?.notices ?? []);
   const notice = indexed.get(slug);
   if (!notice) return null;

@@ -28,7 +28,7 @@ export async function readQueueInput() {
   const now = Date.now();
   const [catalog, details, submissions] = await Promise.all([
     getMyhomeCatalog(true),
-    getHousingDetails(),
+    getHousingDetails(true),
     getHousingSubmissions(now),
   ]);
   // 로컬 파일로 대신 읽은 카탈로그는 최신 원문 버전을 보장하지 않는다.

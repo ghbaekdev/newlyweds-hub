@@ -38,7 +38,7 @@ export default function Page() {
 async function HousingNotices() {
   const [now, catalog, details, account] = await Promise.all([
     getRequestTime(),
-    getMyhomeCatalog(true),
+    getMyhomeCatalog(),
     // 상세를 못 불러와도 카탈로그 정보로 목록은 보여준다.
     getHousingDetails().catch(() => []),
     getCurrentAccount(),

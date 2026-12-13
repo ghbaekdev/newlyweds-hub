@@ -30,7 +30,7 @@ export default async function AccountPage() {
     getAccountProfile(account.id),
     getHouseholdProfile(account.id),
     getSavedHousingNotices(account.id),
-    getMyhomeCatalog(true),
+    getMyhomeCatalog(),
     getHouseholdConditionDraft<ConditionDraft>(account.id),
     getHousingDetails(),
   ]);

@@ -1,20 +1,26 @@
-import { cacheLife, io } from 'next/cache';
+import { cacheLife, cacheTag, io } from 'next/cache';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import 'server-only';
 
 import { createServerSupabase } from '@/shared/lib/supabase/serverClient';
 
+import { HousingCacheTag } from '../model/cacheTags';
 import type { MyhomeCatalog } from '../model/myhomeCatalog';
 
+/** 화면에는 캐시한 카탈로그를 쓴다. 게시 여부를 판단하는 Muse 경로만 fresh로 새로 읽는다. */
 export async function getMyhomeCatalog(fresh = false): Promise<MyhomeCatalog | null> {
   return fresh ? readCatalog() : readCachedCatalog();
 }
 
 async function readCachedCatalog() {
   'use cache';
-  cacheLife('minutes');
-  return readCatalog();
+  cacheTag(HousingCacheTag.CATALOG);
+  const catalog = await readCatalog();
+  // 게시본 대신 로컬 사본을 읽었으면 Supabase가 돌아오는 대로 바꾸도록 짧게 둔다.
+  if (catalog?.verificationUnavailable) cacheLife('minutes');
+  else cacheLife('hours');
+  return catalog;
 }
 
 async function readCatalog(): Promise<MyhomeCatalog | null> {

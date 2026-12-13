@@ -126,7 +126,7 @@ export type HousingFacts = {
 /** 이 규격 버전보다 낮은 상세는 `locations`가 없어 다시 정리한다. */
 export const HOUSING_DETAIL_SCHEMA = 2;
 
-/** 주소가 이 수를 넘으면 `units`는 비워도 된다. */
+/** 주소(`locations`)가 이 수를 넘으면 모든 위치의 `units`를 `[]`로 비워도 된다. 위치당 `units` 수의 상한이 아니다. */
 export const HOUSING_LOCATION_UNIT_LIMIT = 300;
 
 export type HousingLocationUnit = {

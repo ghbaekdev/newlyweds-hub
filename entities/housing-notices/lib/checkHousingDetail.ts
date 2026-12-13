@@ -1,7 +1,6 @@
 import regions from '../../../data/regions.json' with { type: 'json' };
 import {
   ApplicationMethod,
-  HOUSING_LOCATION_UNIT_LIMIT,
   HousingBlockType,
   HousingSectionId,
   HousingTarget,
@@ -364,8 +363,6 @@ export function checkHousingDetail(result: unknown, notice: Notice) {
       }
       checkSource(where, location.source);
       if (!Array.isArray(location.units)) return fail(`${where}.units`, '배열이어야 해요.');
-      if (location.units.length > HOUSING_LOCATION_UNIT_LIMIT)
-        fail(`${where}.units`, `${HOUSING_LOCATION_UNIT_LIMIT}개를 넘어요.`);
       location.units.forEach((entry: unknown, position) => {
         const unitWhere = `${where}.units[${position}]`;
         const unit = record(entry);

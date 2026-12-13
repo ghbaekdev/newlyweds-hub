@@ -5,10 +5,18 @@ import type { MapNotice, MapUnit } from '../model/types.ts';
 import { MapNoticeStatus } from '../model/types.ts';
 import type { MapFilters } from './mapSearchParams.ts';
 
-function matchesRegion(notice: MapNotice, regions: string[]) {
-  return regions.some((region) =>
-    notice.regions.some((own) => own === region || own.startsWith(`${region}|`)),
+function inRegion(own: string, selected: string) {
+  // 시·군·구를 모르는 공고는 그 시·도의 어느 시·군·구를 골라도 남긴다. 임대 목록 필터와 같은 규칙.
+  const [province] = selected.split('|');
+  return (
+    own === selected ||
+    own === province ||
+    (selected === province && own.startsWith(`${province}|`))
   );
+}
+
+function matchesRegion(notice: MapNotice, regions: string[]) {
+  return regions.some((region) => notice.regions.some((own) => inRegion(own, region)));
 }
 
 function unitMatches(unit: MapUnit, filters: MapFilters) {

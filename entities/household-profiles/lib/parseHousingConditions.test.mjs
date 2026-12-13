@@ -51,3 +51,28 @@ test('an adopted child keeps an unknown birth month so a newborn notice is not n
     { pregnant: false, children: [{ bornOn: null }, { bornOn: '2018-03' }] },
   );
 });
+
+test('accepts youth answers and rejects an SME answer for non-workers', () => {
+  assert.deepEqual(
+    parseHousingConditions({
+      currentHousing: 'parents',
+      employmentStatus: 'employed',
+      smeEmployee: true,
+    }),
+    { currentHousing: 'parents', employmentStatus: 'employed', smeEmployee: true },
+  );
+  assert.equal(parseHousingConditions({ currentHousing: 'dorm' }), undefined);
+  assert.equal(
+    parseHousingConditions({ employmentStatus: 'student', smeEmployee: false }),
+    undefined,
+  );
+  assert.equal(parseHousingConditions({ smeEmployee: 'yes' }), undefined);
+  assert.deepEqual(parseHousingConditions({ employmentStatus: 'student', smeEmployee: null }), {
+    employmentStatus: 'student',
+    smeEmployee: null,
+  });
+  assert.deepEqual(parseHousingConditions({ employmentStatus: null, smeEmployee: false }), {
+    employmentStatus: null,
+    smeEmployee: false,
+  });
+});

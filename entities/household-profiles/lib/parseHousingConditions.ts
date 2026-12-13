@@ -1,4 +1,4 @@
-import type { HousingConditions } from '../model/types';
+import { CurrentHousing, EmploymentStatus, type HousingConditions } from '../model/types.ts';
 import { upgradeHousingConditions } from './upgradeHousingConditions.ts';
 
 const money = [
@@ -14,6 +14,7 @@ const flags = [
   'pregnant',
   'lowIncomeEligible',
   'hasHousingSubscription',
+  'smeEmployee',
 ] as const;
 
 function isDateOrMonth(value: unknown): value is string | null {
@@ -62,6 +63,12 @@ export function parseHousingConditions(value: unknown): HousingConditions | null
     } else if (key === 'householdHomeOwnership') {
       if (![null, 'owned', 'not_owned', 'unknown'].includes(entry as string | null))
         return undefined;
+    } else if (key === 'currentHousing') {
+      if (entry !== null && !(Object.values(CurrentHousing) as unknown[]).includes(entry))
+        return undefined;
+    } else if (key === 'employmentStatus') {
+      if (entry !== null && !(Object.values(EmploymentStatus) as unknown[]).includes(entry))
+        return undefined;
     } else if (key === 'children') {
       if (
         entry !== null &&
@@ -74,6 +81,12 @@ export function parseHousingConditions(value: unknown): HousingConditions | null
   if (result.hasVehicle === false && result.vehicleValueKrw != null && result.vehicleValueKrw > 0)
     return undefined;
   if (result.hasHousingSubscription === false && (result.subscriptionPayments ?? 0) > 0)
+    return undefined;
+  if (
+    result.employmentStatus != null &&
+    result.employmentStatus !== EmploymentStatus.EMPLOYED &&
+    result.smeEmployee != null
+  )
     return undefined;
   return result;
 }

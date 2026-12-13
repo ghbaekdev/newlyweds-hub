@@ -12,6 +12,14 @@ export const MarriageStatus = {
 } as const;
 export type MarriageStatus = (typeof MarriageStatus)[keyof typeof MarriageStatus];
 
+export const CurrentHousing = {
+  MONTHLY_RENT: 'monthly_rent',
+  JEONSE: 'jeonse',
+  PARENTS: 'parents',
+  OTHER: 'other',
+} as const;
+export type CurrentHousing = (typeof CurrentHousing)[keyof typeof CurrentHousing];
+
 export const EmploymentStatus = {
   EMPLOYED: 'employed',
   JOB_SEEKING: 'job_seeking',
@@ -35,6 +43,9 @@ export type HousingConditions = {
   lowIncomeEligible?: boolean | null;
   hasHousingSubscription?: boolean | null;
   subscriptionPayments?: number | null;
+  currentHousing?: CurrentHousing | null;
+  employmentStatus?: EmploymentStatus | null;
+  smeEmployee?: boolean | null;
 };
 
 export type HouseholdProfile = {

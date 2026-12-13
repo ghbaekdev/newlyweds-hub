@@ -24,3 +24,9 @@ test('children distinguish none, an unknown birth month, and no answer', () => {
   );
   assert.equal(value(4, 'children', null), '미입력');
 });
+
+test('labels each answer by its own question', () => {
+  const values = (profile, step) => conditionSummary(profile, step).map(({ value }) => value);
+  assert.deepEqual(values({ marriage_status: 'other' }, 1), ['미혼']);
+  assert.deepEqual(values({ marriage_status: 'married' }, 1), ['혼인신고 함']);
+});

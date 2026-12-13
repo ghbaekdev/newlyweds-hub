@@ -159,6 +159,7 @@ export default function MapFilterBar({
         <SelectItem value="">접수 상태</SelectItem>
         <SelectItem value={MapNoticeStatus.OPEN}>{MapNoticeStatus.OPEN}</SelectItem>
         <SelectItem value={MapNoticeStatus.UPCOMING}>{MapNoticeStatus.UPCOMING}</SelectItem>
+        <SelectItem value={MapNoticeStatus.CLOSED}>{MapNoticeStatus.CLOSED}</SelectItem>
       </Select>
       <Select
         aria-label="전용면적"

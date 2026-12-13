@@ -112,3 +112,12 @@ test('formatDistance switches to km from 1,000m', () => {
   assert.equal(formatDistance(310), '310m');
   assert.equal(formatDistance(1240), '1.2km');
 });
+
+test('noticeTiming shows the closing date of a closed notice without urgency', () => {
+  const today = '2026-12-13';
+  assert.deepEqual(
+    noticeTiming({ status: '접수 종료', opensOn: null, closesOn: '2026-12-03' }, today),
+    { text: '12. 3. 마감', urgent: false },
+  );
+  assert.equal(noticeTiming({ status: '접수 종료', opensOn: null, closesOn: null }, today), null);
+});

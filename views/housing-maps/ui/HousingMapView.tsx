@@ -14,6 +14,7 @@ import { initialMapBounds } from '@/features/housing-map/lib/initialMapBounds';
 import { emptyMapFilters, mapSearchParams } from '@/features/housing-map/lib/mapSearchParams';
 import { selectedPinPlaces } from '@/features/housing-map/lib/selectedPinPlaces';
 import { MapSort } from '@/features/housing-map/lib/sortMapResults';
+import { MapNoticeStatus } from '@/features/housing-map/model/types';
 import type { MapNotice } from '@/features/housing-map/model/types';
 import { useHousingMap } from '@/features/housing-map/model/useHousingMap';
 import MapFilterBar from '@/features/housing-map/ui/MapFilterBar';
@@ -138,7 +139,11 @@ export default function HousingMapView({
             sublabel: text.sublabel,
             tone: notice.key === map.hovered ? MapPointTone.ACTIVE : MapPointTone.DEFAULT,
             approximate: notice.places[index].approximate,
-            accessibleName: text.name,
+            faded: notice.status === MapNoticeStatus.CLOSED,
+            accessibleName:
+              notice.status === MapNoticeStatus.CLOSED
+                ? `${text.name}, ${MapNoticeStatus.CLOSED}`
+                : text.name,
           };
         }),
       );

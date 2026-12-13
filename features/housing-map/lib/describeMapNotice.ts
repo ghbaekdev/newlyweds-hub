@@ -91,7 +91,7 @@ export function formatMonthDayWeekday(date: string): string {
 
 /**
  * 첫 줄 오른쪽의 마감 표시. 접수 중이면 'D-11'(오늘 마감이면 'D-day'),
- * 접수 예정이면 '12. 21. 시작'. 날짜를 모르면 null. today는 한국 날짜 YYYY-MM-DD.
+ * 접수 예정이면 '12. 21. 시작', 접수 종료면 '12. 3. 마감'. 날짜를 모르면 null. today는 한국 날짜 YYYY-MM-DD.
  */
 export function noticeTiming(
   notice: Pick<MapNotice, 'status' | 'opensOn' | 'closesOn'>,
@@ -103,6 +103,9 @@ export function noticeTiming(
       : null;
   }
   if (!notice.closesOn) return null;
+  if (notice.status === MapNoticeStatus.CLOSED) {
+    return { text: `${formatMonthDay(notice.closesOn)} 마감`, urgent: false };
+  }
   const days = daysBetween(today, notice.closesOn);
   return { text: days > 0 ? `D-${days}` : 'D-day', urgent: true };
 }

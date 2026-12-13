@@ -1,6 +1,10 @@
 import type { MyhomeKind } from '@/entities/housing-notices/model/types';
 
-export const MapNoticeStatus = { OPEN: '접수 중', UPCOMING: '접수 예정' } as const;
+export const MapNoticeStatus = {
+  OPEN: '접수 중',
+  UPCOMING: '접수 예정',
+  CLOSED: '접수 종료',
+} as const;
 export type MapNoticeStatus = (typeof MapNoticeStatus)[keyof typeof MapNoticeStatus];
 
 /** 청약홈 분양 공고의 `MapNotice.key` 앞에 붙인다. 임대·카탈로그 분양은 slug 그대로다. */

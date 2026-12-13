@@ -12,6 +12,7 @@ import {
 } from '../../../entities/geocoded-addresses/model/types.ts';
 import { assessHousingNotice } from '../../../entities/housing-notices/lib/assessHousingNotice.ts';
 import { currentHousingDetail } from '../../../entities/housing-notices/lib/currentHousingDetail.ts';
+import { isCapitalArea } from '../../../entities/housing-notices/lib/isHousingDetailTarget.ts';
 import { isRentalListTarget } from '../../../entities/housing-notices/lib/isRentalListTarget.ts';
 import { koreanToday } from '../../../entities/housing-notices/lib/koreanToday.ts';
 import { toHousingNoticeSummary } from '../../../entities/housing-notices/lib/toHousingNoticeSummary.ts';
@@ -21,6 +22,7 @@ import {
   HousingTenure,
 } from '../../../entities/housing-notices/model/housingDetail.ts';
 import { AssessmentStatus } from '../../../entities/housing-notices/model/housingNotice.ts';
+import { MyhomePdfStatus } from '../../../entities/housing-notices/model/myhomeCatalog.ts';
 import { MyhomeKind } from '../../../entities/housing-notices/model/types.ts';
 import { listSales } from '../../../entities/sale-notices/lib/listSales.ts';
 import { SaleStatus } from '../../../entities/sale-notices/model/types.ts';
@@ -47,15 +49,20 @@ const MANWON = 10_000;
 const rentalStatus: Partial<Record<ApplicationStatus, MapNoticeStatus>> = {
   [ApplicationStatus.OPEN]: MapNoticeStatus.OPEN,
   [ApplicationStatus.UPCOMING]: MapNoticeStatus.UPCOMING,
+  [ApplicationStatus.CLOSED]: MapNoticeStatus.CLOSED,
 };
 const saleStatus: Partial<Record<SaleStatus, MapNoticeStatus>> = {
   [SaleStatus.OPEN]: MapNoticeStatus.OPEN,
   [SaleStatus.UPCOMING]: MapNoticeStatus.UPCOMING,
+  [SaleStatus.CLOSED]: MapNoticeStatus.CLOSED,
 };
 
 const toDate = (time: number | null) => (time === null ? null : koreanToday(time));
 
-/** 임대·분양 공고와 주소 사전을 지도 화면의 공고 목록으로 합친다. 좌표가 하나도 없는 공고는 뺀다. */
+/**
+ * 임대·분양 공고와 주소 사전을 지도 화면의 공고 목록으로 합친다. 좌표가 하나도 없는 공고는 뺀다.
+ * 마감한 공고도 기한 없이 '접수 종료'로 남긴다. 기본 화면에서 숨기는 일은 필터가 한다.
+ */
 export function toMapNotices(input: Input): MapNotice[] {
   const { catalog, household, now } = input;
   const factRows = new Map(input.facts.map((row) => [row.notice_slug, row]));
@@ -118,8 +125,15 @@ export function toMapNotices(input: Input): MapNotice[] {
 
   const rentals = catalog.flatMap((notice): MapNotice[] => {
     const facts = currentFacts(notice);
-    if (!isRentalListTarget(notice, facts, now)) return [];
     const summary = toHousingNoticeSummary(notice, facts, now);
+    // 임대 목록의 공고와, 같은 기준(수도권·중복 아님·취소 아님)에서 접수가 끝난 공고
+    const closed =
+      summary.applicationStatus === ApplicationStatus.CLOSED &&
+      notice.kind === MyhomeKind.RENT &&
+      isCapitalArea(notice) &&
+      !notice.duplicateOf &&
+      notice.pdfStatus !== MyhomePdfStatus.CANCELLED;
+    if (!closed && !isRentalListTarget(notice, facts, now)) return [];
     const status = rentalStatus[summary.applicationStatus];
     if (!status) return [];
     const assessment =
@@ -147,52 +161,56 @@ export function toMapNotices(input: Input): MapNotice[] {
     ];
   });
 
-  const sales = listSales({ snapshot: input.snapshot, catalog, household, now }).flatMap(
-    (item): MapNotice[] => {
-      const status = saleStatus[item.status];
-      if (!status) return [];
-      const shared = {
-        href: item.href,
-        kind: MyhomeKind.SALE,
-        title: item.title,
-        status,
-        closesOn: item.closesOn,
-        regions: item.regions,
-        conditionLabel: item.marks.length ? item.marks.join(' · ') : null,
-        matchesConditions: item.marks.length > 0,
-        savable: false,
-        saved: false,
-      };
-      if ('applyhomeId' in item.source) {
-        const notice = applyhomeById.get(item.source.applyhomeId);
-        if (!notice) return [];
-        return [
-          {
-            ...shared,
-            key: `${APPLYHOME_KEY_PREFIX}${notice.id}`,
-            supplier: notice.developer || null,
-            opensOn: notice.application.startsOn,
-            recruitUnits: notice.totalUnits,
-            places: [place(notice.title, notice.address, applyhomeUnits(notice), null)],
-          },
-        ];
-      }
-      const notice = catalogBySlug.get(item.source.catalogSlug);
+  const sales = listSales({
+    snapshot: input.snapshot,
+    catalog,
+    household,
+    now,
+    closedDays: null,
+  }).flatMap((item): MapNotice[] => {
+    const status = saleStatus[item.status];
+    if (!status) return [];
+    const shared = {
+      href: item.href,
+      kind: MyhomeKind.SALE,
+      title: item.title,
+      status,
+      closesOn: item.closesOn,
+      regions: item.regions,
+      conditionLabel: item.marks.length ? item.marks.join(' · ') : null,
+      matchesConditions: item.marks.length > 0,
+      savable: false,
+      saved: false,
+    };
+    if ('applyhomeId' in item.source) {
+      const notice = applyhomeById.get(item.source.applyhomeId);
       if (!notice) return [];
-      // 분양 목록과 같이 기관 목록의 기간을 쓴다.
-      const summary = toHousingNoticeSummary(notice, null, now);
       return [
         {
           ...shared,
-          key: notice.slug,
-          supplier: notice.supplier,
-          opensOn: toDate(summary.opensAt),
-          recruitUnits: currentFacts(notice)?.recruitUnits ?? null,
-          places: catalogPlaces(notice),
+          key: `${APPLYHOME_KEY_PREFIX}${notice.id}`,
+          supplier: notice.developer || null,
+          opensOn: notice.application.startsOn,
+          recruitUnits: notice.totalUnits,
+          places: [place(notice.title, notice.address, applyhomeUnits(notice), null)],
         },
       ];
-    },
-  );
+    }
+    const notice = catalogBySlug.get(item.source.catalogSlug);
+    if (!notice) return [];
+    // 분양 목록과 같이 기관 목록의 기간을 쓴다.
+    const summary = toHousingNoticeSummary(notice, null, now);
+    return [
+      {
+        ...shared,
+        key: notice.slug,
+        supplier: notice.supplier,
+        opensOn: toDate(summary.opensAt),
+        recruitUnits: currentFacts(notice)?.recruitUnits ?? null,
+        places: catalogPlaces(notice),
+      },
+    ];
+  });
 
   return [...rentals, ...sales].filter(({ places }) =>
     places.some(({ position }) => position !== null),

@@ -165,6 +165,15 @@ test('keeps closed sales for 60 days', () => {
   assert.equal(hrefs(closed('2026-10-13')).length, 0);
 });
 
+test('keeps closed sales without a time limit when closedDays is null', () => {
+  const closed = {
+    snapshot: snapshot(sale({ application: { startsOn: '2026-07-01', endsOn: '2026-07-05' } })),
+    catalog: [item('lh-1', { startsOn: '2026-07-01', endsOn: '2026-07-05' })],
+  };
+  assert.equal(hrefs(closed).length, 0);
+  assert.equal(hrefs({ ...closed, closedDays: null }).length, 2);
+});
+
 test('marks the regions of the household', () => {
   const household = {
     desired_regions: ['경상북도'],

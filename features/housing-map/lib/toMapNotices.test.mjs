@@ -324,23 +324,50 @@ test('catalog sale uses its location rows', () => {
   );
 });
 
-test('closed notices are not on the map', () => {
-  const closedRental = { ...rental, startsOn: '2026-12-01', endsOn: '2026-12-10' };
+test('closed notices stay on the map as 접수 종료, however long ago they closed', () => {
+  const closedRental = { ...rental, startsOn: '2026-09-20', endsOn: '2026-10-01' };
+  // 수집 범위(120일)보다 오래돼 이어 붙여 둔 청약홈 공고
   const closedSale = {
     ...applyhome,
-    application: { startsOn: '2026-12-01', endsOn: '2026-12-10' },
+    announceDate: '2026-07-10',
+    application: { startsOn: '2026-07-25', endsOn: '2026-08-01' },
   };
-  assert.deepEqual(
-    toMapNotices(
-      input({
-        rentals: [closedRental],
-        sales: [closedSale],
-        locations: [row(closedRental, 2, [브릭스])],
-        geocoded: [found(브릭스.address), found(applyhome.address)],
-      }),
-    ),
-    [],
+  const closedCatalogSale = {
+    ...catalogSale,
+    startsOn: '2026-08-01',
+    endsOn: '2026-08-05',
+  };
+  const notices = toMapNotices(
+    input({
+      rentals: [closedRental],
+      catalog: [closedCatalogSale],
+      sales: [closedSale],
+      locations: [row(closedRental, 2, [브릭스]), row(closedCatalogSale, 2, [이수])],
+      geocoded: [found(브릭스.address), found(이수.address), found(applyhome.address)],
+    }),
   );
+  assert.deepEqual(notices.map(({ key, status, closesOn }) => [key, status, closesOn]).toSorted(), [
+    ['applyhome-1', '접수 종료', '2026-08-01'],
+    ['lh-1', '접수 종료', '2026-08-05'],
+    ['sh-1', '접수 종료', '2026-10-01'],
+  ]);
+});
+
+test('closed rentals outside the capital area, duplicated or cancelled stay off the map', () => {
+  const closed = { ...rental, startsOn: '2026-09-20', endsOn: '2026-10-01' };
+  const geocoded = [found(브릭스.address)];
+  for (const fields of [
+    { regions: ['부산광역시 해운대구'] },
+    { duplicateOf: 'sh-0' },
+    { pdfStatus: 'cancelled' },
+  ]) {
+    const notice = { ...closed, ...fields };
+    assert.deepEqual(
+      toMapNotices(input({ rentals: [notice], locations: [row(notice, 2, [브릭스])], geocoded })),
+      [],
+      JSON.stringify(fields),
+    );
+  }
 });
 
 test('conditions: rental by assessment, sale by region marks', () => {

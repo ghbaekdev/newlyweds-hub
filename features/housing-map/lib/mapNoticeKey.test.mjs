@@ -114,18 +114,21 @@ test('a rental whose application status is unknown is not on the map', () => {
   assert.equal(mapNoticeKey(input({ catalog: [undated] }), { slug: 'sh-1' }), null);
 });
 
-test('closed notices are not on the map', () => {
+test('closed notices keep their map key', () => {
   const closedRental = { ...rental, startsOn: '2026-12-01', endsOn: '2026-12-10' };
   const closedCatalogSale = { ...catalogSale, startsOn: '2026-12-01', endsOn: '2026-12-10' };
   const closedApplyhome = {
     ...applyhome,
     application: { startsOn: '2026-12-01', endsOn: '2026-12-10' },
   };
-  assert.equal(mapNoticeKey(input({ catalog: [closedRental] }), { slug: 'sh-1' }), null);
-  assert.equal(mapNoticeKey(input({ catalog: [closedCatalogSale] }), { slug: 'lh-1' }), null);
-  assert.equal(mapNoticeKey(input({ sales: [closedApplyhome] }), { applyhomeId: '1' }), null);
-  // 수도권 밖 임대는 목록 대상이 아니다.
-  const busan = { ...rental, regions: ['부산광역시 해운대구'] };
+  assert.equal(mapNoticeKey(input({ catalog: [closedRental] }), { slug: 'sh-1' }), 'sh-1');
+  assert.equal(mapNoticeKey(input({ catalog: [closedCatalogSale] }), { slug: 'lh-1' }), 'lh-1');
+  assert.equal(
+    mapNoticeKey(input({ sales: [closedApplyhome] }), { applyhomeId: '1' }),
+    'applyhome-1',
+  );
+  // 수도권 밖 임대는 마감 뒤에도 지도에 없다.
+  const busan = { ...closedRental, regions: ['부산광역시 해운대구'] };
   assert.equal(mapNoticeKey(input({ catalog: [busan] }), { slug: 'sh-1' }), null);
 });
 

@@ -172,6 +172,8 @@ function SourceLink({ source, documents }: SourceLinkProps) {
   return (
     <a
       href={source.page ? `${document.url}#page=${source.page}` : document.url}
+      target="_blank"
+      rel="noreferrer"
       title={document.main ? undefined : document.title}
       className="hub-source-link inline-flex min-h-11 items-center text-sm"
     >

@@ -68,13 +68,23 @@ export default function BenefitResults({ candidates, context, scope, asOf }: Pro
         )}
         <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
           {source && (
-            <a href={source} className="text-hub-accent font-semibold underline underline-offset-4">
+            <a
+              href={source}
+              target="_blank"
+              rel="noreferrer"
+              className="text-hub-accent font-semibold underline underline-offset-4"
+            >
               공식 안내
             </a>
           )}
           {rule && (
             <>
-              <a href={rule.supportingUrl} className="text-hub-muted underline underline-offset-4">
+              <a
+                href={rule.supportingUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="text-hub-muted underline underline-offset-4"
+              >
                 추가 근거
               </a>
               <span className="text-hub-muted">검토일 {rule.reviewedOn}</span>

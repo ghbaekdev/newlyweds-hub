@@ -47,11 +47,18 @@ export default function HousingNoticeHeader({
             variant="primary"
             className="inline-flex min-h-11 items-center rounded-md px-4 font-semibold"
           >
-            <a href={official.url}>{official.label}</a>
+            <a href={official.url} target="_blank" rel="noreferrer">
+              {official.label}
+            </a>
           </Button>
         )}
         {pdfUrl && (
-          <a href={pdfUrl} className="hub-source-link inline-flex min-h-11 items-center px-1">
+          <a
+            href={pdfUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="hub-source-link inline-flex min-h-11 items-center px-1"
+          >
             원문 보기
           </a>
         )}

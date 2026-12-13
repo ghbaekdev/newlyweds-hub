@@ -95,7 +95,12 @@ export default function HousingNoticeCatalogView({
               <ul aria-label="연결된 공고" className="mt-2 flex flex-wrap gap-x-4 text-sm">
                 {[...sources].map(([url, slug]) => (
                   <li key={url}>
-                    <a href={url} className="hub-source-link inline-flex min-h-11 items-center">
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="hub-source-link inline-flex min-h-11 items-center"
+                    >
                       {slug.startsWith('rent-') || slug.startsWith('sale-')
                         ? '마이홈 공고'
                         : '연결된 기관 공고'}

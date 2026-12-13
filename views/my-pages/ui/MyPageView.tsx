@@ -119,7 +119,12 @@ export default function MyPageView({
                           {notice.official_url &&
                             URL.canParse(notice.official_url) &&
                             new URL(notice.official_url).protocol === 'https:' && (
-                              <a className="hub-source-link text-sm" href={notice.official_url}>
+                              <a
+                                className="hub-source-link text-sm"
+                                href={notice.official_url}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
                                 공식 공고 보기
                               </a>
                             )}

@@ -192,7 +192,7 @@ function SaleOverview({ sale }: SaleOverviewProps) {
           </p>
         )}
       </div>
-      <div className="text-hub-muted flex flex-wrap gap-x-2 gap-y-0.5 text-sm tabular-nums lg:grid">
+      <div className="text-hub-muted flex flex-wrap gap-x-2 gap-y-0.5 text-sm tabular-nums">
         <span className="text-hub-ink w-full font-semibold">{sale.status}</span>
         {sale.schedule.map((text) => (
           <span key={text}>{text}</span>

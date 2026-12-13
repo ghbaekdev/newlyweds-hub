@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { formatPhone } from '@/entities/sale-notices/lib/formatPhone';
 import { formatManwon, newlywedSupply } from '@/entities/sale-notices/lib/formatSale';
 import { SaleKind } from '@/entities/sale-notices/model/types';
 import type {
@@ -129,18 +130,6 @@ export default function SaleDetailSections({ notice, status, regionMarks }: Prop
                 </a>
               </li>
             )}
-            {notice.url && (
-              <li>
-                <a
-                  href={notice.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hub-source-link inline-flex min-h-11 items-center"
-                >
-                  청약홈 공고 보기
-                </a>
-              </li>
-            )}
           </ul>
         </>
       ),
@@ -154,7 +143,7 @@ export default function SaleDetailSections({ notice, status, regionMarks }: Prop
             ['사업주체', notice.developer],
             ['시공사', notice.builder],
             ['규제', notice.regulations.join(', ')],
-            ['문의처', notice.phone],
+            ['문의처', notice.phone && formatPhone(notice.phone)],
           ].map(
             ([label, value]) =>
               value && (
@@ -221,6 +210,7 @@ function Competition({ notice }: CompetitionProps) {
       {general.length > 0 && (
         <DataTable
           label="일반공급 1순위 경쟁률"
+          textColumns={2}
           headers={['주택형', '거주 지역', '경쟁률']}
           rows={general.map(({ houseType, area, rate }) => [houseType, area, formatRate(rate)])}
         />
@@ -228,6 +218,7 @@ function Competition({ notice }: CompetitionProps) {
       {scores.length > 0 && (
         <DataTable
           label="당첨가점"
+          textColumns={2}
           headers={['주택형', '거주 지역', '최저', '평균', '최고']}
           rows={scores.map(({ houseType, area, min, average, max }) => [
             houseType,
@@ -242,17 +233,28 @@ function Competition({ notice }: CompetitionProps) {
   );
 }
 
-type DataTableProps = { label: string; headers: string[]; rows: string[][] };
+type DataTableProps = {
+  label: string;
+  headers: string[];
+  rows: string[][];
+  /** 앞에서부터 글자인 열 수. 나머지 숫자 열은 오른쪽에 맞춘다. */
+  textColumns?: number;
+};
 
-function DataTable({ label, headers, rows }: DataTableProps) {
+function DataTable({ label, headers, rows, textColumns = 1 }: DataTableProps) {
+  const align = (index: number) => (index < textColumns ? '' : 'text-right');
   return (
     <div className="overflow-x-auto" role="region" aria-label={`${label} 표`} tabIndex={0}>
       <Table className="w-full border-collapse text-left text-sm">
         <caption className="pb-2 text-left font-semibold">{label}</caption>
         <TableHeader className="bg-hub-soft">
           <TableRow>
-            {headers.map((header) => (
-              <TableHead key={header} scope="col" className="px-3 py-2 whitespace-nowrap">
+            {headers.map((header, index) => (
+              <TableHead
+                key={header}
+                scope="col"
+                className={`px-3 py-2 whitespace-nowrap ${align(index)}`}
+              >
                 {header}
               </TableHead>
             ))}
@@ -262,7 +264,10 @@ function DataTable({ label, headers, rows }: DataTableProps) {
           {rows.map((row, rowIndex) => (
             <TableRow key={rowIndex}>
               {row.map((cell, index) => (
-                <TableCell key={index} className="px-3 py-2 whitespace-nowrap tabular-nums">
+                <TableCell
+                  key={index}
+                  className={`px-3 py-2 whitespace-nowrap tabular-nums ${align(index)}`}
+                >
                   {cell}
                 </TableCell>
               ))}

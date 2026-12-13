@@ -1,20 +1,25 @@
 import type { HousingFacts } from '../model/housingDetail';
 import type { MyhomeCatalogItem } from '../model/myhomeCatalog';
 import { MyhomePdfStatus } from '../model/myhomeCatalog.ts';
+import { MyhomeKind } from '../model/types.ts';
 import { housingApplicationPeriod } from './housingApplicationPeriod.ts';
 import { koreanToday } from './koreanToday.ts';
 
 const UNDATED_DAYS = 60;
 const DAY = 86_400_000;
 
-/** 목록에 보여주고 상세를 정리할 공고: 수도권의 접수 중·예정 공고 */
+export function isCapitalArea(notice: Pick<MyhomeCatalogItem, 'regions'>) {
+  return notice.regions.some((region) => /^(서울|경기|인천)/.test(region.trim()));
+}
+
+/** 공고문을 정리할 공고: 접수 중·예정인 수도권 임대와 전국 분양 */
 export function isHousingDetailTarget(
   notice: MyhomeCatalogItem,
   facts: Pick<HousingFacts, 'application'> | null | undefined,
   now: number,
 ) {
   if (notice.duplicateOf || notice.pdfStatus === MyhomePdfStatus.CANCELLED) return false;
-  if (!notice.regions.some((region) => /^(서울|경기|인천)/.test(region.trim()))) return false;
+  if (notice.kind !== MyhomeKind.SALE && !isCapitalArea(notice)) return false;
 
   const { opensAt, closesAt } = housingApplicationPeriod(notice, facts);
   if (closesAt !== null) return closesAt >= now;

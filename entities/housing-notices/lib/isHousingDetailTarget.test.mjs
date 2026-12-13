@@ -4,10 +4,12 @@ import test from 'node:test';
 import { ApplicationStatus } from '../model/applicationStatus.ts';
 import { housingApplicationPeriod, housingApplicationStatus } from './housingApplicationPeriod.ts';
 import { isHousingDetailTarget } from './isHousingDetailTarget.ts';
+import { isRentalListTarget } from './isRentalListTarget.ts';
 
 const now = Date.parse('2026-12-12T12:00:00+09:00');
 const notice = (fields) => ({
   slug: 'gh-1',
+  kind: '임대',
   pdfStatus: 'parsed',
   regions: ['경기도 남양주시'],
   announceDate: '2026-12-01',
@@ -49,6 +51,17 @@ test('targets open and upcoming notices in the capital area', () => {
   assert.equal(target(notice({ startsOn: null, endsOn: '2026-12-18' })), true);
   assert.equal(target(notice({ pdfStatus: 'cancelled' })), false);
   assert.equal(target(notice({ duplicateOf: 'gh-2' })), false);
+});
+
+test('sale notices are organized nationwide but stay out of the rental list', () => {
+  const busan = { regions: ['부산광역시 해운대구'] };
+  const sale = (fields) => notice({ kind: '분양', ...fields });
+  assert.equal(isHousingDetailTarget(sale(busan), null, now), true);
+  assert.equal(isHousingDetailTarget(notice(busan), null, now), false);
+  assert.equal(isHousingDetailTarget(sale({ ...busan, endsOn: '2026-12-11' }), null, now), false);
+  assert.equal(isRentalListTarget(sale(), null, now), false);
+  assert.equal(isRentalListTarget(notice(), null, now), true);
+  assert.equal(isRentalListTarget(notice(busan), null, now), false);
 });
 
 test('an undated notice is a target for 60 days unless Muse found that it closed', () => {

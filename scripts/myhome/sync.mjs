@@ -6,7 +6,10 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { housingDocuments } from '../../entities/housing-notices/lib/housingDocuments.ts';
-import { isHousingDetailTarget } from '../../entities/housing-notices/lib/isHousingDetailTarget.ts';
+import {
+  isCapitalArea,
+  isHousingDetailTarget,
+} from '../../entities/housing-notices/lib/isHousingDetailTarget.ts';
 import {
   discoverBoardPdf,
   documentProvider,
@@ -660,7 +663,9 @@ export function documentCandidates(notices, touched, now) {
         shouldCheck(notice, now),
     )
     .sort(
+      // 수도권 밖 분양은 임대가 밀리지 않도록 뒤에 세운다.
       (a, b) =>
+        Number(isCapitalArea(b)) - Number(isCapitalArea(a)) ||
         Number(b.pdfStatus === 'correction_pending') -
           Number(a.pdfStatus === 'correction_pending') ||
         Number(Boolean(a.checkedAt)) - Number(Boolean(b.checkedAt)) ||

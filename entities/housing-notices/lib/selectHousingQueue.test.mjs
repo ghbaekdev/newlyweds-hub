@@ -8,6 +8,7 @@ const now = Date.parse('2026-12-12T17:00:00+09:00');
 const notice = (slug, fields) => ({
   slug,
   title: slug,
+  kind: '임대',
   pdfStatus: 'parsed',
   pdfUrl: `https://www.gh.or.kr/${slug}.pdf`,
   pdfHash: 'a'.repeat(64),
@@ -57,6 +58,17 @@ test('hands out what is left of the daily limit, closest deadline first', () => 
   assert.deepEqual(slugs({ notices, publishedToday: 8 }), ['gh-11', 'gh-10']);
   assert.deepEqual(slugs({ notices, publishedToday: 12 }), []);
   assert.deepEqual(slugs({ notices: notices.slice(0, 2) }), ['gh-0', 'undated']);
+});
+
+test('sale notices outside the capital area wait behind the others', () => {
+  const busan = notice('busan', {
+    kind: '분양',
+    regions: ['부산광역시 해운대구'],
+    endsOn: '2026-12-13',
+  });
+  const rentals = Array.from({ length: 10 }, (_, index) => notice(`gh-${index}`));
+  assert.ok(!slugs({ notices: [busan, ...rentals] }).includes('busan'));
+  assert.deepEqual(slugs({ notices: [busan, ...rentals.slice(0, 2)] }), ['gh-0', 'gh-1', 'busan']);
 });
 
 test('hands out the whole backlog when the daily limit is lifted', () => {

@@ -10,7 +10,7 @@ import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalo
 import { assessHousingNotice } from '@/entities/housing-notices/lib/assessHousingNotice';
 import { currentHousingDetail } from '@/entities/housing-notices/lib/currentHousingDetail';
 import { indexHousingRecruitments } from '@/entities/housing-notices/lib/indexHousingRecruitments';
-import { isHousingDetailTarget } from '@/entities/housing-notices/lib/isHousingDetailTarget';
+import { isRentalListTarget } from '@/entities/housing-notices/lib/isRentalListTarget';
 import { koreanToday } from '@/entities/housing-notices/lib/koreanToday';
 import { toHousingNoticeSummary } from '@/entities/housing-notices/lib/toHousingNoticeSummary';
 import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
@@ -22,7 +22,7 @@ import { pageMetadata } from '../_lib/seo';
 export const metadata = pageMetadata(
   '/housing',
   '신혼부부 주택 공고',
-  '신혼부부가 신청할 수 있는 수도권 공공임대·공공분양 공고와 모집 일정을 확인하세요.',
+  '신혼부부가 신청할 수 있는 수도권 공공임대 공고와 모집 일정을 확인하세요.',
 );
 
 export default function Page() {
@@ -54,7 +54,7 @@ async function HousingNotices() {
   const rows = new Map(details.map((row) => [row.notice_slug, row]));
   const notices = catalog.notices.flatMap((notice) => {
     const facts = currentHousingDetail(notice, rows.get(notice.slug))?.facts;
-    if (!isHousingDetailTarget(notice, facts, now)) return [];
+    if (!isRentalListTarget(notice, facts, now)) return [];
     return [
       {
         ...toHousingNoticeSummary(notice, facts, now),

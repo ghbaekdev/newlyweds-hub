@@ -15,9 +15,12 @@ export const housingStatuses: string[] = [
   ApplicationStatus.UNKNOWN,
 ];
 
+/** 분양은 분양 목록에 따로 있다. */
+export const rentalTenures: string[] = [HousingTenure.MONTHLY, HousingTenure.JEONSE];
+
 const allowed = {
   region: (value: string) => /^[가-힣]{2,30}(?:[|][가-힣]{1,30})?$/.test(value),
-  tenure: (value: string) => (Object.values(HousingTenure) as string[]).includes(value),
+  tenure: (value: string) => rentalTenures.includes(value),
   target: (value: string) => (Object.values(HousingTarget) as string[]).includes(value),
   status: (value: string) => housingStatuses.includes(value),
   sort: (value: string) => value === HousingSort.DEADLINE,

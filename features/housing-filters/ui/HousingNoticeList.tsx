@@ -8,7 +8,7 @@ import { loginPath } from '@/features/account-sessions/lib/loginPath';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
 import { formatHousingLocations } from '@/entities/housing-notices/lib/formatHousingLocations';
-import { HousingTarget, HousingTenure } from '@/entities/housing-notices/model/housingDetail';
+import { HousingTarget } from '@/entities/housing-notices/model/housingDetail';
 import { AssessmentStatus } from '@/entities/housing-notices/model/housingNotice';
 import type { HousingNoticeSummary } from '@/entities/housing-notices/model/housingNotice';
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
@@ -26,6 +26,7 @@ import {
   housingSearchParams,
   HousingSort,
   housingStatuses,
+  rentalTenures,
 } from '../lib/housingSearchParams';
 import type { HousingViewKey } from '../lib/housingSearchParams';
 
@@ -83,7 +84,7 @@ export default function HousingNoticeList({
   );
   const fields: { key: HousingViewKey; label: string; options: string[] }[] = [
     { key: 'region', label: '지역', options: regions },
-    { key: 'tenure', label: '거래 형태', options: Object.values(HousingTenure) },
+    { key: 'tenure', label: '거래 형태', options: rentalTenures },
     { key: 'target', label: '대상', options: targets },
     { key: 'status', label: '접수 상태', options: housingStatuses },
   ];
@@ -235,7 +236,7 @@ export default function HousingNoticeList({
             <p className="font-semibold">
               {notices.length
                 ? '조건에 맞는 공고가 없어요.'
-                : '지금 접수 중이거나 예정인 수도권 공고가 없어요.'}
+                : '지금 접수 중이거나 예정인 수도권 임대 공고가 없어요.'}
             </p>
             {filtered && (
               <Button type="button" variant="secondary" className="min-h-11" onClick={resetFilters}>

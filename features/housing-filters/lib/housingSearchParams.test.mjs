@@ -46,6 +46,10 @@ test('unknown filter values mean no filter', () => {
   );
 });
 
+test('the rental list has no sale filter', () => {
+  assert.deepEqual(keep({ tenure: '분양' }), {});
+});
+
 test('the condition form remembers the list it came from', () => {
   assert.equal(
     housingConditionPath(new URLSearchParams({ tenure: '전세', route: 'a' })),

@@ -497,6 +497,30 @@ test('downloads documents only for target notices that were not checked today', 
   );
 });
 
+test('checks sale notices outside the capital area after the others', () => {
+  const now = new Date('2026-12-12T16:07:00+09:00');
+  const notice = (slug, fields) => ({
+    slug,
+    kind: '임대',
+    regions: ['서울특별시 강동구'],
+    announceDate: '2026-12-10',
+    startsOn: null,
+    endsOn: '2026-12-20',
+    pdfStatus: 'pending',
+    ...fields,
+  });
+  const notices = [
+    notice('busan', { kind: '분양', regions: ['부산광역시'], pdfStatus: 'correction_pending' }),
+    notice('seoul-sale', { kind: '분양' }),
+    notice('checked', { pdfStatus: 'failed', checkedAt: '2026-12-12T01:00:00Z' }),
+  ];
+  const touched = new Set(notices.map(({ slug }) => slug));
+  assert.deepEqual(
+    documentCandidates(notices, touched, now).map(({ slug }) => slug),
+    ['seoul-sale', 'checked', 'busan'],
+  );
+});
+
 test('reports how many target documents each agency provided', () => {
   const now = new Date('2026-12-12T16:07:00+09:00');
   const notice = (fields) => ({

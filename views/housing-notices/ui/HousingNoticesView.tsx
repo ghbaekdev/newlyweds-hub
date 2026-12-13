@@ -12,7 +12,7 @@ export default function HousingNoticesView({ fetchedAt, ...list }: Props) {
       <div className="hub-container hub-page-content">
         <PageHeading
           title="주택 공고"
-          description="서울·경기·인천에서 접수 중이거나 접수 예정인 공고예요."
+          description="서울·경기·인천에서 접수 중이거나 접수 예정인 임대 공고예요."
         >
           <p className="text-hub-muted flex items-center gap-1.5 text-sm">
             업데이트

@@ -2,7 +2,7 @@ import type { MyhomeCatalogItem } from '../model/myhomeCatalog';
 import { currentHousingDetail } from './currentHousingDetail.ts';
 import { housingApplicationPeriod } from './housingApplicationPeriod.ts';
 import { housingDocumentVersion } from './housingDocuments.ts';
-import { isHousingDetailTarget } from './isHousingDetailTarget.ts';
+import { isCapitalArea, isHousingDetailTarget } from './isHousingDetailTarget.ts';
 
 export const HOUSING_DAILY_LIMIT = 10;
 export const HOUSING_MAX_REJECTIONS = 3;
@@ -55,7 +55,10 @@ export function selectHousingQueue({
   const deadline = (notice: MyhomeCatalogItem) =>
     housingApplicationPeriod(notice).closesAt ?? Number.MAX_SAFE_INTEGER;
   return pendingHousingNotices(input)
-    .sort((a, b) => deadline(a) - deadline(b))
+    .sort(
+      // 수도권 밖 분양은 임대가 밀리지 않도록 뒤에 세운다.
+      (a, b) => Number(isCapitalArea(b)) - Number(isCapitalArea(a)) || deadline(a) - deadline(b),
+    )
     .slice(0, Math.max(0, limit));
 }
 

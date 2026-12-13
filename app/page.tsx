@@ -10,8 +10,8 @@ import { BenefitRelevance } from '@/entities/benefits/model/types';
 import { getHousingDetails } from '@/entities/housing-notices/api/getHousingDetails';
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
 import { currentHousingDetail } from '@/entities/housing-notices/lib/currentHousingDetail';
-import { isHousingDetailTarget } from '@/entities/housing-notices/lib/isHousingDetailTarget';
 import { isNewlywedNotice } from '@/entities/housing-notices/lib/isNewlywedNotice';
+import { isRentalListTarget } from '@/entities/housing-notices/lib/isRentalListTarget';
 import { toHousingNoticeSummary } from '@/entities/housing-notices/lib/toHousingNoticeSummary';
 import { HousingTarget } from '@/entities/housing-notices/model/housingDetail';
 
@@ -63,7 +63,7 @@ async function RecentNotices() {
       const forNewlyweds =
         isNewlywedNotice(notice.title) ||
         facts?.targetGroups.some((target) => newlywedTargets.includes(target));
-      return forNewlyweds && isHousingDetailTarget(notice, facts, now)
+      return forNewlyweds && isRentalListTarget(notice, facts, now)
         ? [toHousingNoticeSummary(notice, facts, now)]
         : [];
     })

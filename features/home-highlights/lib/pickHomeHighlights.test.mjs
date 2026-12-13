@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { housingDocumentVersion } from '../../../entities/housing-notices/lib/housingDocuments.ts';
 import { pickHomeHighlights } from './pickHomeHighlights.ts';
 
 const noon = Date.parse('2026-12-13T12:00:00+09:00');
@@ -241,4 +242,32 @@ test('marks notices in a desired region', () => {
   assert.equal(all(pick({ catalog: [rental('sh-1')], household }))[0].desiredRegion, true);
   assert.equal(all(pick({ snapshot: snapshot(sale('1')), household }))[0].desiredRegion, false);
   assert.equal(all(pick({ catalog: [rental('sh-1')] }))[0].desiredRegion, false);
+});
+
+test('lists a notice that opens later today under opening soon', () => {
+  const notice = rental('sh-1', {
+    startsOn: '2026-12-13',
+    endsOn: '2026-12-15',
+    pdfUrl: 'https://www.i-sh.co.kr/a.pdf',
+    pdfHash: 'a'.repeat(64),
+  });
+  const facts = [
+    {
+      notice_slug: 'sh-1',
+      document_version: housingDocumentVersion(notice),
+      organized_at: '',
+      facts: {
+        application: { opensAt: '2026-12-13T15:00', closesAt: '2026-12-15T18:00' },
+        regions: [{ sido: '서울특별시', sigungu: '서초구' }],
+        targetGroups: [],
+        tenure: null,
+      },
+    },
+  ];
+  const [before] = pick({ catalog: [notice], facts });
+  assert.equal(before.section, 'opening');
+  assert.equal(before.items[0].days, 0);
+  const [after] = pick({ catalog: [notice], facts, now: Date.parse('2026-12-13T16:00:00+09:00') });
+  assert.equal(after.section, 'closing');
+  assert.equal(after.items[0].days, 2);
 });

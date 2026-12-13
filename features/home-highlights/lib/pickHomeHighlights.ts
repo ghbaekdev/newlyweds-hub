@@ -100,7 +100,8 @@ function place(
     date !== null && daysUntil(date) >= from && daysUntil(date) <= HIGHLIGHT_DAYS;
   // 시작일을 몰라도 마감일이 가까우면 마감 임박으로 본다.
   if (!upcoming && soon(closesOn, 0)) return { section: HighlightSection.CLOSING, date: closesOn };
-  if (upcoming && soon(opensOn, 1)) return { section: HighlightSection.OPENING, date: opensOn };
+  // 접수 시각이 정해진 공고는 시작하는 날에도 아직 접수 예정이다.
+  if (upcoming && soon(opensOn, 0)) return { section: HighlightSection.OPENING, date: opensOn };
   return isNew && announceDate ? { section: HighlightSection.NEW, date: announceDate } : null;
 }
 

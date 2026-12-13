@@ -9,6 +9,7 @@ test('says today for a notice closing today, and counts down otherwise', () => {
 });
 
 test('says tomorrow for a notice opening tomorrow, and counts down otherwise', () => {
+  assert.equal(highlightDateLabel('opening', 0, '2026-12-13'), '오늘 시작');
   assert.equal(highlightDateLabel('opening', 1, '2026-12-14'), '내일 시작');
   assert.equal(highlightDateLabel('opening', 4, '2026-12-17'), 'D-4');
 });

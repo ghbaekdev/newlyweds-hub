@@ -16,8 +16,12 @@ import { SaleStatus } from '@/entities/sale-notices/model/types';
 import { cn } from '@/shared/lib/cn';
 import Badge from '@/shared/ui/Badge';
 
-/** null은 임대·분양 공고를 모두 불러오지 못한 경우 */
-type Props = { groups: HomeHighlightGroup[] | null };
+type Props = {
+  /** null은 임대·분양 공고를 모두 불러오지 못한 경우 */
+  groups: HomeHighlightGroup[] | null;
+  /** 임대와 분양 가운데 한쪽을 불러오지 못했다 */
+  partial?: boolean;
+};
 
 /** 이 날 수 안이면 날짜를 눈에 띄게 보여준다. */
 const URGENT_DAYS = 3;
@@ -68,7 +72,13 @@ const sections = {
   },
 } satisfies Record<HighlightSection, object>;
 
-export default function HighlightsPreview({ groups }: Props) {
+export default function HighlightsPreview({ groups, partial }: Props) {
+  const missing = partial && (
+    <p role="status" className="text-hub-muted text-sm">
+      일부 공고를 불러오지 못했어요. 임대·분양 목록에서 다시 확인해 주세요.
+    </p>
+  );
+
   if (!groups?.length) {
     return (
       <section aria-labelledby="hub-notices" className="min-w-0">
@@ -76,7 +86,11 @@ export default function HighlightsPreview({ groups }: Props) {
           주택 공고
         </h2>
         <p className="text-hub-muted py-4 text-sm">
-          {groups ? '이번 주에 마감하거나 시작하는 공고가 없어요.' : '공고를 불러오지 못했습니다.'}
+          {!groups
+            ? '공고를 불러오지 못했습니다.'
+            : partial
+              ? '일부 공고를 불러오지 못했어요. 불러온 공고 중에는 이번 주에 마감하거나 시작하는 공고가 없어요.'
+              : '이번 주에 마감하거나 시작하는 공고가 없어요.'}
         </p>
         <ListLinks />
       </section>
@@ -117,6 +131,7 @@ export default function HighlightsPreview({ groups }: Props) {
       );
     }),
     ...(overflowing ? [] : [<ListLinks key="lists" />]),
+    ...(missing ? [<div key="missing">{missing}</div>] : []),
   ];
 }
 

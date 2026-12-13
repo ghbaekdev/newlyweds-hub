@@ -54,6 +54,7 @@ async function Highlights() {
 
   return (
     <HighlightsPreview
+      partial={!catalog || !snapshot}
       groups={pickHomeHighlights({
         catalog: catalog?.notices ?? null,
         facts,

@@ -142,9 +142,8 @@ export default function HighlightsPreview({ groups, partial }: Props) {
 type RowProps = { section: HighlightSection; item: HomeHighlight };
 
 function HighlightRow({ section, item }: RowProps) {
-  const label = highlightDateLabel(section, item.days, item.date);
+  const { text: label, countdown } = highlightDateLabel(section, item.days, item.date);
   const dated = section !== HighlightSection.NEW;
-  const countdown = label.startsWith('D-');
 
   return (
     <Link

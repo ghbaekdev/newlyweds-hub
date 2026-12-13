@@ -115,6 +115,26 @@ test('a linked notice appears once, even after a later correction replaced it', 
   );
 });
 
+test('a correction published after the snapshot does not repeat a linked notice', () => {
+  const linked = snapshot(sale({ kind: '공공분양', catalogSlugs: ['lh-1'] }));
+  const catalog = [
+    item('lh-1'),
+    item('lh-2', { title: '[정정공고]안산신길2 B-1블록 공공분양주택' }),
+    item('lh-3', { title: '[정정공고][정정공고]안산신길2 B-1블록 공공분양주택' }),
+  ];
+  assert.deepEqual(hrefs({ snapshot: linked, catalog }), ['/housing/sales/1']);
+});
+
+test('a twice-corrected catalog notice wins over its earlier corrections', () => {
+  const title = '고양창릉 S-4블록 공공분양주택 입주자모집공고';
+  const catalog = [
+    item('lh-0000061134', { title }),
+    item('lh-0000061144', { title: `[정정공고][정정공고]${title}` }),
+    item('lh-0000061139', { title: `[정정공고]${title}` }),
+  ];
+  assert.deepEqual(hrefs({ catalog }), ['/housing/lh-0000061144']);
+});
+
 test('shows only the latest correction of a catalog notice', () => {
   const title = '선운지구다사로움 일반공급 잔여세대 (선착순) 입주자 모집공고';
   const catalog = [

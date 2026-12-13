@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import { formatPhone } from '@/entities/sale-notices/lib/formatPhone';
@@ -12,6 +13,7 @@ import type {
   SpecialDemand,
 } from '@/entities/sale-notices/model/types';
 
+import ExpandableTable from '@/shared/ui/ExpandableTable';
 import Table, { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/Table';
 
 import { showsCompetition } from '../lib/saleDetailToc';
@@ -119,18 +121,14 @@ export default function SaleDetailSections({ notice, status, regionMarks }: Prop
       content: (
         <>
           <p>소득·자산 기준은 공고문에서 확인해 주세요.</p>
-          <ul className="flex flex-wrap gap-x-4 text-sm">
-            {notice.catalogSlugs[0] && (
-              <li>
-                <a
-                  href={`/housing/${notice.catalogSlugs[0]}`}
-                  className="hub-source-link inline-flex min-h-11 items-center font-semibold"
-                >
-                  공고문 기준 자격 보기
-                </a>
-              </li>
-            )}
-          </ul>
+          {notice.catalogSlugs[0] && (
+            <Link
+              href={`/housing/${encodeURIComponent(notice.catalogSlugs[0])}`}
+              className="hub-source-link inline-flex min-h-11 items-center text-sm font-semibold"
+            >
+              공고문 기준 자격 보기
+            </Link>
+          )}
         </>
       ),
     },
@@ -244,37 +242,39 @@ type DataTableProps = {
 function DataTable({ label, headers, rows, textColumns = 1 }: DataTableProps) {
   const align = (index: number) => (index < textColumns ? '' : 'text-right');
   return (
-    <div className="overflow-x-auto" role="region" aria-label={`${label} 표`} tabIndex={0}>
-      <Table className="w-full border-collapse text-left text-sm">
-        <caption className="pb-2 text-left font-semibold">{label}</caption>
-        <TableHeader className="bg-hub-soft">
-          <TableRow>
-            {headers.map((header, index) => (
-              <TableHead
-                key={header}
-                scope="col"
-                className={`px-3 py-2 whitespace-nowrap ${align(index)}`}
-              >
-                {header}
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody className="divide-hub-line divide-y">
-          {rows.map((row, rowIndex) => (
-            <TableRow key={rowIndex}>
-              {row.map((cell, index) => (
-                <TableCell
-                  key={index}
-                  className={`px-3 py-2 whitespace-nowrap tabular-nums ${align(index)}`}
+    <ExpandableTable rowCount={rows.length}>
+      <div className="overflow-x-auto" role="region" aria-label={`${label} 표`} tabIndex={0}>
+        <Table className="w-full border-collapse text-left text-sm">
+          <caption className="pb-2 text-left font-semibold">{label}</caption>
+          <TableHeader className="bg-hub-soft">
+            <TableRow>
+              {headers.map((header, index) => (
+                <TableHead
+                  key={header}
+                  scope="col"
+                  className={`px-3 py-2 whitespace-nowrap ${align(index)}`}
                 >
-                  {cell}
-                </TableCell>
+                  {header}
+                </TableHead>
               ))}
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+          </TableHeader>
+          <TableBody className="divide-hub-line divide-y">
+            {rows.map((row, rowIndex) => (
+              <TableRow key={rowIndex}>
+                {row.map((cell, index) => (
+                  <TableCell
+                    key={index}
+                    className={`px-3 py-2 whitespace-nowrap tabular-nums ${align(index)}`}
+                  >
+                    {cell}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </ExpandableTable>
   );
 }

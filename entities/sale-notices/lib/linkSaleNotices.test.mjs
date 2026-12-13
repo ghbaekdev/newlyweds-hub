@@ -80,6 +80,18 @@ test('treats a correction and its original as one notice, the correction first',
   assert.deepEqual(links([sale('안산신길2 B-1블록')], catalog), [['lh-2', 'lh-1']]);
 });
 
+test('links a notice corrected twice, the latest correction first', () => {
+  const title = '고양창릉 S-4블록 공공분양주택 입주자모집공고';
+  const catalog = [
+    item('lh-0000061134', title),
+    item('lh-0000061144', `[정정공고][정정공고]${title}`),
+    item('lh-0000061139', `[정정공고]${title}`),
+  ];
+  assert.deepEqual(links([sale('고양창릉지구 S-4블록 공공분양주택(본청약)')], catalog), [
+    ['lh-0000061144', 'lh-0000061139', 'lh-0000061134'],
+  ]);
+});
+
 test('uses the current notice of a recruitment', () => {
   const catalog = [
     item('lh-1', '안산신길2 B-1블록 입주자모집공고', { duplicateOf: 'lh-2' }),

@@ -42,24 +42,28 @@ export function listSales({ snapshot, catalog, household, now }: Input): SaleLis
   const today = koreanToday(now);
   const sales = snapshot?.notices ?? [];
   const recruitments = indexHousingRecruitments(catalog);
-  // 묶은 뒤에 정정공고가 대표가 됐을 수 있어 지금의 대표 공고도 함께 뺀다.
+  // 묶은 뒤에 정정공고가 대표가 됐거나 따로 올라왔을 수 있어
+  // 지금의 대표 공고와, 정정 표시를 뗀 제목이 같은 공고도 함께 뺀다.
   const linked = new Set(
     sales.flatMap(({ catalogSlugs }) =>
       catalogSlugs.flatMap((slug) => [slug, recruitments.get(slug)?.slug ?? slug]),
     ),
   );
+  const linkedKeys = new Set(catalog.filter(({ slug }) => linked.has(slug)).map(announcementKey));
   return [
     ...sales
       .filter(({ application }) => closedRecently(application.endsOn, today))
       .map((notice) => fromApplyhome(notice, today)),
     ...withoutSuperseded(
-      catalog.filter(
-        ({ kind, slug, duplicateOf, pdfStatus }) =>
-          kind === MyhomeKind.SALE &&
-          !linked.has(slug) &&
-          !duplicateOf &&
-          pdfStatus !== MyhomePdfStatus.CANCELLED,
-      ),
+      catalog
+        .filter((notice) => !linkedKeys.has(announcementKey(notice)))
+        .filter(
+          ({ kind, slug, duplicateOf, pdfStatus }) =>
+            kind === MyhomeKind.SALE &&
+            !linked.has(slug) &&
+            !duplicateOf &&
+            pdfStatus !== MyhomePdfStatus.CANCELLED,
+        ),
     ).flatMap((notice) => fromCatalog(notice, now, today)),
   ].map((item) => ({ ...item, marks: saleRegionMarks(household, item.regions) }));
 }

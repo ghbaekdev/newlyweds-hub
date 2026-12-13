@@ -74,6 +74,8 @@ export async function collectSales(key, now, wait = delay) {
     const [models, special, rates, scores] = await Promise.all(
       [MODELS, SPECIAL, RATES, SCORES].map((endpoint) => fetchRows(endpoint, condition, key, wait)),
     );
+    // 주택형이 없는 APT 공고는 없다. 빈 목록이면 신혼 물량을 0으로 잘못 보여준다.
+    if (!models.length) throw new Error(`청약홈 공고 ${detail.PBLANC_NO}의 주택형이 0건이에요.`);
     return toSaleNotice(detail, { models, special, rates, scores });
   });
   const collected = sales.filter(Boolean);

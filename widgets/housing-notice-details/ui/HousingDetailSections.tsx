@@ -8,6 +8,7 @@ import type {
   HousingSource,
 } from '@/entities/housing-notices/model/housingDetail';
 
+import ExpandableTable from '@/shared/ui/ExpandableTable';
 import Table, {
   TableBody,
   TableCaption,
@@ -136,38 +137,42 @@ function DetailBlock({ block, label }: DetailBlockProps) {
       );
     case HousingBlockType.TABLE:
       return (
-        <div
-          className="overflow-x-auto"
-          role="region"
-          aria-label={`${block.caption ?? label} 표`}
-          tabIndex={0}
-        >
-          <Table className="w-full border-collapse text-left text-sm wrap-break-word">
-            {block.caption && (
-              <TableCaption className="pb-2 text-left font-semibold">{block.caption}</TableCaption>
-            )}
-            <TableHeader className="bg-hub-soft">
-              <TableRow>
-                {block.headers.map((header, index) => (
-                  <TableHead key={index} scope="col" className="px-3 py-2 whitespace-nowrap">
-                    {header}
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody className="divide-hub-line divide-y">
-              {block.rows.map((row, rowIndex) => (
-                <TableRow key={rowIndex}>
-                  {row.map((cell, index) => (
-                    <TableCell key={index} className="min-w-20 px-3 py-2 align-top tabular-nums">
-                      {cell}
-                    </TableCell>
+        <ExpandableTable rowCount={block.rows.length}>
+          <div
+            className="overflow-x-auto"
+            role="region"
+            aria-label={`${block.caption ?? label} 표`}
+            tabIndex={0}
+          >
+            <Table className="w-full border-collapse text-left text-sm wrap-break-word">
+              {block.caption && (
+                <TableCaption className="pb-2 text-left font-semibold">
+                  {block.caption}
+                </TableCaption>
+              )}
+              <TableHeader className="bg-hub-soft">
+                <TableRow>
+                  {block.headers.map((header, index) => (
+                    <TableHead key={index} scope="col" className="px-3 py-2 whitespace-nowrap">
+                      {header}
+                    </TableHead>
                   ))}
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+              </TableHeader>
+              <TableBody className="divide-hub-line divide-y">
+                {block.rows.map((row, rowIndex) => (
+                  <TableRow key={rowIndex}>
+                    {row.map((cell, index) => (
+                      <TableCell key={index} className="min-w-20 px-3 py-2 align-top tabular-nums">
+                        {cell}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </ExpandableTable>
       );
   }
 }

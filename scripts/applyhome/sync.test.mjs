@@ -32,7 +32,11 @@ function mockApi(t, respond) {
     urls.push(url);
     return (
       respond(url, url.pathname.split('/').at(-1), urls) ??
-      (url.pathname.endsWith('getAPTLttotPblancDetail') ? page([detail('1')]) : page([]))
+      (url.pathname.endsWith('getAPTLttotPblancDetail')
+        ? page([detail('1')])
+        : url.pathname.endsWith('getAPTLttotPblancMdl')
+          ? page([{ HOUSE_TY: '059.9800A', SUPLY_AR: '84.1', SUPLY_HSHLDCO: 10 }])
+          : page([]))
     );
   });
   return urls;
@@ -103,6 +107,8 @@ test('an incomplete response never replaces the previous snapshot', async (t) =>
         : undefined,
     (_, endpoint) =>
       endpoint === 'getAptLttotPblancScore' ? new Response('', { status: 500 }) : undefined,
+    // 주택형이 없는 APT 공고는 없다. 빈 목록은 잠깐의 오류로 본다.
+    (_, endpoint) => (endpoint === 'getAPTLttotPblancMdl' ? page([]) : undefined),
   ];
   for (const respond of responses) {
     mockApi(t, respond);

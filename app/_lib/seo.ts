@@ -10,8 +10,15 @@ export function housingNoticePath(slug: string): `/housing/${string}` {
   return `/housing/${encodeURIComponent(slug)}`;
 }
 
+export function saleNoticePath(id: string): `/housing/sales/${string}` {
+  return `/housing/sales/${encodeURIComponent(id)}`;
+}
+
 export function pageMetadata(
-  path: (typeof publicPaths)[number] | ReturnType<typeof housingNoticePath>,
+  path:
+    | (typeof publicPaths)[number]
+    | ReturnType<typeof housingNoticePath>
+    | ReturnType<typeof saleNoticePath>,
   title: string,
   description: string,
 ): Metadata {

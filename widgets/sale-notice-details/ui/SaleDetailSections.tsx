@@ -1,0 +1,275 @@
+import type { ReactNode } from 'react';
+
+import { formatManwon, newlywedSupply } from '@/entities/sale-notices/lib/formatSale';
+import { SaleKind } from '@/entities/sale-notices/model/types';
+import type {
+  SaleNotice,
+  SalePeriod,
+  SaleRankPeriod,
+  SaleRate,
+  SaleStatus,
+  SpecialDemand,
+} from '@/entities/sale-notices/model/types';
+
+import Table, { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/Table';
+
+import { showsCompetition } from '../lib/saleDetailToc';
+
+type Props = {
+  notice: SaleNotice;
+  status: SaleStatus;
+  /** 저장한 조건으로 붙이는 희망 지역·거주 지역 표시 */
+  regionMarks: ReactNode;
+};
+
+const formatDate = (date: string) => date.replaceAll('-', '. ');
+
+export function formatSalePeriod({ startsOn, endsOn }: SalePeriod) {
+  if (startsOn === endsOn) return formatDate(startsOn);
+  const sameYear = startsOn.slice(0, 4) === endsOn.slice(0, 4);
+  return `${formatDate(startsOn)} ~ ${sameYear ? formatDate(endsOn.slice(5)) : formatDate(endsOn)}`;
+}
+
+function rankRows(label: string, periods: SaleRankPeriod[]) {
+  const same = new Set(periods.map(formatSalePeriod)).size === 1;
+  return same && periods[0]
+    ? [{ label, value: formatSalePeriod(periods[0]) }]
+    : periods.map((period) => ({
+        label: `${label} ${period.area}`,
+        value: formatSalePeriod(period),
+      }));
+}
+
+export default function SaleDetailSections({ notice, status, regionMarks }: Props) {
+  const town = notice.kind === SaleKind.NEWLYWED_TOWN;
+  const schedule = [
+    ...(notice.special ? [{ label: '특별공급', value: formatSalePeriod(notice.special) }] : []),
+    ...rankRows('1순위', notice.firstRank),
+    ...rankRows('2순위', notice.secondRank),
+    ...(notice.winnersOn ? [{ label: '당첨자 발표', value: formatDate(notice.winnersOn) }] : []),
+    ...(notice.contract ? [{ label: '계약', value: formatSalePeriod(notice.contract) }] : []),
+    ...(notice.moveInMonth
+      ? [
+          {
+            label: '입주 예정',
+            value: notice.moveInMonth.replace(/^(\d{4})-(\d{2})$/, '$1년 $2월'),
+          },
+        ]
+      : []),
+  ];
+  const sections = [
+    {
+      id: 'sale-supply',
+      title: '신혼 물량',
+      content: (
+        <>
+          <p className="font-semibold">{newlywedSupply(notice)}</p>
+          <DataTable
+            label="주택형별 공급"
+            // 좁은 화면에서 신혼 물량이 먼저 보이도록 앞에 둔다.
+            headers={[
+              '주택형',
+              ...(town ? ['공급 세대'] : ['신혼부부', '신생아', '일반']),
+              '최고 분양가',
+              '공급면적',
+            ]}
+            rows={notice.houseTypes.map((type) => [
+              type.name,
+              ...(town
+                ? [units(type.specialUnits + type.generalUnits)]
+                : [units(type.newlywedUnits), units(type.newbornUnits), units(type.generalUnits)]),
+              type.topPriceManwon === null ? '-' : formatManwon(type.topPriceManwon),
+              type.supplyAreaM2 === null ? '-' : `${type.supplyAreaM2.toFixed(2)}㎡`,
+            ])}
+          />
+        </>
+      ),
+    },
+    {
+      id: 'sale-schedule',
+      title: '접수 일정',
+      content: (
+        <dl className="grid grid-cols-[minmax(6rem,auto)_1fr] gap-x-4 gap-y-2 tabular-nums">
+          {schedule.map(({ label, value }) => (
+            <div key={label} className="contents">
+              <dt className="text-hub-muted">{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ),
+    },
+    {
+      id: 'sale-region',
+      title: '지역',
+      content: (
+        <>
+          <p>{notice.address}</p>
+          {regionMarks}
+        </>
+      ),
+    },
+    ...(showsCompetition(notice, status) && notice.competition
+      ? [{ id: 'sale-competition', title: '경쟁 정보', content: <Competition notice={notice} /> }]
+      : []),
+    {
+      id: 'sale-eligibility',
+      title: '소득·자산',
+      content: (
+        <>
+          <p>소득·자산 기준은 공고문에서 확인해 주세요.</p>
+          <ul className="flex flex-wrap gap-x-4 text-sm">
+            {notice.catalogSlugs[0] && (
+              <li>
+                <a
+                  href={`/housing/${notice.catalogSlugs[0]}`}
+                  className="hub-source-link inline-flex min-h-11 items-center font-semibold"
+                >
+                  공고문 기준 자격 보기
+                </a>
+              </li>
+            )}
+            {notice.url && (
+              <li>
+                <a
+                  href={notice.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hub-source-link inline-flex min-h-11 items-center"
+                >
+                  청약홈 공고 보기
+                </a>
+              </li>
+            )}
+          </ul>
+        </>
+      ),
+    },
+    {
+      id: 'sale-details',
+      title: '공급 정보',
+      content: (
+        <dl className="grid grid-cols-[minmax(6rem,auto)_1fr] gap-x-4 gap-y-2">
+          {[
+            ['사업주체', notice.developer],
+            ['시공사', notice.builder],
+            ['규제', notice.regulations.join(', ')],
+            ['문의처', notice.phone],
+          ].map(
+            ([label, value]) =>
+              value && (
+                <div key={label} className="contents">
+                  <dt className="text-hub-muted">{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ),
+          )}
+        </dl>
+      ),
+    },
+  ];
+
+  return sections.map(({ id, title, content }, index) => (
+    <section
+      key={id}
+      id={id}
+      aria-labelledby={`${id}-heading`}
+      className="border-hub-line scroll-mt-4 border-t pt-6"
+    >
+      <h2 id={`${id}-heading`} className="text-xl font-bold tracking-tight">
+        <span className="text-hub-muted mr-2 tabular-nums">
+          {String(index + 1).padStart(2, '0')}
+        </span>
+        {title}
+      </h2>
+      <div className="mt-3 space-y-3 leading-relaxed">{content}</div>
+    </section>
+  ));
+}
+
+const units = (value: number) => `${value.toLocaleString('ko-KR')}세대`;
+
+const formatRate = (rate: SaleRate) =>
+  'ratio' in rate
+    ? `${rate.ratio.toFixed(2)} : 1`
+    : `${rate.shortBy.toLocaleString('ko-KR')}세대 미달`;
+
+const formatScore = (value: number | null) => (value === null ? '-' : String(value));
+
+type CompetitionProps = { notice: SaleNotice };
+
+function Competition({ notice }: CompetitionProps) {
+  const { newlywed, newborn, general, scores } = notice.competition!;
+  const special = [
+    ['신혼부부 특공', newlywed],
+    ['신생아 특공', newborn],
+  ].filter((row): row is [string, SpecialDemand] => row[1] !== null);
+  return (
+    <>
+      {special.length > 0 && (
+        <DataTable
+          label="특별공급 접수"
+          headers={['구분', '배정', '접수', '경쟁률']}
+          rows={special.map(([label, { units: assigned, applicants }]) => [
+            label,
+            units(assigned),
+            `${applicants.toLocaleString('ko-KR')}건`,
+            formatRate({ ratio: applicants / assigned }),
+          ])}
+        />
+      )}
+      {general.length > 0 && (
+        <DataTable
+          label="일반공급 1순위 경쟁률"
+          headers={['주택형', '거주 지역', '경쟁률']}
+          rows={general.map(({ houseType, area, rate }) => [houseType, area, formatRate(rate)])}
+        />
+      )}
+      {scores.length > 0 && (
+        <DataTable
+          label="당첨가점"
+          headers={['주택형', '거주 지역', '최저', '평균', '최고']}
+          rows={scores.map(({ houseType, area, min, average, max }) => [
+            houseType,
+            area,
+            formatScore(min),
+            formatScore(average),
+            formatScore(max),
+          ])}
+        />
+      )}
+    </>
+  );
+}
+
+type DataTableProps = { label: string; headers: string[]; rows: string[][] };
+
+function DataTable({ label, headers, rows }: DataTableProps) {
+  return (
+    <div className="overflow-x-auto" role="region" aria-label={`${label} 표`} tabIndex={0}>
+      <Table className="w-full border-collapse text-left text-sm">
+        <caption className="pb-2 text-left font-semibold">{label}</caption>
+        <TableHeader className="bg-hub-soft">
+          <TableRow>
+            {headers.map((header) => (
+              <TableHead key={header} scope="col" className="px-3 py-2 whitespace-nowrap">
+                {header}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody className="divide-hub-line divide-y">
+          {rows.map((row, rowIndex) => (
+            <TableRow key={rowIndex}>
+              {row.map((cell, index) => (
+                <TableCell key={index} className="px-3 py-2 whitespace-nowrap tabular-nums">
+                  {cell}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}

@@ -1,0 +1,50 @@
+import type { ReactNode } from 'react';
+
+import HousingNoticeHeader from '@/views/housing-notices/ui/HousingNoticeHeader';
+
+import { saleDetailToc } from '@/widgets/sale-notice-details/lib/saleDetailToc';
+import SaleDetailSections, {
+  formatSalePeriod,
+} from '@/widgets/sale-notice-details/ui/SaleDetailSections';
+
+import { formatManwon, newlywedSupply } from '@/entities/sale-notices/lib/formatSale';
+import type { SaleNotice, SaleStatus } from '@/entities/sale-notices/model/types';
+
+import PageToc from '@/shared/ui/PageToc';
+
+type Props = {
+  notice: SaleNotice;
+  status: SaleStatus;
+  backLink: ReactNode;
+  regionMarks: ReactNode;
+};
+
+export default function SaleNoticeView({ notice, status, backLink, regionMarks }: Props) {
+  const prices = notice.houseTypes.flatMap(({ topPriceManwon }) => topPriceManwon ?? []);
+  return (
+    <main className="hub-page">
+      <div className="hub-detail hub-page-content">
+        <PageToc title="공고 목차" items={saleDetailToc(notice, status)} />
+        <article className="min-w-0">
+          <HousingNoticeHeader
+            backLink={backLink}
+            title={notice.title}
+            status={status}
+            metadata={[notice.kind, notice.location].join(' · ')}
+            announceDate={notice.announceDate}
+            period={formatSalePeriod(notice.application)}
+            facts={[
+              `${notice.totalUnits.toLocaleString('ko-KR')}세대`,
+              ...(prices.length ? [`${formatManwon(Math.min(...prices))}부터`] : []),
+              newlywedSupply(notice),
+            ]}
+            official={notice.url ? { url: notice.url, label: '청약홈 공고 보기' } : undefined}
+          />
+          <div className="min-w-0 space-y-8">
+            <SaleDetailSections notice={notice} status={status} regionMarks={regionMarks} />
+          </div>
+        </article>
+      </div>
+    </main>
+  );
+}

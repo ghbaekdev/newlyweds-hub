@@ -13,7 +13,7 @@ import type { SaleSnapshot } from '../model/types';
 /** 하루 한 번 수집한 청약홈 분양 공고. 아직 게시한 적이 없으면 로컬 수집 결과를, 그것도 없으면 null을 돌려준다. */
 export async function getSaleSnapshot(): Promise<SaleSnapshot | null> {
   'use cache';
-  cacheLife('hours');
+  cacheLife('days');
   cacheTag(SALE_NOTICES_CACHE_TAG);
   await io();
   if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {

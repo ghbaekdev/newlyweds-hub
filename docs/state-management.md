@@ -17,6 +17,7 @@
 | 쓰기 직전 최신 값이 필요한 경로 (Muse)    | 같은 entity API의 `fresh` 인자로 캐시를 건너뛴다                                                     |
 
 - 데이터를 게시한 곳에서 태그를 비운다. 앱 안(route handler)에서는 `revalidateTag(tag, 'max')`, 적재 스크립트에서는 `scripts/revalidate-cache.mjs`가 `POST /api/revalidate`를 호출한다.
+- 게시할 때마다 태그를 비우므로 공개 데이터는 `cacheLife('days')`로 둔다. 짧게 두면 바뀌지 않은 데이터를 Supabase에서 다시 받아 전송량만 늘어난다.
 - 비우지 못해도 `cacheLife`가 끝나면 다시 받는다. 게시본을 못 읽고 로컬 사본을 돌려줄 때처럼 불완전한 결과는 짧게 둔다.
 - 브라우저는 `next.config.ts`의 `experimental.staleTimes.dynamic`(60초) 동안 동적 페이지도 다시 쓴다. 탭을 오갈 때 서버에 다시 요청하지 않는다.
 

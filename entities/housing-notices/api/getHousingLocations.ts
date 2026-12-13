@@ -20,7 +20,7 @@ export type HousingLocationRow = {
 /** 지도에 쓰는 공고별 위치. 목록과 같이 최근에 정리한 1,000건을 읽는다. */
 export async function getHousingLocations(): Promise<HousingLocationRow[]> {
   'use cache';
-  cacheLife('hours');
+  cacheLife('days');
   cacheTag(HousingCacheTag.DETAILS);
   await io();
   const client = createServerSupabase();

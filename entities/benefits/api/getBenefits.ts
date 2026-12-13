@@ -12,10 +12,10 @@ const COLUMNS =
   'homeless_required,residency_required,residency_scope,residency_min_months,tags,deadline_type,apply_start,apply_end,' +
   'detail_url,eligibility,application,review,stale_suspect,confidence';
 
-/** Supabase의 정규화된 신혼부부 혜택 전체. 자주 바뀌지 않으므로 몇 시간 단위로 캐시한다. */
+/** Supabase의 정규화된 신혼부부 혜택 전체. 적재 스크립트가 게시 뒤 태그를 비우므로 하루 단위로 캐시한다. */
 export async function getBenefits(): Promise<Benefit[]> {
   'use cache';
-  cacheLife('hours');
+  cacheLife('days');
   cacheTag(BENEFITS_CACHE_TAG);
 
   const { data, error } = await createServerSupabase()

@@ -25,7 +25,7 @@ const PAGE_SIZE = 1000;
 /** 지도에 찍을 수 있는 주소 전부. 못 찾은 주소는 읽지 않는다. */
 export async function getGeocodedAddresses(): Promise<GeocodedAddress[]> {
   'use cache';
-  cacheLife('hours');
+  cacheLife('days');
   cacheTag(GEOCODED_ADDRESSES_CACHE_TAG);
   await io();
   const client = createServerSupabase();

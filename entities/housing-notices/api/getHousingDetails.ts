@@ -27,7 +27,7 @@ export async function getHousingDetails(fresh = false): Promise<HousingDetailRow
 
 async function readCachedDetails() {
   'use cache';
-  cacheLife('hours');
+  cacheLife('days');
   cacheTag(HousingCacheTag.DETAILS);
   return readDetails();
 }

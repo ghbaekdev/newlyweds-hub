@@ -35,6 +35,27 @@ pnpm format:check  # 포맷팅 검사
 node --env-file=.env.local scripts/load-benefits.mjs
 ```
 
+`load-benefits.mjs`는 적재 전에 정규화 파일을 `validateNormalized`로 검증하고, 오류가 있으면 종료 코드 1로 멈춘다.
+
+### 청년 혜택 추가
+
+순서를 지킨다.
+
+1. 운영 DB에 마이그레이션 `20261215000000`을 SQL Editor로 적용한다.
+2. 새 코드를 배포한다.
+3. 수집 → 정규화 → 병합.
+   ```bash
+   node --env-file=.env.local scripts/benefits/collect.mjs        # 후보를 data/benefits.sources.json에 합치고 .cache/benefits/youth-candidates.json에 ID 목록을 쓴다
+   # 정규화: scripts/benefits/normalize-task.md 지시로 배치별 결과를 .cache/benefits/normalized/batch-N.json에 만든다
+   node scripts/benefits/merge.mjs .cache/benefits/normalized/*.json  # data/benefits.normalized.json 갱신 + 검증 + 건수 출력
+   ```
+4. `load-benefits.mjs`로 적재한다.
+
+- 후보가 600건을 넘으면 `collect.mjs`가 파일을 쓰지 않고 종료 코드 2로 멈춘다. 후보 조건을 확인한 뒤 진행한다.
+- 기존 `benefits.sources.json` 항목은 다시 쓰지 않는다. 원문이 달라진 기존 ID는 실행 끝에 목록으로 나온다.
+- 기존 정규화 행은 `youth_relevance`와 `eligibility.youth`만 덮어쓴다.
+- 테스트: `node --test scripts/benefits/*.test.mjs`
+
 외부 API 응답 캐시는 `.cache/`에 쌓인다. 화면의 "API에서 새로 받기" 버튼이나 `?refresh=1`로 갱신한다.
 
 ## 마이홈 주택 공고 동기화

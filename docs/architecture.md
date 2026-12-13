@@ -82,6 +82,7 @@ app → views → widgets → features → entities → shared
 | 정적 데이터                | `data/regions.json`, `data/benefits.*.json`  |
 | DB 스키마                  | `supabase/migrations/`                       |
 | 적재 스크립트              | `scripts/load-benefits.mjs`                  |
+| 청년 혜택 수집·검증·병합   | `scripts/benefits/`                          |
 | 주택 공고 수집·품질 보고   | `scripts/myhome/`                            |
 | Muse 작업 지시문           | `entities/housing-notices/data/muse-task.md` |
 | 청약홈 분양 수집           | `scripts/applyhome/sync.mjs`                 |

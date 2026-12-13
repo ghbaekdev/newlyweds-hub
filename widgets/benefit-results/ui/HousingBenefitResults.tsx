@@ -10,6 +10,8 @@ import type {
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
 
 import Button from '@/shared/ui/Button';
+import FormSelect from '@/shared/ui/FormSelect';
+import { SelectItem } from '@/shared/ui/Select';
 
 import BenefitResults from './BenefitResults';
 
@@ -22,7 +24,6 @@ type Props = {
   viewer: 'guest' | 'needs-profile' | 'profile-error' | 'ready' | 'unavailable';
 };
 
-const selectClass = 'border-hub-line min-h-10 rounded-md border bg-white px-2 text-sm';
 const linkClass = 'text-hub-accent font-semibold underline underline-offset-4';
 
 export default function HousingBenefitResults({
@@ -61,17 +62,17 @@ export default function HousingBenefitResults({
             action={`${noticePath}#housing-cost-support`}
             className="flex flex-wrap items-end gap-2"
           >
-            <label className="grid gap-1 text-sm font-semibold">
-              공급 지역
-              <select name="supportRegion" defaultValue={region} className={selectClass}>
-                <option value="">지역 선택</option>
+            <div className="grid gap-1 text-sm font-semibold">
+              <span aria-hidden="true">공급 지역</span>
+              <FormSelect name="supportRegion" defaultValue={region} aria-label="공급 지역">
+                <SelectItem value="">지역 선택</SelectItem>
                 {regions.map(({ value, label }) => (
-                  <option key={value} value={value}>
+                  <SelectItem key={value} value={value}>
                     {label}
-                  </option>
+                  </SelectItem>
                 ))}
-              </select>
-            </label>
+              </FormSelect>
+            </div>
             <Button
               type="submit"
               variant="primary"
@@ -99,17 +100,21 @@ export default function HousingBenefitResults({
             className="flex flex-wrap items-end gap-2"
           >
             <input type="hidden" name="supportRegion" value={region} />
-            <label className="grid gap-1 text-sm font-semibold">
-              공고의 주택형·계약 조건
-              <select name="supportHome" defaultValue={selectedOption} className={selectClass}>
-                <option value="">주택형 미선택</option>
+            <div className="grid gap-1 text-sm font-semibold">
+              <span aria-hidden="true">공고의 주택형·계약 조건</span>
+              <FormSelect
+                name="supportHome"
+                defaultValue={selectedOption}
+                aria-label="공고의 주택형·계약 조건"
+              >
+                <SelectItem value="">주택형 미선택</SelectItem>
                 {options.map(({ id, label }) => (
-                  <option key={id} value={id}>
+                  <SelectItem key={id} value={id}>
                     {label}
-                  </option>
+                  </SelectItem>
                 ))}
-              </select>
-            </label>
+              </FormSelect>
+            </div>
             <Button
               type="submit"
               variant="primary"

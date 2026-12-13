@@ -18,7 +18,9 @@ import {
 } from '@/entities/benefits/model/personalizedBenefits';
 
 import Button from '@/shared/ui/Button';
+import FormSelect from '@/shared/ui/FormSelect';
 import PageHeading from '@/shared/ui/PageHeading';
+import { SelectItem } from '@/shared/ui/Select';
 
 type HomeContext = Exclude<BenefitContext, { mode: typeof BenefitMode.NOTICE }>;
 type Props = {
@@ -111,21 +113,17 @@ export default function PersonalizedBenefitsView({
             {!!profile?.desired_regions.length && (
               <form action={personalizedBenefitsPath} className="flex flex-wrap items-end gap-2">
                 {group && <input type="hidden" name="group" value={group} />}
-                <label className="grid min-w-44 gap-1.5 text-sm font-semibold">
-                  결과에 적용할 지역
-                  <select
-                    name="moveTo"
-                    defaultValue={region}
-                    className="hub-field bg-hub-filter-surface border-transparent text-sm"
-                  >
-                    <option value="">현재 거주지</option>
+                <div className="grid min-w-44 gap-1.5 text-sm font-semibold">
+                  <span aria-hidden="true">결과에 적용할 지역</span>
+                  <FormSelect name="moveTo" defaultValue={region} aria-label="결과에 적용할 지역">
+                    <SelectItem value="">현재 거주지</SelectItem>
                     {profile.desired_regions.map((area) => (
-                      <option key={area} value={area}>
+                      <SelectItem key={area} value={area}>
                         {area.replace('|', ' ')} · 이사 후 검토
-                      </option>
+                      </SelectItem>
                     ))}
-                  </select>
-                </label>
+                  </FormSelect>
+                </div>
                 <Button
                   type="submit"
                   variant="primary"

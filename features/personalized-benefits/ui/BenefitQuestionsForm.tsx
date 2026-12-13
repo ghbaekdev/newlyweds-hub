@@ -7,6 +7,7 @@ import type { BenefitAssessment } from '@/entities/benefits/model/personalizedBe
 
 import Button from '@/shared/ui/Button';
 import Input from '@/shared/ui/Input';
+import Select, { SelectItem } from '@/shared/ui/Select';
 
 import { benefitQuestions } from '../lib/benefitQuestions';
 import { assessBenefit, type BenefitScope } from '../model/assessBenefit';
@@ -48,7 +49,7 @@ export default function BenefitQuestionsForm({ id, scope, original, asOf }: Prop
                   name: field.name,
                   'aria-describedby': field.help ? `${inputId}-help` : undefined,
                   value: values[field.name] ?? '',
-                  onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+                  onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
                     setValues({ ...values, [field.name]: event.target.value }),
                 };
                 return (
@@ -64,11 +65,14 @@ export default function BenefitQuestionsForm({ id, scope, original, asOf }: Prop
                     {field.kind === 'number' ? (
                       <Input {...binding} type="text" inputMode="numeric" pattern="[0-9]{1,15}" />
                     ) : (
-                      <select
-                        {...binding}
-                        className="border-hub-line min-h-10 rounded-md border bg-white px-2 text-sm"
+                      <Select
+                        name={field.name}
+                        aria-label={field.label}
+                        value={values[field.name] ?? ''}
+                        onValueChange={(value) => setValues({ ...values, [field.name]: value })}
+                        disabled={pending}
                       >
-                        <option value="">미확인</option>
+                        <SelectItem value="">미확인</SelectItem>
                         {(field.kind === 'select'
                           ? field.options
                           : [
@@ -76,11 +80,11 @@ export default function BenefitQuestionsForm({ id, scope, original, asOf }: Prop
                               ['no', '아니요'],
                             ]
                         ).map(([value, label]) => (
-                          <option key={value} value={value}>
+                          <SelectItem key={value} value={value}>
                             {label}
-                          </option>
+                          </SelectItem>
                         ))}
-                      </select>
+                      </Select>
                     )}
                   </div>
                 );

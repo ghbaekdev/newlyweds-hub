@@ -143,3 +143,4 @@ GitHub Actions의 예약 실행은 몇 시간씩 늦게 시작한다(2026년 12�
   4. `20261213000200_drop_person_conditions.sql`을 적용한다. 작성 중인 초안을 비우고 사람별 컬럼을 지운다. 적용한 뒤에는 이전 코드로 되돌릴 수 없다.
 - 기존 가구 조건 저장 액션의 `housing_conditions`는 선택 입력이다. 입력한 경우 [HousingConditions](../entities/household-profiles/model/types.ts)의 JSON 객체를 폼에 넣는다. 필드를 생략하면 기존 값을 유지하고, JSON `null`은 주택 매칭 조건을 지운다.
 - `assessedHouseholdIncomeKrw`는 공고가 요구하는 세대 범위로 사용자가 확인한 월평균소득이다. 소득·자산은 원 단위이며 0원을 지원한다. 저장한 금액은 서버에서만 비교하고 링크에 넣지 않는다. 보증금·월세 상한은 더 받지 않으며, 이전에 저장한 값은 읽을 때 버린다.
+- 청년 답 3개를 더 저장한다. `currentHousing`(`monthly_rent`·`jeonse`·`parents`·`other`), `employmentStatus`(`employed`·`job_seeking`·`student`·`founder`·`other`), `smeEmployee`(중소기업 재직 여부, boolean). 신청자 출생연도로 만 39세 이하가 될 수 있는 미혼 1인 가구에게만 묻고, 가구가 이 조건을 벗어나면(혼인·동거인 추가·나이 초과) 저장된 청년 답을 버린다. `employmentStatus`가 `student`이면 대학생 공급 판단에 쓴다.

@@ -39,14 +39,34 @@ Task 2, 6, 7, 8이 함께 쓰는 가상 사용자 네 명을 `entities/household
 ```js
 const home = { applicant_residence_province: '경기도', applicant_residence_district: '하남시' };
 export const asOf = '2026-12-13';
-export const prospective = { ...home, marriage_status: 'prospective', marriage_registered_on: null,
-  housing_conditions: { applicantBirthYear: 1996, partnerBirthYear: 1997 } };
-export const married = { ...home, marriage_status: 'married', marriage_registered_on: '2023-12-01',
-  housing_conditions: { applicantBirthYear: 1993, partnerBirthYear: 1994 } };
-export const singleYouth = { ...home, marriage_status: 'other', marriage_registered_on: null,
-  housing_conditions: { applicantBirthYear: 1997, currentHousing: 'monthly_rent', employmentStatus: 'job_seeking' } };
-export const singleOlder = { ...home, marriage_status: 'other', marriage_registered_on: null,
-  housing_conditions: { applicantBirthYear: 1985, children: [{ bornOn: '2020-03' }] } };
+export const prospective = {
+  ...home,
+  marriage_status: 'prospective',
+  marriage_registered_on: null,
+  housing_conditions: { applicantBirthYear: 1996, partnerBirthYear: 1997 },
+};
+export const married = {
+  ...home,
+  marriage_status: 'married',
+  marriage_registered_on: '2023-12-01',
+  housing_conditions: { applicantBirthYear: 1993, partnerBirthYear: 1994 },
+};
+export const singleYouth = {
+  ...home,
+  marriage_status: 'other',
+  marriage_registered_on: null,
+  housing_conditions: {
+    applicantBirthYear: 1997,
+    currentHousing: 'monthly_rent',
+    employmentStatus: 'job_seeking',
+  },
+};
+export const singleOlder = {
+  ...home,
+  marriage_status: 'other',
+  marriage_registered_on: null,
+  housing_conditions: { applicantBirthYear: 1985, children: [{ bornOn: '2020-03' }] },
+};
 ```
 
 ---
@@ -54,12 +74,14 @@ export const singleOlder = { ...home, marriage_status: 'other', marriage_registe
 ### Task 1: 혜택 대상 모델, 스키마, 적재
 
 **Files:**
+
 - Modify: `entities/benefits/model/types.ts`
 - Create: `entities/benefits/lib/benefitAudience.ts`, `entities/benefits/lib/benefitAudience.test.mjs`
 - Create: `supabase/migrations/20261215000000_youth_benefits.sql`
 - Modify: `entities/benefits/api/getBenefits.ts`, `scripts/load-benefits.mjs`
 
 **Interfaces:**
+
 - Produces (`model/types.ts`):
   - `BenefitAudience = { YOUTH: 'youth', NEWLYWED: 'newlywed' } as const`, `BenefitAudienceLabel` = `{ youth: '청년', newlywed: '신혼' }`
   - `BenefitCategory`에 `LIVING_COST: 'living_cost'`, `ASSET_BUILDING: 'asset_building'`, `EMPLOYMENT: 'employment'`; 라벨 `'생활비·수당'`, `'자산형성'`, `'구직·취업'`
@@ -109,11 +131,13 @@ test('newlywed-only means core for newlyweds and not for youth', () => {
 ### Task 2: 맞춤 혜택 후보 규칙
 
 **Files:**
+
 - Create: `entities/household-profiles/lib/testProfiles.mjs` (위 고정값)
 - Modify: `entities/benefits/lib/personalizedBenefits.ts:85-105` (`findBenefitCandidates`)
 - Test: `entities/benefits/lib/personalizedBenefits.test.mjs`
 
 **Interfaces:**
+
 - Consumes: `audienceRelevance`, `isNewlywedOnly` (Task 1)
 - Produces: `findBenefitCandidates` 시그니처 그대로. 규칙: 전체 관련도가 null이거나 incidental이면 제외. `profile.marriage_status === MarriageStatus.OTHER`이면 `isNewlywedOnly` 사업 제외. 모든 mode에 적용.
 
@@ -125,10 +149,16 @@ const pool = [
   { ...item('shared', 'national', null, null), relevance: 'core', youth_relevance: 'includes' },
   { ...item('general', 'national', null, null), relevance: 'includes', youth_relevance: null },
   { ...item('youth-only', 'national', null, null), relevance: null, youth_relevance: 'core' },
-  { ...item('youth-noise', 'national', null, null), relevance: null, youth_relevance: 'incidental' },
+  {
+    ...item('youth-noise', 'national', null, null),
+    relevance: null,
+    youth_relevance: 'incidental',
+  },
 ];
 const ids = (profile) =>
-  findBenefitCandidates(pool, { mode: 'current', profile }).map(({ benefit }) => benefit.service_id);
+  findBenefitCandidates(pool, { mode: 'current', profile }).map(
+    ({ benefit }) => benefit.service_id,
+  );
 test('single users lose only newlywed-only benefits', () => {
   assert.deepEqual(ids(singleYouth), ['shared', 'general', 'youth-only']);
   assert.deepEqual(ids(singleOlder), ['shared', 'general', 'youth-only']);
@@ -147,9 +177,11 @@ test('couples and unsaved status keep every audience', () => {
 ### Task 3: 혜택 목록의 대상 필터와 문구
 
 **Files:**
+
 - Modify: `features/benefit-filters/ui/BenefitsBrowser.tsx`, `app/benefits/page.tsx`
 
 **Interfaces:**
+
 - Consumes: `audienceRelevance`, `isForAudience`, `BenefitAudience`, `BenefitAudienceLabel` (Task 1)
 
 - [ ] **Step 1: 대상 선택 추가** — 상태 `audience: BenefitAudience | null`(기본 null = 전체). 검색창 아래 `ChoiceGroup`(전체·청년·신혼). `reset()`이 null로 되돌린다.
@@ -162,6 +194,7 @@ test('couples and unsaved status keep every audience', () => {
 ### Task 4: 청년 혜택 수집·검증·병합 스크립트
 
 **Files:**
+
 - Create: `scripts/benefits/gov24.mjs` (보조금24 호출: `fetchServiceList()`, `fetchDetail(id)`, `fetchConditions(id)`; `DATA_GO_KR_SERVICE_KEY` 사용, base `https://api.odcloud.kr/api/gov24/v3`)
 - Create: `scripts/benefits/collect.mjs`, `scripts/benefits/collect.test.mjs`
 - Create: `scripts/benefits/validate.mjs`, `scripts/benefits/validate.test.mjs`
@@ -170,6 +203,7 @@ test('couples and unsaved status keep every audience', () => {
 - Modify: `scripts/load-benefits.mjs` (적재 전 `validateNormalized` 실행, 오류가 있으면 종료 코드 1), `docs/commands.md`, `docs/architecture.md` (Important Paths에 `scripts/benefits/`)
 
 **Interfaces (모두 순수 함수, export):**
+
 - `collect.mjs`
   - `isYouthCandidate(service: Gov24Service): boolean` — 서비스명·서비스목적요약·지원대상·선정기준·지원내용에 `/청년|만\s?(19|18)\s?세\s?(이상\s?)?[~∼\-]\s?(만\s?)?(34|39)\s?세/`가 있고, `서비스분야` ∈ {주거·자립, 생활안정, 고용·창업}이고, `지원유형`에 `현금` 또는 `이용권`이 있다
   - `toSource(service, detail, conditions): SourceRecord` — 기존 `benefits.sources.json` 항목과 같은 키(`service_id`, 상세 필드, `조건_연령: [JA0110, JA0111]`, `source_hash`)
@@ -187,23 +221,55 @@ test('couples and unsaved status keep every audience', () => {
 ```js
 // collect.test.mjs
 test('picks youth cash and voucher services in housing, living and jobs fields', () => {
-  const base = { 서비스ID: '1', 서비스명: '청년 월세 지원', 서비스분야: '주거·자립', 지원유형: '현금' };
+  const base = {
+    서비스ID: '1',
+    서비스명: '청년 월세 지원',
+    서비스분야: '주거·자립',
+    지원유형: '현금',
+  };
   assert.equal(isYouthCandidate(base), true);
   assert.equal(isYouthCandidate({ ...base, 지원유형: '기타(교육)' }), false);
   assert.equal(isYouthCandidate({ ...base, 서비스분야: '농림축산어업' }), false);
-  assert.equal(isYouthCandidate({ ...base, 서비스명: '주거비 지원', 지원대상: '만 19세~34세 무주택자' }), true);
+  assert.equal(
+    isYouthCandidate({ ...base, 서비스명: '주거비 지원', 지원대상: '만 19세~34세 무주택자' }),
+    true,
+  );
 });
 // merge.test.mjs
 test('keeps existing sources byte for byte and reports changed hashes', () => {
   const old = { service_id: 'a', source_hash: 'old', 서비스명: '기존' };
-  const { sources, added, changed } = mergeSources([old], [{ ...old, source_hash: 'new' }, { service_id: 'b', source_hash: 'x' }]);
+  const { sources, added, changed } = mergeSources(
+    [old],
+    [
+      { ...old, source_hash: 'new' },
+      { service_id: 'b', source_hash: 'x' },
+    ],
+  );
   assert.deepEqual(sources[0], old);
   assert.deepEqual(added, ['b']);
   assert.deepEqual(changed, ['a']);
 });
 test('only adds youth fields to an existing normalized benefit', () => {
-  const old = { service_id: 'a', relevance: 'core', category: 'housing_loan', eligibility: { age: { min: 19 } } };
-  const [row] = mergeNormalized([old], [[{ service_id: 'a', relevance: null, category: 'other', youth_relevance: 'includes', eligibility: { youth: { sme_required: true } } }]]);
+  const old = {
+    service_id: 'a',
+    relevance: 'core',
+    category: 'housing_loan',
+    eligibility: { age: { min: 19 } },
+  };
+  const [row] = mergeNormalized(
+    [old],
+    [
+      [
+        {
+          service_id: 'a',
+          relevance: null,
+          category: 'other',
+          youth_relevance: 'includes',
+          eligibility: { youth: { sme_required: true } },
+        },
+      ],
+    ],
+  );
   assert.equal(row.relevance, 'core');
   assert.equal(row.category, 'housing_loan');
   assert.equal(row.youth_relevance, 'includes');
@@ -211,10 +277,15 @@ test('only adds youth fields to an existing normalized benefit', () => {
 });
 // validate.test.mjs
 test('accepts existing rows without youth_relevance', () => {
-  assert.deepEqual(validateNormalized(JSON.parse(readFileSync('data/benefits.normalized.json', 'utf8'))), []);
+  assert.deepEqual(
+    validateNormalized(JSON.parse(readFileSync('data/benefits.normalized.json', 'utf8'))),
+    [],
+  );
 });
 test('rejects a row with no audience and an unknown category', () => {
-  const errors = validateNormalized([{ ...validRow, relevance: null, youth_relevance: null, category: 'travel' }]);
+  const errors = validateNormalized([
+    { ...validRow, relevance: null, youth_relevance: null, category: 'travel' },
+  ]);
   assert.equal(errors.length, 2);
 });
 ```
@@ -250,12 +321,14 @@ test('rejects a row with no audience and an unknown category', () => {
 ### Task 6: 청년 조건 값과 검증
 
 **Files:**
+
 - Modify: `entities/household-profiles/model/types.ts`, `entities/household-profiles/lib/parseHousingConditions.ts`
 - Test: `entities/household-profiles/lib/parseHousingConditions.test.mjs`
 - Modify: `features/household-profiles/lib/conditionSummary.ts`
 - Test: `features/household-profiles/lib/conditionSummary.test.mjs`
 
 **Interfaces:**
+
 - Produces (`model/types.ts`):
   - `CurrentHousing = { MONTHLY_RENT: 'monthly_rent', JEONSE: 'jeonse', PARENTS: 'parents', OTHER: 'other' } as const`
   - `EmploymentStatus = { EMPLOYED: 'employed', JOB_SEEKING: 'job_seeking', STUDENT: 'student', FOUNDER: 'founder', OTHER: 'other' } as const`
@@ -268,10 +341,18 @@ test('rejects a row with no audience and an unknown category', () => {
 ```js
 test('accepts youth answers and rejects an SME answer for non-workers', () => {
   assert.deepEqual(
-    parseHousingConditions({ currentHousing: 'parents', employmentStatus: 'employed', smeEmployee: true }),
-    { currentHousing: 'parents', employmentStatus: 'employed', smeEmployee: true });
+    parseHousingConditions({
+      currentHousing: 'parents',
+      employmentStatus: 'employed',
+      smeEmployee: true,
+    }),
+    { currentHousing: 'parents', employmentStatus: 'employed', smeEmployee: true },
+  );
   assert.equal(parseHousingConditions({ currentHousing: 'dorm' }), undefined);
-  assert.equal(parseHousingConditions({ employmentStatus: 'student', smeEmployee: false }), undefined);
+  assert.equal(
+    parseHousingConditions({ employmentStatus: 'student', smeEmployee: false }),
+    undefined,
+  );
 });
 // conditionSummary.test.mjs
 test('labels each answer by its own question', () => {
@@ -289,12 +370,14 @@ test('labels each answer by its own question', () => {
 ### Task 7: 청년 질문 묶음과 상황 전환
 
 **Files:**
+
 - Modify: `features/household-profiles/lib/conditionDraft.ts`
 - Test: `features/household-profiles/lib/conditionDraft.test.mjs`
 - Modify: `features/household-profiles/ui/HouseholdProfileForm.tsx`, `features/household-profiles/model/updateConditionDraft.ts`, `features/household-profiles/ui/ConditionReview.tsx`, `widgets/household-conditions/ui/AppliedConditionGroups.tsx` (`conditionGroups` → `conditionGroupsFor(profile)`)
 - Modify: `features/household-profiles/ui/ConditionQuestionFields.tsx`, `features/household-profiles/ui/HousingConditionFields.tsx`
 
 **Interfaces:**
+
 - Consumes: Task 6 타입
 - Produces (`conditionDraft.ts`):
   - `ConditionStep.YOUTH_HOUSING = 10`, `ConditionStep.YOUTH_WORK = 11`. `conditionQuestions[10] = { title: '지금 어디에 살고 있나요?', label: '지금 사는 집', fields: [], housing: ['currentHousing'] }`, `[11] = { title: '지금 하는 일을 알려주세요', label: '하는 일', fields: [], housing: ['employmentStatus', 'smeEmployee'] }`. `reviewStep`은 12가 된다
@@ -325,13 +408,24 @@ test('moving from single to married drops youth answers', () => {
   assert.deepEqual(excluded, ['지금 사는 집', '하는 일']);
 });
 test('a birth year past youth drops youth answers', () => {
-  const { profile, excluded } = mergeConditionProfile(singleYouth, { housing_conditions: { applicantBirthYear: 1980 } });
+  const { profile, excluded } = mergeConditionProfile(singleYouth, {
+    housing_conditions: { applicantBirthYear: 1980 },
+  });
   assert.equal(profile.housing_conditions.currentHousing, undefined);
   assert.ok(excluded.includes('지금 사는 집'));
 });
 test('leaving a job drops the SME answer', () => {
-  const working = { ...singleYouth, housing_conditions: { ...singleYouth.housing_conditions, employmentStatus: 'employed', smeEmployee: true } };
-  const { profile } = mergeConditionProfile(working, { housing_conditions: { employmentStatus: 'student' } });
+  const working = {
+    ...singleYouth,
+    housing_conditions: {
+      ...singleYouth.housing_conditions,
+      employmentStatus: 'employed',
+      smeEmployee: true,
+    },
+  };
+  const { profile } = mergeConditionProfile(working, {
+    housing_conditions: { employmentStatus: 'student' },
+  });
   assert.equal(profile.housing_conditions.smeEmployee, undefined);
 });
 test('group titles follow the household', () => {
@@ -340,7 +434,9 @@ test('group titles follow the household', () => {
   assert.equal(conditionGroupsFor(singleOlder).at(-1).title, '거주지·기타');
 });
 test('a youth answer of other is not read as a marriage status', () => {
-  const values = conditionSummary({ housing_conditions: { currentHousing: 'other' } }, 10).map(({ value }) => value);
+  const values = conditionSummary({ housing_conditions: { currentHousing: 'other' } }, 10).map(
+    ({ value }) => value,
+  );
   assert.deepEqual(values, ['그 외']);
 });
 test('an old draft parked at review resumes where the household now belongs', () => {
@@ -361,18 +457,24 @@ test('an old draft parked at review resumes where the household now belongs', ()
 ### Task 8: 임대 검색의 청년 저장 조건 검증
 
 **Files:**
+
 - Modify: `entities/housing-notices/lib/assessHousingNotice.ts` (`inTarget`)
 - Test: `entities/housing-notices/lib/assessHousingNotice.test.mjs`
 
 **Interfaces:**
+
 - `inTarget`의 `HousingTarget.STUDENT`: `employmentStatus === EmploymentStatus.STUDENT`이면 true, 아니면 null. `undecidableTargets`에서 `STUDENT`는 그대로 둔다(학생이 아니어도 부적합으로 만들지 않는다).
 
 - [ ] **Step 1: 실패하는 테스트** (기존 `status`·`couple` 도우미 사용)
 
 ```js
 test('saved youth answers decide student and youth targets without guessing', () => {
-  const target = (targetGroups, profile, facts = {}) => status('target', { targetGroups, ...facts }, profile);
-  const student = { ...singleYouth, housing_conditions: { ...singleYouth.housing_conditions, employmentStatus: 'student' } };
+  const target = (targetGroups, profile, facts = {}) =>
+    status('target', { targetGroups, ...facts }, profile);
+  const student = {
+    ...singleYouth,
+    housing_conditions: { ...singleYouth.housing_conditions, employmentStatus: 'student' },
+  };
   assert.equal(target(['대학생'], student), '적합');
   assert.equal(target(['대학생'], singleYouth), '확인 필요');
   assert.equal(target(['청년'], singleYouth, { ageRange: { min: 19, max: 39 } }), '적합');
@@ -380,8 +482,14 @@ test('saved youth answers decide student and youth targets without guessing', ()
   assert.equal(target(['신혼부부'], singleYouth), '부적합');
 });
 test('a stale partner birth year never counts for a single user', () => {
-  const stale = { ...singleOlder, housing_conditions: { ...singleOlder.housing_conditions, partnerBirthYear: 1998 } };
-  assert.equal(status('target', { targetGroups: ['청년'], ageRange: { min: 19, max: 39 } }, stale), '부적합');
+  const stale = {
+    ...singleOlder,
+    housing_conditions: { ...singleOlder.housing_conditions, partnerBirthYear: 1998 },
+  };
+  assert.equal(
+    status('target', { targetGroups: ['청년'], ageRange: { min: 19, max: 39 } }, stale),
+    '부적합',
+  );
 });
 ```
 
@@ -395,12 +503,14 @@ test('a stale partner birth year never counts for a single user', () => {
 ### Task 9: 맞춤 혜택의 청년 확인할 점과 청년 연령 자동 판정
 
 **Files:**
+
 - Create: `entities/benefits/lib/youthEligibilityNotes.ts`
 - Modify: `entities/benefits/lib/evaluateBenefit.ts`, `entities/benefits/model/personalizedBenefits.ts`
 - Test: `entities/benefits/lib/evaluateBenefit.test.mjs`
 - Modify: `features/personalized-benefits/ui/BenefitQuestionsForm.tsx`
 
 **Interfaces:**
+
 - `youthEligibilityNotes(benefit: Benefit, profile: HouseholdProfile, asOf: string): string[]` — `isForAudience(benefit, YOUTH)`가 거짓이면 `[]`. 아래 순서로 해당하는 문장:
   - 나이: 출생 연도로 가능한 만 나이(`연도 - 출생`, 그보다 1 적은 값)가 모두 `age_min`~`age_max` 밖 → `` `저장한 출생 연도로는 나이 기준(${범위})을 벗어나요` `` (범위 예: `만 19~34세`, 한쪽만 있으면 `만 19세 이상`/`만 34세 이하`)
   - `homeless_required`이고 `householdHomeOwnership === 'owned'` → `'무주택 요건이 있는데 주택 소유로 저장했어요'`
@@ -416,11 +526,28 @@ test('a stale partner birth year never counts for a single user', () => {
 - [ ] **Step 1: 실패하는 테스트**
 
 ```js
-const youthRent = { service_id: 'youth-rent', source_hash: 'x', relevance: null, youth_relevance: 'core',
-  age_min: 19, age_max: 34, homeless_required: true,
-  eligibility: { youth: { independent_required: true, parent_income_max_median_pct: 100, employment: null, sme_required: null } } };
+const youthRent = {
+  service_id: 'youth-rent',
+  source_hash: 'x',
+  relevance: null,
+  youth_relevance: 'core',
+  age_min: 19,
+  age_max: 34,
+  homeless_required: true,
+  eligibility: {
+    youth: {
+      independent_required: true,
+      parent_income_max_median_pct: 100,
+      employment: null,
+      sme_required: null,
+    },
+  },
+};
 test('youth notes compare saved answers without rejecting', () => {
-  const atParents = { ...singleYouth, housing_conditions: { ...singleYouth.housing_conditions, currentHousing: 'parents' } };
+  const atParents = {
+    ...singleYouth,
+    housing_conditions: { ...singleYouth.housing_conditions, currentHousing: 'parents' },
+  };
   const result = evaluateBenefit(youthRent, { mode: 'current', profile: atParents }, asOf);
   assert.equal(result.status, 'candidate');
   assert.ok(result.reasons.includes('부모님과 따로 살아야 신청할 수 있어요'));
@@ -430,13 +557,20 @@ test('youth notes compare saved answers without rejecting', () => {
   assert.ok(older.reasons.includes('저장한 출생 연도로는 나이 기준(만 19~34세)을 벗어나요'));
 });
 test('newlywed rows get no youth notes', () => {
-  const result = evaluateBenefit({ ...youthRent, relevance: 'core', youth_relevance: null }, { mode: 'current', profile: married }, asOf);
+  const result = evaluateBenefit(
+    { ...youthRent, relevance: 'core', youth_relevance: null },
+    { mode: 'current', profile: married },
+    asOf,
+  );
   assert.deepEqual(result.reasons, ['개인 자격 기준은 공식 안내에서 확인해 주세요.']);
 });
 test('local youth is inferred only when the age is clear', () => {
   assert.equal(inferLocalYouth(singleYouth, asOf), true);
   assert.equal(inferLocalYouth(singleOlder, asOf), false);
-  assert.equal(inferLocalYouth({ housing_conditions: { applicantBirthYear: 1991 } }, asOf), undefined);
+  assert.equal(
+    inferLocalYouth({ housing_conditions: { applicantBirthYear: 1991 } }, asOf),
+    undefined,
+  );
   // 기존 보증료 검수 규칙: 추론하면 inferred에 남는다 (기존 rent·profile 고정값 + 출생 연도 1997)
 });
 ```
@@ -452,6 +586,7 @@ test('local youth is inferred only when the age is clear', () => {
 ### Task 10: 전체 확인과 문서
 
 **Files:**
+
 - Modify: `docs/architecture.md` (도메인 표의 `benefits` 설명을 "청년·신혼 정규화 혜택"으로), `docs/commands.md` "저장한 주택 매칭 조건" 절에 청년 키 3개 설명
 
 - [ ] **Step 1: 전체 테스트** — `node --test entities/**/*.test.mjs features/**/*.test.mjs scripts/benefits/*.test.mjs scripts/myhome/*.test.mjs scripts/applyhome/*.test.mjs` 모두 PASS

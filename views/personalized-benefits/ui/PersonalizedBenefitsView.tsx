@@ -125,11 +125,7 @@ export default function PersonalizedBenefitsView({
                     ))}
                   </FormSelect>
                 </div>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  className="min-h-11 rounded-lg px-3 text-sm font-semibold"
-                >
+                <Button type="submit" variant="primary" className="min-h-11 rounded-lg px-4">
                   지역 적용
                 </Button>
               </form>

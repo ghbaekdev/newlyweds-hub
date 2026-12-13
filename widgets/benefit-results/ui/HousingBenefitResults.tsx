@@ -74,11 +74,7 @@ export default function HousingBenefitResults({
                 ))}
               </FormSelect>
             </div>
-            <Button
-              type="submit"
-              variant="primary"
-              className="min-h-10 rounded-md px-3 text-sm font-semibold"
-            >
+            <Button type="submit" variant="primary" className="min-h-11 rounded-md px-4">
               지역 적용
             </Button>
           </form>
@@ -116,11 +112,7 @@ export default function HousingBenefitResults({
                 ))}
               </FormSelect>
             </div>
-            <Button
-              type="submit"
-              variant="primary"
-              className="min-h-10 rounded-md px-3 text-sm font-semibold"
-            >
+            <Button type="submit" variant="primary" className="min-h-11 rounded-md px-4">
               주택형 적용
             </Button>
           </form>

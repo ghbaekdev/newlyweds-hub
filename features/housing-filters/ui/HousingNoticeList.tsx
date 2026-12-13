@@ -1,7 +1,9 @@
 'use client';
 
+import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { Switch } from 'radix-ui';
 import { type ReactNode, useState } from 'react';
 
 import { formatHousingLocations } from '@/entities/housing-notices/lib/formatHousingLocations';
@@ -42,6 +44,17 @@ type Props = {
 const koreanDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' });
 const formatDate = (value: number) => koreanDate.format(value).replaceAll('-', '. ');
 const formatRegion = (value: string) => value.replace('|', ' ');
+
+/** '내 조건에 맞는 공고만' 한 줄: 필터 칩과 같은 면, 켜지면 연파랑 */
+const CONDITION_ROW =
+  'flex min-h-12 w-full items-center justify-between gap-3 rounded-lg pr-3 text-base font-semibold motion-safe:transition-colors sm:w-fit sm:gap-6 sm:text-sm';
+const CONDITION_HINT =
+  'text-hub-muted hover:text-hub-ink inline-flex min-h-11 shrink-0 items-center gap-0.5 text-sm font-medium';
+/** 스위치. 켜지면 토스 파랑, 꺼지면 입력 테두리색 */
+const CONDITION_SWITCH =
+  'bg-hub-control data-[state=checked]:bg-primary focus-visible:outline-ring relative inline-flex h-6 w-10 shrink-0 cursor-pointer items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors';
+const CONDITION_THUMB =
+  'block size-5 translate-x-0.5 rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.2)] data-[state=checked]:translate-x-[1.125rem] motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out';
 
 export default function HousingNoticeList({
   notices,
@@ -143,46 +156,54 @@ export default function HousingNoticeList({
           <FilterResetButton onClick={resetFilters} className="max-sm:hidden" />
         )}
       </div>
-      <div
-        id="my-conditions"
-        className="flex scroll-mt-4 flex-wrap items-center gap-x-4 gap-y-1 text-sm"
-      >
+      <div id="my-conditions" className="scroll-mt-4">
         {conditionsFailed ? (
-          <p role="status" className="text-hub-muted">
+          <p role="status" className="text-hub-muted text-sm">
             저장한 내 조건을 불러오지 못했어요. 새로고침해 주세요.
           </p>
         ) : hasConditions ? (
-          <>
-            <Button
-              type="button"
-              variant={useMyConditions ? 'primary' : 'secondary'}
-              className="min-h-11 rounded-md px-4 font-semibold"
-              aria-pressed={useMyConditions}
-              onClick={() => changeView('conditions', useMyConditions ? '' : CONDITIONS_ON)}
-            >
-              내 조건 검색
-            </Button>
-            <Link
-              href={housingConditionPath(view)}
-              className="text-hub-muted hover:text-hub-ink inline-flex min-h-11 items-center font-medium hover:underline hover:underline-offset-4"
-            >
-              조건 수정
-            </Link>
-          </>
-        ) : (
-          <Button
-            asChild
-            variant="secondary"
-            className="inline-flex min-h-11 items-center rounded-md px-4 font-semibold"
+          <div
+            className={cn(
+              CONDITION_ROW,
+              useMyConditions ? 'bg-hub-filter-blue-surface' : 'bg-hub-filter-surface',
+            )}
           >
-            <Link
-              href={
-                signedIn ? housingConditionPath(view) : loginPath(`/housing?${conditionSearch}`)
-              }
-            >
-              내 조건 검색
+            <label className="flex min-h-12 flex-1 cursor-pointer items-center gap-2.5 pl-3">
+              <Switch.Root
+                checked={useMyConditions}
+                onCheckedChange={(checked) =>
+                  changeView('conditions', checked ? CONDITIONS_ON : '')
+                }
+                className={CONDITION_SWITCH}
+              >
+                <Switch.Thumb className={CONDITION_THUMB} />
+              </Switch.Root>
+              <span className={cn(useMyConditions && 'text-hub-filter-blue')}>
+                내 조건에 맞는 공고만
+              </span>
+            </label>
+            <Link href={housingConditionPath(view)} className={CONDITION_HINT}>
+              조건 수정
+              <ChevronRight aria-hidden="true" className="size-4" />
             </Link>
-          </Button>
+          </div>
+        ) : (
+          // 조건이 없으면 켤 수 없으니 한 줄 전체가 조건 입력(또는 로그인)으로 가는 링크다.
+          <Link
+            href={signedIn ? housingConditionPath(view) : loginPath(`/housing?${conditionSearch}`)}
+            className={cn(CONDITION_ROW, 'bg-hub-filter-surface hover:bg-hub-filter-hover group')}
+          >
+            <span className="flex min-h-12 flex-1 items-center gap-2.5 pl-3">
+              <span aria-hidden="true" className={CONDITION_SWITCH}>
+                <span className={CONDITION_THUMB} />
+              </span>
+              내 조건에 맞는 공고만
+            </span>
+            <span className={cn(CONDITION_HINT, 'group-hover:text-hub-ink')}>
+              {signedIn ? '조건 입력' : '로그인하고 설정'}
+              <ChevronRight aria-hidden="true" className="size-4" />
+            </span>
+          </Link>
         )}
         {filtered && <FilterResetButton onClick={resetFilters} className="ml-auto sm:hidden" />}
       </div>

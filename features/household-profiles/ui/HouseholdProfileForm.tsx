@@ -359,7 +359,7 @@ export default function HouseholdProfileForm({
               <Button
                 type="submit"
                 variant="primary"
-                className="min-h-12 w-full rounded-xl font-semibold"
+                className="min-h-12 w-full rounded-xl"
                 disabled={step === reviewStep && !hasChanges && !applied}
                 pending={submitting}
               >

@@ -94,7 +94,7 @@ export default function BenefitQuestionsForm({ id, scope, original, asOf }: Prop
             variant="primary"
             type="submit"
             pending={pending}
-            className="min-h-10 rounded-md px-3 text-sm font-semibold"
+            className="min-h-11 rounded-md px-4"
           >
             {pending ? '확인 중…' : '조건 확인'}
           </Button>

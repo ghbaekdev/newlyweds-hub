@@ -12,8 +12,9 @@
 }
 
 @theme inline {
-  --color-primary: #4880ee;
-  --color-primary-hover: #3c70d7;
+  /* 토스 '지원하기' 버튼과 같은 색 */
+  --color-primary: #3182f6;
+  --color-primary-hover: #1b64d9;
   --color-ring: var(--color-hub-accent);
   --color-input: var(--color-hub-control);
   --color-border: var(--color-hub-line);
@@ -103,6 +104,7 @@ body {
 
 @utility hub-page-heading {
   @apply text-hub-ink text-[1.75rem] leading-tight font-bold tracking-[-0.035em] sm:text-4xl;
+  text-wrap: balance;
 }
 
 @utility hub-reading {

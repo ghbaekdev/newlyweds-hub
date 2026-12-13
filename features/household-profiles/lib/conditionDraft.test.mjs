@@ -17,30 +17,31 @@ test('validates only the submitted question and preserves an explicit zero budge
   form.set('household_size', 'invalid');
   form.set('housing_conditions', '{"depositCapKrw":0,"totalAssetsKrw":-1}');
   const result = readConditionStep(1, form, regions);
-  assert.deepEqual(result, { error: null, patch: { housing_conditions: { depositCapKrw: 0 } } });
+  assert.equal(result.error, null);
+  assert.deepEqual(result.patch, { housing_conditions: { depositCapKrw: 0 } });
 });
 
 test('removes only answers dependent on a changed marriage status', () => {
   const result = mergeConditionProfile(
     {
       marriage_status: 'married',
-      partner_monthly_income_krw: 100,
+      partner_residence_province: '경기도',
       marriage_registered_on: '2025-01-01',
       household_size: 2,
     },
     { marriage_status: 'other' },
   );
-  assert.equal(result.profile.partner_monthly_income_krw, null);
+  assert.equal(result.profile.partner_residence_province, null);
   assert.equal(result.profile.marriage_registered_on, null);
   assert.equal(result.profile.household_size, 2);
   assert.equal(result.excluded.length, 2);
-  assert.ok(!conditionSteps(result.profile).includes(7));
+  assert.ok(!conditionSteps(result.profile).includes(9));
 });
 
 test('item edits preserve unrelated draft answers and remove obsolete answers', () => {
   const draft = {
-    partner_monthly_income_krw: 100,
-    housing_conditions: { depositCapKrw: 10, monthlyRentCapKrw: 3 },
+    partner_residence_province: '경기도',
+    housing_conditions: { dualIncome: true, depositCapKrw: 10, monthlyRentCapKrw: 3 },
   };
   const change = { marriage_status: 'other', housing_conditions: { depositCapKrw: 20 } };
   assert.deepEqual(
@@ -49,14 +50,14 @@ test('item edits preserve unrelated draft answers and remove obsolete answers', 
   );
 });
 
-test('a skipped question restores the applied income without losing a draft budget', () => {
-  const applied = { applicant_monthly_income_krw: 2000000 };
+test('a skipped question restores the applied answer without losing a draft budget', () => {
+  const applied = { household_size: 2 };
   const draft = {
-    applicant_monthly_income_krw: 3000000,
+    household_size: 3,
     housing_conditions: { monthlyRentCapKrw: 0 },
   };
-  const result = mergeConditionProfile(applied, skipConditionStep(draft, 6)).profile;
-  assert.equal(result.applicant_monthly_income_krw, 2000000);
+  const result = mergeConditionProfile(applied, skipConditionStep(draft, 4)).profile;
+  assert.equal(result.household_size, 2);
   assert.equal(result.housing_conditions.monthlyRentCapKrw, 0);
 });
 
@@ -122,12 +123,9 @@ test('birth years are saved with the household size and the partner year follows
   const form = new FormData();
   form.set('household_size', '2');
   form.set('housing_conditions', '{"applicantBirthYear":1991,"partnerBirthYear":1993}');
-  assert.deepEqual(readConditionStep(4, form, regions), {
-    error: null,
-    patch: {
-      household_size: 2,
-      housing_conditions: { applicantBirthYear: 1991, partnerBirthYear: 1993 },
-    },
+  assert.deepEqual(readConditionStep(4, form, regions, 'married').patch, {
+    household_size: 2,
+    housing_conditions: { applicantBirthYear: 1991, partnerBirthYear: 1993 },
   });
 
   const base = {
@@ -146,4 +144,109 @@ test('birth years are saved with the household size and the partner year follows
     mergeConditionProfile(base, { marriage_status: 'prospective' }).profile.housing_conditions,
     base.housing_conditions,
   );
+});
+
+test('leaving a partnered status drops every partner-only answer', () => {
+  const { profile, excluded } = mergeConditionProfile(
+    {
+      marriage_status: 'married',
+      housing_conditions: { partnerBirthYear: 1993, dualIncome: true, totalAssetsKrw: 1 },
+    },
+    { marriage_status: 'other' },
+  );
+  assert.deepEqual(profile.housing_conditions, { totalAssetsKrw: 1 });
+  assert.deepEqual(excluded, ['배우자 출생 연도', '맞벌이']);
+});
+
+test('a draft saved by the previous version still merges', () => {
+  const { profile } = mergeConditionProfile(null, {
+    applicant_monthly_income_krw: 1,
+    household_size: 2,
+    housing_conditions: { singleParent: true, depositCapKrw: 0 },
+  });
+  assert.equal(profile.household_size, 2);
+  assert.equal(profile.housing_conditions.depositCapKrw, 0);
+});
+
+test('emptying a visible answer clears it and leaves untouched blanks out of the patch', () => {
+  const form = new FormData();
+  form.set('housing_conditions', '{}');
+  form.set('depositCapManwon', '');
+  form.set('monthlyRentCapManwon', '');
+  const base = { desired_regions: ['경기도'], housing_conditions: { depositCapKrw: 10_000 } };
+  assert.deepEqual(readConditionGroup([0, 1], form, regions, base).patch, {
+    desired_regions: [],
+    clearHousing: ['depositCapKrw'],
+  });
+});
+test('hidden partner answers are neither cleared nor saved', () => {
+  const form = new FormData();
+  form.set('marriage_status', 'other');
+  form.set('household_size', '1');
+  form.set('housing_conditions', '{"partnerBirthYear":1990}');
+  const base = {
+    marriage_status: 'other',
+    household_size: 1,
+    housing_conditions: { partnerBirthYear: 1993 },
+  };
+  assert.deepEqual(readConditionGroup([2, 3, 4, 5], form, regions, base).patch, {});
+});
+test('a vehicle value is dropped unless a vehicle is confirmed', () => {
+  for (const housing of [
+    '{"vehicleValueKrw":5}',
+    '{"hasVehicle":null,"vehicleValueKrw":5}',
+    '{"hasVehicle":false,"vehicleValueKrw":5}',
+  ]) {
+    const form = new FormData();
+    form.set('housing_conditions', housing);
+    const { patch } = readConditionStep(7, form, regions);
+    assert.equal(Object.hasOwn(patch.housing_conditions ?? {}, 'vehicleValueKrw'), false);
+  }
+});
+test('"잘 모르겠어요" is an answer, not a blank', () => {
+  const form = new FormData();
+  form.set('housing_conditions', '{"hasVehicle":null}');
+  assert.deepEqual(
+    readConditionGroup([7], form, regions, {
+      housing_conditions: { hasVehicle: true, vehicleValueKrw: 5 },
+    }).patch,
+    { housing_conditions: { hasVehicle: null } },
+  );
+});
+test('clearing the marriage status also removes the registration date', () => {
+  const form = new FormData();
+  form.set('marriage_status', '');
+  form.set('housing_conditions', '{}');
+  const base = { marriage_status: 'married', marriage_registered_on: '2025-01-01' };
+  const { patch } = readConditionGroup([2, 3, 4, 5], form, regions, base);
+  assert.deepEqual(patch, { marriage_status: null });
+  assert.equal(mergeConditionProfile(base, patch).profile.marriage_registered_on, null);
+});
+
+test('household amounts are typed in 만원 and stored in won', () => {
+  const form = new FormData();
+  form.set('housing_conditions', '{"hasVehicle":true}');
+  form.set('assessedHouseholdIncomeManwon', '520.5');
+  form.set('totalAssetsManwon', '34500');
+  form.set('vehicleValueManwon', '0');
+  assert.deepEqual(readConditionGroup([6, 7], form, regions, null).patch, {
+    housing_conditions: {
+      assessedHouseholdIncomeKrw: 5_205_000,
+      totalAssetsKrw: 345_000_000,
+      hasVehicle: true,
+      vehicleValueKrw: 0,
+    },
+  });
+  form.set('totalAssetsManwon', '1e3');
+  assert.equal(
+    readConditionGroup([6, 7], form, regions, null).error,
+    '금액을 만원 단위 숫자로 입력해 주세요.',
+  );
+});
+test('a child without a birth month is kept', () => {
+  const form = new FormData();
+  form.set('housing_conditions', '{"children":[{"bornOn":null}]}');
+  assert.deepEqual(readConditionStep(5, form, regions).patch.housing_conditions, {
+    children: [{ bornOn: null }],
+  });
 });

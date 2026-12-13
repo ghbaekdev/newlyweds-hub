@@ -14,6 +14,21 @@ type ProfileKey = Exclude<keyof HouseholdProfile, 'housing_conditions'>;
 export type ConditionPatch = Partial<HouseholdProfile> & { clearHousing?: HousingKey[] };
 export type ConditionDraft = { patch: ConditionPatch; nextStep: number };
 
+export const ConditionStep = {
+  REGION: 0,
+  BUDGET: 1,
+  MARRIAGE: 2,
+  MARRIAGE_DATE: 3,
+  HOUSEHOLD: 4,
+  CHILDREN: 5,
+  INCOME: 6,
+  ASSETS: 7,
+  RESIDENCE: 8,
+  PARTNER_RESIDENCE: 9,
+  EXTRA: 10,
+} as const;
+
+/** 순서는 ConditionStep의 번호와 같다. */
 export const conditionQuestions = [
   {
     title: '집을 어디에서 찾고 있나요?',
@@ -46,35 +61,22 @@ export const conditionQuestions = [
     housing: ['applicantBirthYear', 'partnerBirthYear'],
   },
   {
-    title: '자녀와 관련된 조건이 있나요?',
-    label: '자녀·한부모 여부',
+    title: '임신 중이거나 자녀가 있나요?',
+    label: '임신·자녀',
     fields: [],
-    housing: ['children', 'singleParent', 'pregnant'],
+    housing: ['pregnant', 'children'],
   },
   {
-    title: '본인의 주택 소유와 소득을 알려주세요',
-    label: '본인 주택·소득',
-    fields: ['applicant_home_ownership', 'applicant_monthly_income_krw'],
-    housing: [],
-  },
-  {
-    title: '배우자나 결혼 예정자의 조건도 알려주세요',
-    label: '배우자 주택·소득',
-    fields: ['partner_home_ownership', 'partner_monthly_income_krw'],
-    housing: [],
-  },
-  {
-    title: '세대의 주택·소득·자산을 확인할까요?',
-    label: '세대 주택·소득·자산',
+    title: '세대의 주택 소유와 소득을 알려주세요',
+    label: '주택 소유·소득',
     fields: [],
-    housing: [
-      'householdHomeOwnership',
-      'assessedHouseholdIncomeKrw',
-      'dualIncome',
-      'totalAssetsKrw',
-      'hasVehicle',
-      'vehicleValueKrw',
-    ],
+    housing: ['householdHomeOwnership', 'assessedHouseholdIncomeKrw', 'dualIncome'],
+  },
+  {
+    title: '세대의 자산과 자동차를 알려주세요',
+    label: '자산·자동차',
+    fields: [],
+    housing: ['totalAssetsKrw', 'hasVehicle', 'vehicleValueKrw'],
   },
   {
     title: '현재 어디에 거주하고 있나요?',
@@ -94,16 +96,9 @@ export const conditionQuestions = [
   },
   {
     title: '추가로 해당되는 조건이 있나요?',
-    label: '추가 조건',
+    label: '수급·청약통장',
     fields: [],
-    housing: [
-      'supportedSingleParent',
-      'accessibleHousingEligible',
-      'benefitRecipient',
-      'nearPovertyEligible',
-      'hasHousingSubscription',
-      'subscriptionPayments',
-    ],
+    housing: ['lowIncomeEligible', 'hasHousingSubscription', 'subscriptionPayments'],
   },
 ] as const satisfies readonly {
   title: string;
@@ -112,25 +107,42 @@ export const conditionQuestions = [
   housing: readonly HousingKey[];
 }[];
 
-export const budgetInputNames = {
+const partnerSteps = [ConditionStep.MARRIAGE_DATE, ConditionStep.PARTNER_RESIDENCE] as const;
+const partnerHousing = { partnerBirthYear: '배우자 출생 연도', dualIncome: '맞벌이' } as const;
+const partnerHousingKeys = Object.keys(partnerHousing) as (keyof typeof partnerHousing)[];
+
+/** 만원 단위로 입력받는 금액. 저장은 원 단위다. */
+export const manwonInputNames = {
   depositCapKrw: 'depositCapManwon',
   monthlyRentCapKrw: 'monthlyRentCapManwon',
+  assessedHouseholdIncomeKrw: 'assessedHouseholdIncomeManwon',
+  totalAssetsKrw: 'totalAssetsManwon',
+  vehicleValueKrw: 'vehicleValueManwon',
 } as const;
+
+export type ManwonKey = keyof typeof manwonInputNames;
 
 export const reviewStep = conditionQuestions.length;
 export const conditionGroups = [
-  { title: '희망 지역·예산', steps: [0, 1] },
-  { title: '가구·혼인', steps: [2, 3, 4, 5] },
-  { title: '주택·소득·자산', steps: [6, 7, 8] },
-  { title: '거주지·추가 조건', steps: [9, 10, 11] },
+  { title: '희망 지역·예산', steps: [ConditionStep.REGION, ConditionStep.BUDGET] },
+  {
+    title: '우리 부부',
+    steps: [
+      ConditionStep.MARRIAGE,
+      ConditionStep.MARRIAGE_DATE,
+      ConditionStep.HOUSEHOLD,
+      ConditionStep.CHILDREN,
+    ],
+  },
+  { title: '주택·소득·자산', steps: [ConditionStep.INCOME, ConditionStep.ASSETS] },
+  {
+    title: '거주지·기타',
+    steps: [ConditionStep.RESIDENCE, ConditionStep.PARTNER_RESIDENCE, ConditionStep.EXTRA],
+  },
 ] as const;
 
 const emptyProfile = {
   desired_regions: [],
-  applicant_monthly_income_krw: null,
-  partner_monthly_income_krw: null,
-  applicant_home_ownership: null,
-  partner_home_ownership: null,
   applicant_residence_province: null,
   applicant_residence_district: null,
   applicant_residence_since: null,
@@ -164,13 +176,16 @@ export function overlayConditionPatch(
   };
 }
 
+export function hasPartner(status: HouseholdProfile['marriage_status'] | undefined) {
+  return status === MarriageStatusChoice.MARRIED || status === MarriageStatusChoice.PROSPECTIVE;
+}
+
 export function conditionSteps(profile: ConditionPatch | null) {
-  const married = profile?.marriage_status === MarriageStatusChoice.MARRIED;
-  const hasPartner = married || profile?.marriage_status === MarriageStatusChoice.PROSPECTIVE;
+  const status = profile?.marriage_status;
   return [...conditionQuestions.keys()]
     .filter((step) => {
-      if (step === 3) return married;
-      if (step === 7 || step === 10) return hasPartner;
+      if (step === ConditionStep.MARRIAGE_DATE) return status === MarriageStatusChoice.MARRIED;
+      if (step === ConditionStep.PARTNER_RESIDENCE) return hasPartner(status);
       return true;
     })
     .concat(reviewStep);
@@ -188,7 +203,7 @@ export function mergeConditionProfile(base: ConditionPatch | null, patch: Condit
 
   if (Object.hasOwn(patch, 'marriage_status')) {
     const steps = conditionSteps(profile);
-    for (const step of [3, 7, 10]) {
+    for (const step of partnerSteps) {
       if (steps.includes(step)) continue;
       const question = conditionQuestions[step];
       if (question.fields.some((key) => profile[key] != null)) excluded.push(question.label);
@@ -205,9 +220,8 @@ export function mergeConditionProfile(base: ConditionPatch | null, patch: Condit
 
   if (housing) {
     const change = patch.housing_conditions;
-    if (Object.hasOwn(patch, 'marriage_status') && !conditionSteps(profile).includes(7))
-      omitHousing('partnerBirthYear', '배우자 출생 연도');
-    if (change?.singleParent === false) omitHousing('supportedSingleParent', '지원대상 한부모가족');
+    if (Object.hasOwn(patch, 'marriage_status') && !hasPartner(profile.marriage_status))
+      for (const key of partnerHousingKeys) omitHousing(key, partnerHousing[key]);
     if (
       (Object.hasOwn(change ?? {}, 'hasVehicle') && change?.hasVehicle !== true) ||
       patch.clearHousing?.includes('hasVehicle')
@@ -266,12 +280,11 @@ export function rebaseConditionDraft(
   ];
   if (Object.hasOwn(change, 'marriage_status')) {
     const steps = conditionSteps(applied);
-    for (const step of [3, 7, 10]) {
+    for (const step of partnerSteps) {
       if (!steps.includes(step)) fields.push(...conditionQuestions[step].fields);
     }
-    if (!steps.includes(7)) housing.push('partnerBirthYear');
+    if (!hasPartner(applied.marriage_status)) housing.push(...partnerHousingKeys);
   }
-  if (change.housing_conditions?.singleParent === false) housing.push('supportedSingleParent');
   if (
     (Object.hasOwn(change.housing_conditions ?? {}, 'hasVehicle') &&
       change.housing_conditions?.hasVehicle !== true) ||
@@ -287,43 +300,56 @@ export function rebaseConditionDraft(
   return removeFields(draft, fields, housing);
 }
 
+/** 앞선 답변에 따라 화면에 보이는 주택 조건. 보이지 않는 답은 저장하지도 지우지도 않는다. */
+export function visibleHousingKeys(
+  step: number,
+  marriageStatus: HouseholdProfile['marriage_status'] | undefined,
+  submitted: HousingConditions,
+): HousingKey[] {
+  return (conditionQuestions[step]?.housing ?? []).filter((key) => {
+    if (key === 'partnerBirthYear' || key === 'dualIncome') return hasPartner(marriageStatus);
+    if (key === 'vehicleValueKrw') return submitted.hasVehicle === true;
+    if (key === 'subscriptionPayments') return submitted.hasHousingSubscription === true;
+    return true;
+  });
+}
+
 export function readConditionStep(
   step: number,
   form: FormData,
   regions: Record<string, readonly string[]>,
+  marriageStatus: HouseholdProfile['marriage_status'] = null,
 ) {
   const question = conditionQuestions[step];
   const error = '입력한 조건을 다시 확인해 주세요.';
   if (!question) return { error };
   const scoped = new FormData();
   for (const key of question.fields) {
-    for (const name of [key, key.replace(/_krw$/, '_manwon'), key.replace(/_since$/, '_month')]) {
+    for (const name of [key, key.replace(/_since$/, '_month')]) {
       if (scoped.has(name)) continue;
       for (const value of form.getAll(name)) scoped.append(name, value);
     }
   }
+  let visibleHousing: HousingKey[] = [];
   if (question.housing.length) {
     try {
       const raw = form.get('housing_conditions');
       if (typeof raw !== 'string' || raw.length > 6000) return { error };
       const housing = JSON.parse(raw);
-      if (step === 1) {
-        for (const [key, name] of Object.entries(budgetInputNames)) {
-          const input = form.get(name);
-          if (input === null) continue;
-          const amount = parseManwon(input);
-          if (amount === undefined) return { error: '임대 예산을 다시 확인해 주세요.' };
-          if (amount === null) delete housing[key];
-          else housing[key] = amount;
-        }
+      for (const key of question.housing) {
+        const input = key in manwonInputNames && form.get(manwonInputNames[key as ManwonKey]);
+        if (typeof input !== 'string') continue;
+        const amount = parseManwon(input);
+        if (amount === undefined) return { error: '금액을 만원 단위 숫자로 입력해 주세요.' };
+        if (amount === null) delete housing[key];
+        else housing[key] = amount;
       }
-      if (housing.hasVehicle === false) delete housing.vehicleValueKrw;
-      if (housing.hasHousingSubscription === false) delete housing.subscriptionPayments;
+      visibleHousing = visibleHousingKeys(step, marriageStatus, housing);
       scoped.set(
         'housing_conditions',
         JSON.stringify(
           Object.fromEntries(
-            question.housing
+            visibleHousing
               .filter((key) => Object.hasOwn(housing, key))
               .map((key) => [key, housing[key]]),
           ),
@@ -337,6 +363,7 @@ export function readConditionStep(
   if (parsed.error !== null) return { error: parsed.error };
   return {
     error: null,
+    visibleHousing,
     patch: {
       ...questionFields(parsed.data, question.fields),
       ...(question.housing.length && { housing_conditions: parsed.data.housing_conditions }),
@@ -352,41 +379,39 @@ export function readConditionGroup(
 ) {
   let patch: ConditionPatch = {};
   for (const step of steps) {
-    if (!conditionSteps({ ...base, ...patch }).includes(step)) continue;
-    const parsed = readConditionStep(step, form, regions);
+    const current = { ...base, ...patch };
+    if (!conditionSteps(current).includes(step)) continue;
+    const parsed = readConditionStep(step, form, regions, current.marriage_status);
     if (parsed.error != null) return { error: parsed.error };
-    patch = overlayConditionPatch(patch, changedConditionFields(parsed.patch, base));
+    patch = overlayConditionPatch(
+      patch,
+      changedConditionFields(parsed.patch, base, parsed.visibleHousing),
+    );
   }
   return { error: null, patch } as const;
 }
 
+/** 기준과 달라진 답만 남긴다. 보이는 답이 비었는데 기준에 있으면 지운 것으로 본다. */
 export function changedConditionFields(
   candidate: ConditionPatch,
   base: ConditionPatch | null,
+  visibleHousing: readonly HousingKey[] = [],
 ): ConditionPatch {
-  const values = Object.entries(candidate).filter(
-    ([key, value]) =>
-      key !== 'housing_conditions' &&
-      key !== 'clearHousing' &&
-      value != null &&
-      (!Array.isArray(value) || value.length > 0) &&
-      JSON.stringify(value) !== JSON.stringify(base?.[key as ProfileKey]),
+  const { housing_conditions: submitted, ...fields } = candidate;
+  const saved = base?.housing_conditions;
+  const values = Object.entries(fields).filter(([key, value]) => {
+    const empty = Array.isArray(value) ? [] : null;
+    return JSON.stringify(value) !== JSON.stringify(base?.[key as ProfileKey] ?? empty);
+  });
+  const housing = Object.entries(submitted ?? {}).filter(
+    ([key, value]) => JSON.stringify(value) !== JSON.stringify(saved?.[key as HousingKey]),
   );
-  for (const prefix of ['applicant', 'partner'] as const) {
-    const district = `${prefix}_residence_district` as const;
-    if (
-      values.some(([key]) => key === `${prefix}_residence_province`) &&
-      candidate[district] === null
-    ) {
-      values.push([district, null]);
-    }
-  }
-  const housing = Object.entries(candidate.housing_conditions ?? {}).filter(
-    ([key, value]) =>
-      JSON.stringify(value) !== JSON.stringify(base?.housing_conditions?.[key as HousingKey]),
+  const clearHousing = visibleHousing.filter(
+    (key) => saved?.[key] !== undefined && submitted?.[key] === undefined,
   );
   return {
     ...Object.fromEntries(values),
     ...(housing.length && { housing_conditions: Object.fromEntries(housing) }),
+    ...(clearHousing.length && { clearHousing }),
   };
 }

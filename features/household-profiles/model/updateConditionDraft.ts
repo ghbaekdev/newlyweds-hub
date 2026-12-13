@@ -13,7 +13,6 @@ import {
   type ConditionDraft,
   conditionGroups,
   type ConditionPatch,
-  conditionQuestions,
   conditionSteps,
   mergeConditionProfile,
   overlayConditionPatch,
@@ -26,7 +25,7 @@ import {
 type Request = {
   version: string | null;
   requestId: string;
-  intent: 'next' | 'skip' | 'review' | 'apply' | 'previewItem' | 'applyItem' | 'discard' | 'clear';
+  intent: 'next' | 'skip' | 'review' | 'apply' | 'previewItem' | 'applyItem' | 'discard';
   step: number;
 };
 
@@ -57,7 +56,6 @@ const intents: readonly Request['intent'][] = [
   'previewItem',
   'applyItem',
   'discard',
-  'clear',
 ];
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -102,37 +100,12 @@ export async function updateConditionDraft(request: Request, form: FormData): Pr
       if (!steps.length) return { error: '이전 질문의 답변을 확인해 주세요.' };
       let change: ConditionPatch = {};
       if (intent !== 'skip') {
-        const field = form.get('clearField');
-        const question = steps
-          .map((index) => conditionQuestions[index])
-          .find(({ fields, housing }) => [...fields, ...housing].some((key) => key === field));
-        if (typeof field === 'string' && question) {
-          const base = item ? applied : pending;
-          if (
-            (question.housing as readonly string[]).includes(field) &&
-            Object.hasOwn(base?.housing_conditions ?? {}, field)
-          ) {
-            change = {
-              clearHousing: [field as NonNullable<ConditionPatch['clearHousing']>[number]],
-            };
-          } else if ((question.fields as readonly string[]).includes(field)) {
-            const fields = field.endsWith('_province')
-              ? [field, field.replace('_province', '_district')]
-              : [field];
-            change = Object.fromEntries(
-              fields.map((key) => [key, key === 'desired_regions' ? [] : null]),
-            );
-          }
-        } else if (intent === 'clear' || field !== null) {
-          return { error: '지울 답변을 다시 선택해 주세요.' };
-        } else {
-          const parsed = readConditionGroup(steps, form, regions, item ? applied : pending);
-          if (parsed.error != null) return { error: parsed.error };
-          change = parsed.patch;
-        }
+        const parsed = readConditionGroup(steps, form, regions, item ? applied : pending);
+        if (parsed.error != null) return { error: parsed.error };
+        change = parsed.patch;
       }
       if (item) {
-        if (!Object.keys(change).length) return { error: '수정하거나 지울 답변을 선택해 주세요.' };
+        if (!Object.keys(change).length) return { error: '바꾼 답변이 없어요.' };
         const preview = mergeConditionProfile(applied, change);
         const remaining = draft && rebaseConditionDraft(draft.patch, change, preview.profile);
         draft = draft && remaining ? { ...draft, patch: remaining } : null;
@@ -145,11 +118,9 @@ export async function updateConditionDraft(request: Request, form: FormData): Pr
             ? steps.reduce(skipConditionStep, appliedDraft)
             : overlayConditionPatch(appliedDraft, change);
         const nextStep =
-          intent === 'clear'
-            ? step
-            : intent === 'review'
-              ? reviewStep
-              : (conditionGroups.find(({ steps }) => steps[0] > step)?.steps[0] ?? reviewStep);
+          intent === 'review'
+            ? reviewStep
+            : (conditionGroups.find(({ steps }) => steps[0] > step)?.steps[0] ?? reviewStep);
         draft = { patch, nextStep };
       }
     }

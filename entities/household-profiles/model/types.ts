@@ -23,23 +23,15 @@ export type HousingConditions = {
   totalAssetsKrw?: number | null;
   hasVehicle?: boolean | null;
   vehicleValueKrw?: number | null;
-  singleParent?: boolean | null;
-  supportedSingleParent?: boolean | null;
   pregnant?: boolean | null;
-  children?: { bornOn: string | null; adoptedOn: string | null }[] | null;
-  accessibleHousingEligible?: boolean | null;
-  benefitRecipient?: boolean | null;
-  nearPovertyEligible?: boolean | null;
+  children?: { bornOn: string | null }[] | null;
+  lowIncomeEligible?: boolean | null;
   hasHousingSubscription?: boolean | null;
   subscriptionPayments?: number | null;
 };
 
 export type HouseholdProfile = {
   desired_regions: string[];
-  applicant_monthly_income_krw: number | null;
-  partner_monthly_income_krw: number | null;
-  applicant_home_ownership: HomeOwnership | null;
-  partner_home_ownership: HomeOwnership | null;
   applicant_residence_province: string | null;
   applicant_residence_district: string | null;
   applicant_residence_since: string | null;

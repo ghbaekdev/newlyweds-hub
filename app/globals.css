@@ -81,6 +81,20 @@ body {
   @apply border-hub-control text-hub-ink disabled:bg-hub-row-hover disabled:text-hub-muted min-h-11 w-full min-w-0 rounded-md border bg-white px-3 text-base;
 }
 
+/* 확인 화면에서 이번에 바뀐 답을 잠깐 짚어준다. */
+@utility hub-changed-answer {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: hub-changed-answer 900ms ease-out;
+  }
+}
+
+@keyframes hub-changed-answer {
+  0%,
+  67% {
+    background-color: var(--color-hub-filter-blue-surface);
+  }
+}
+
 @utility hub-page-content {
   @apply pt-7 pb-14 sm:pt-12 sm:pb-18;
 }

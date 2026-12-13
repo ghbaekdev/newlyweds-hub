@@ -1,6 +1,7 @@
 import type { HouseholdProfile } from '@/entities/household-profiles/model/types';
 
-import { type ConditionPatch, conditionQuestions } from './conditionDraft';
+import { formatKrw } from '../../../entities/housing-notices/lib/formatHousingFacts.ts';
+import { type ConditionPatch, conditionQuestions } from './conditionDraft.ts';
 
 const labels = {
   desired_regions: '희망 지역',
@@ -12,12 +13,7 @@ const labels = {
   applicantBirthYear: '본인 출생 연도',
   partnerBirthYear: '배우자 출생 연도',
   children: '자녀',
-  singleParent: '한부모 가구',
-  pregnant: '태아 포함',
-  applicant_home_ownership: '본인 주택 소유',
-  applicant_monthly_income_krw: '본인 월평균소득',
-  partner_home_ownership: '배우자 주택 소유',
-  partner_monthly_income_krw: '배우자 월평균소득',
+  pregnant: '임신 중',
   householdHomeOwnership: '세대 주택 소유',
   assessedHouseholdIncomeKrw: '세대 월평균소득',
   dualIncome: '맞벌이',
@@ -30,17 +26,14 @@ const labels = {
   partner_residence_province: '배우자 거주 시·도',
   partner_residence_district: '배우자 거주 시·군·구',
   partner_residence_since: '배우자 거주 시작 연월',
-  supportedSingleParent: '지원대상 한부모가족',
-  accessibleHousingEligible: '주거약자용 주택 대상',
-  benefitRecipient: '수급자',
-  nearPovertyEligible: '차상위계층',
+  lowIncomeEligible: '수급자·차상위계층',
   hasHousingSubscription: '청약통장 가입',
   subscriptionPayments: '청약통장 납입 횟수',
 } as const;
 
 const choices: Record<string, string> = {
-  owned: '소유',
-  not_owned: '무주택',
+  owned: '소유자 있음',
+  not_owned: '모두 무주택',
   unknown: '잘 모르겠어요',
   married: '혼인신고 함',
   prospective: '예비부부',
@@ -70,13 +63,8 @@ export function conditionSummary(profile: ConditionPatch | HouseholdProfile | nu
         key,
         label: labels[key],
         value: Array.isArray(value)
-          ? value
-              .map(({ bornOn, adoptedOn }) =>
-                [bornOn && `출생 ${bornOn}`, adoptedOn && `입양 ${adoptedOn}`]
-                  .filter(Boolean)
-                  .join(' · '),
-              )
-              .join(', ') || '해당 없음'
+          ? value.map(({ bornOn }) => (bornOn ? `${bornOn} 출생` : '출생 연월 모름')).join(', ') ||
+            '없음'
           : value === null &&
               key !== 'children' &&
               !key.endsWith('Krw') &&
@@ -91,11 +79,11 @@ export function conditionSummary(profile: ConditionPatch | HouseholdProfile | nu
 
 function format(value: string | number | boolean | null | undefined, key: string) {
   if (value == null) return unenteredCondition;
-  if (typeof value === 'boolean') return value ? '예' : '해당 없음';
+  if (typeof value === 'boolean') return value ? '예' : '아니요';
   if (typeof value === 'number') {
     if (key.endsWith('BirthYear')) return `${value}년`;
-    const unit = key === 'household_size' ? '명' : key === 'subscriptionPayments' ? '회' : '원';
-    return `${value.toLocaleString('ko-KR')}${unit}`;
+    if (key.endsWith('Krw')) return formatKrw(value);
+    return `${value.toLocaleString('ko-KR')}${key === 'household_size' ? '명' : '회'}`;
   }
   return key.endsWith('_since') ? value.slice(0, 7) : (choices[value] ?? value);
 }

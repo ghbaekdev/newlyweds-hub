@@ -56,10 +56,6 @@ const ghIncome = [
 
 const empty = {
   desired_regions: [],
-  applicant_monthly_income_krw: null,
-  partner_monthly_income_krw: null,
-  applicant_home_ownership: null,
-  partner_home_ownership: null,
   marriage_status: null,
   marriage_registered_on: null,
   household_size: null,
@@ -156,16 +152,13 @@ test('budget compares the lowest deposit and rent separately', () => {
   assert.equal(status('budget', { tenure: '분양' }, couple()), '확인 필요');
 });
 
-test('home ownership of a registered spouse counts, of a fiance does not yet', () => {
-  const owner = (fields, conditions) =>
-    status('homeless', {}, couple(fields, { householdHomeOwnership: undefined, ...conditions }));
-  assert.equal(owner({ applicant_home_ownership: 'owned' }), '부적합');
-  assert.equal(owner({ partner_home_ownership: 'owned' }), '부적합');
-  assert.equal(
-    owner({ partner_home_ownership: 'owned', marriage_status: 'prospective' }),
-    '확인 필요',
-  );
-  assert.equal(owner({ applicant_home_ownership: 'not_owned' }), '확인 필요');
+test('home ownership is judged on the whole household', () => {
+  const owner = (householdHomeOwnership) =>
+    status('homeless', {}, couple({}, { householdHomeOwnership }));
+  assert.equal(owner('owned'), '부적합');
+  assert.equal(owner('not_owned'), '적합');
+  assert.equal(owner('unknown'), '확인 필요');
+  assert.equal(owner(undefined), '확인 필요');
   assert.equal(status('homeless', { homelessRequired: false }, couple()), undefined);
 });
 
@@ -189,27 +182,23 @@ test('GH income above the tier without children stays open until every tier is e
   assert.equal(income(10_000_000), '부적합');
 });
 
-test('income uses both monthly incomes and needs a listed household size', () => {
-  const both = { applicant_monthly_income_krw: 5e6, partner_monthly_income_krw: 5e6 };
-  const noTotal = { assessedHouseholdIncomeKrw: undefined, dualIncome: true };
-  assert.equal(status('income', {}, couple(both, noTotal)), '부적합');
+test('income needs a saved amount and a listed household size', () => {
+  const income = { assessedHouseholdIncomeKrw: 1e7, dualIncome: true };
+  assert.equal(status('income', {}, couple({}, income)), '부적합');
   assert.equal(
-    status('income', {}, couple({ ...both, partner_monthly_income_krw: null }, noTotal)),
+    status('income', {}, couple({}, { ...income, assessedHouseholdIncomeKrw: undefined })),
     '확인 필요',
   );
-  assert.equal(status('income', {}, couple({ ...both, household_size: 9 }, noTotal)), '확인 필요');
+  assert.equal(status('income', {}, couple({ household_size: 9 }, income)), '확인 필요');
 });
 
 test('a pregnancy or a welfare status keeps an exceeded limit open', () => {
   const over = { assessedHouseholdIncomeKrw: 6_000_000 };
   assert.equal(status('income', {}, couple({}, over)), '부적합');
   assert.equal(status('income', {}, couple({}, { ...over, pregnant: true })), '확인 필요');
+  assert.equal(status('income', {}, couple({}, { ...over, lowIncomeEligible: true })), '확인 필요');
   assert.equal(
-    status('income', {}, couple({}, { ...over, nearPovertyEligible: true })),
-    '확인 필요',
-  );
-  assert.equal(
-    status('assets', {}, couple({}, { totalAssetsKrw: 9e8, benefitRecipient: true })),
+    status('assets', {}, couple({}, { totalAssetsKrw: 9e8, lowIncomeEligible: true })),
     '확인 필요',
   );
 });
@@ -291,8 +280,10 @@ test('targets match any group the household can be recognized in', () => {
     target(['고령자'], { marriage_status: 'other' }, { applicantBirthYear: 1960 }),
     '적합',
   );
-  assert.equal(target(['한부모가족'], {}, { singleParent: false }), '부적합');
-  assert.equal(target(['수급자·차상위'], {}, { benefitRecipient: true }), '적합');
+  assert.equal(target(['한부모가족']), '확인 필요');
+  assert.equal(target(['수급자·차상위'], {}, { lowIncomeEligible: true }), '적합');
+  assert.equal(target(['수급자·차상위'], {}, { lowIncomeEligible: false }), '부적합');
+  assert.equal(target(['수급자·차상위'], {}, { lowIncomeEligible: null }), '확인 필요');
 });
 
 test('a target is never rejected by a standard the notice does not state', () => {
@@ -323,7 +314,7 @@ test('a supply type without an income or asset limit keeps the notice open', () 
 });
 
 test('targets read children', () => {
-  const child = (bornOn) => ({ bornOn, adoptedOn: null });
+  const child = (bornOn) => ({ bornOn });
   const target = (group, children, pregnant = false) =>
     status('target', { targetGroups: [group] }, couple({}, { children, pregnant }));
   assert.equal(target('신생아가구', [child('2025-02-01')]), '적합');
@@ -372,7 +363,7 @@ test('an exemption for welfare households is not a tier for everyone', () => {
   assert.equal(status('assets', facts, couple()), '적합');
   assert.equal(status('income', facts, couple({}, over)), '부적합');
   assert.equal(status('assets', facts, couple({}, over)), '부적합');
-  const recipient = couple({}, { ...over, benefitRecipient: true });
+  const recipient = couple({}, { ...over, lowIncomeEligible: true });
   assert.equal(status('income', facts, recipient), '확인 필요');
   assert.equal(status('assets', facts, recipient), '확인 필요');
 });

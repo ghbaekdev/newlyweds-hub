@@ -13,7 +13,7 @@ const yearPattern = /^[0-9]{1,4}$/;
 
 type MonthPickerProps = {
   id: string;
-  name: string;
+  name?: string;
   label: string;
   value: string;
   onValueChange: (value: string) => void;
@@ -46,7 +46,7 @@ export default function MonthPicker({
 
   return (
     <Popover.Root open={open} onOpenChange={changeOpen}>
-      <input type="hidden" name={name} value={value} disabled={disabled} />
+      {name && <input type="hidden" name={name} value={value} disabled={disabled} />}
       <Popover.Trigger asChild>
         <Button
           id={id}

@@ -105,15 +105,13 @@ function guaranteeChecks(
   const { profile } = context;
   const married = profile?.marriage_status === 'married';
   const ownership = any(
-    owned(profile?.applicant_home_ownership),
+    owned(profile?.housing_conditions?.householdHomeOwnership),
     answers.applicantOwnsRight,
-    ...(married || !profile?.marriage_status
-      ? [owned(profile?.partner_home_ownership), answers.partnerOwnsRight]
-      : []),
+    ...(married || !profile?.marriage_status ? [answers.partnerOwnsRight] : []),
   );
   const household = [
     check(profile?.marriage_status ? true : undefined, '법적 혼인 상태와 소득 산정 대상'),
-    check(invert(ownership), '신청인과 해당 배우자의 무주택 요건(분양권·입주권 포함)'),
+    check(invert(ownership), '세대 전원의 무주택 요건(분양권·입주권 포함)'),
   ];
   const marriage = withinMarriageYears(context, asOf, 7);
   const incomeRoutes = [

@@ -20,9 +20,9 @@ insert into public.account_profiles (user_id, display_name) values
   ('af010000-0000-4000-8000-000000000001', 'first account'),
   ('af010000-0000-4000-8000-000000000002', 'second account');
 
-insert into public.household_profiles (user_id, applicant_monthly_income_krw) values
-  ('af010000-0000-4000-8000-000000000001', 0),
-  ('af010000-0000-4000-8000-000000000002', 1000);
+insert into public.household_profiles (user_id, housing_conditions) values
+  ('af010000-0000-4000-8000-000000000001', '{"assessedHouseholdIncomeKrw":0}'),
+  ('af010000-0000-4000-8000-000000000002', '{"assessedHouseholdIncomeKrw":1000}');
 
 insert into public.saved_housing_notices (user_id, notice_slug, title, kind, location) values
   ('af010000-0000-4000-8000-000000000001', 'rent-1', 'first notice', '임대', '서울'),
@@ -49,7 +49,7 @@ select throws_ok($sql$insert into public.saved_housing_notices (user_id, notice_
   '42501', 'new row violates row-level security policy for table "saved_housing_notices"',
   'another account cannot save on behalf of an owner');
 select ok((select count(*) = 1 from public.account_profiles), 'own display name visible before withdrawal');
-select ok((select count(*) = 1 and min(applicant_monthly_income_krw) = 0
+select ok((select count(*) = 1 and min((housing_conditions->>'assessedHouseholdIncomeKrw')::bigint) = 0
   from public.household_profiles), 'own household only and zero income are preserved');
 set local "request.jwt.claims" = '{"sub":"af010000-0000-4000-8000-000000000001","session_id":"af020000-0000-4000-8000-000000000003"}';
 select ok(not public.is_active_service_account(), 'a revoked or missing session cannot access private data');

@@ -1,4 +1,5 @@
 import type { HousingConditions } from '../model/types';
+import { upgradeHousingConditions } from './upgradeHousingConditions.ts';
 
 const money = [
   'depositCapKrw',
@@ -12,12 +13,8 @@ const birthYears = ['applicantBirthYear', 'partnerBirthYear'] as const;
 const flags = [
   'dualIncome',
   'hasVehicle',
-  'singleParent',
-  'supportedSingleParent',
   'pregnant',
-  'accessibleHousingEligible',
-  'benefitRecipient',
-  'nearPovertyEligible',
+  'lowIncomeEligible',
   'hasHousingSubscription',
 ] as const;
 
@@ -46,24 +43,14 @@ function isBirthYear(value: unknown) {
 function validChild(value: unknown) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const child = value as Record<string, unknown>;
-  return (
-    Object.keys(child).length === 2 &&
-    isDateOrMonth(child.bornOn) &&
-    isDateOrMonth(child.adoptedOn) &&
-    (!child.bornOn ||
-      !child.adoptedOn ||
-      child.bornOn.slice(0, 7) <= child.adoptedOn.slice(0, 7)) &&
-    (!child.bornOn ||
-      !child.adoptedOn ||
-      child.bornOn.length !== child.adoptedOn.length ||
-      child.bornOn <= child.adoptedOn)
-  );
+  return Object.keys(child).length === 1 && isDateOrMonth(child.bornOn);
 }
 
 export function parseHousingConditions(value: unknown): HousingConditions | null | undefined {
   if (value === null) return null;
   if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
-  for (const [key, entry] of Object.entries(value)) {
+  const upgraded = upgradeHousingConditions(value as Record<string, unknown>);
+  for (const [key, entry] of Object.entries(upgraded)) {
     if ((money as readonly string[]).includes(key)) {
       if (
         entry !== null &&
@@ -75,7 +62,8 @@ export function parseHousingConditions(value: unknown): HousingConditions | null
     } else if ((flags as readonly string[]).includes(key)) {
       if (entry !== null && typeof entry !== 'boolean') return undefined;
     } else if (key === 'householdHomeOwnership') {
-      if (![null, 'owned', 'not_owned', 'unknown'].includes(entry)) return undefined;
+      if (![null, 'owned', 'not_owned', 'unknown'].includes(entry as string | null))
+        return undefined;
     } else if (key === 'children') {
       if (
         entry !== null &&
@@ -84,7 +72,7 @@ export function parseHousingConditions(value: unknown): HousingConditions | null
         return undefined;
     } else return undefined;
   }
-  const result = value as HousingConditions;
+  const result = upgraded as HousingConditions;
   if (result.hasVehicle === false && result.vehicleValueKrw != null && result.vehicleValueKrw > 0)
     return undefined;
   if (result.hasHousingSubscription === false && (result.subscriptionPayments ?? 0) > 0)

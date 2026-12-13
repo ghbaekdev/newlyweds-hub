@@ -72,7 +72,7 @@ app/housing/sales/{page,loading}.tsx, app/housing/sales/[id]/{page,loading}.tsx
 
 ---
 
-### 작업 1: 임대 목록과 PDF 정리 대상 나누기
+### Task 1: 임대 목록과 PDF 정리 대상 나누기
 
 **파일:**
 
@@ -115,7 +115,7 @@ test('sale notices are organized nationwide but stay out of the rental list', ()
 
 ---
 
-### 작업 2: 청약홈 응답을 분양 공고로 정규화
+### Task 2: 청약홈 응답을 분양 공고로 정규화
 
 **파일:**
 
@@ -187,7 +187,7 @@ assert.equal(parseRate(null), null);
 
 ---
 
-### 작업 3: 카탈로그 공고와 묶기
+### Task 3: 카탈로그 공고와 묶기
 
 **파일:** 생성 `entities/sale-notices/lib/linkSaleNotices.ts`와 테스트
 
@@ -230,7 +230,7 @@ const squash = (value: string) =>
 
 ---
 
-### 작업 4: 수집과 저장
+### Task 4: 수집과 저장
 
 **파일:**
 
@@ -254,7 +254,7 @@ const squash = (value: string) =>
 
 ---
 
-### 작업 5: 분양 목록 데이터
+### Task 5: 분양 목록 데이터
 
 **파일:** 생성 `entities/sale-notices/api/getSaleSnapshot.ts`, `lib/{saleStatus,listSales,saleRegionMarks,formatSale}.ts`와 테스트
 
@@ -292,7 +292,7 @@ formatManwon(value: number): string
 
 ---
 
-### 작업 6: 분양 목록 화면
+### Task 6: 분양 목록 화면
 
 **파일:**
 
@@ -317,7 +317,7 @@ formatManwon(value: number): string
 
 ---
 
-### 작업 7: 분양 상세 화면
+### Task 7: 분양 상세 화면
 
 **파일:** 생성 `widgets/sale-notice-details/lib/saleDetailToc.ts`와 테스트, `widgets/sale-notice-details/ui/SaleDetailSections.tsx`, `views/sale-notices/ui/SaleNoticeView.tsx`, `app/housing/sales/[id]/{page,loading}.tsx`. 수정 `app/_lib/seo.ts`, `app/sitemap.ts`
 
@@ -338,7 +338,7 @@ formatManwon(value: number): string
 
 ---
 
-### 작업 8: 쓰지 않는 청약홈·마이홈 조회 지우기
+### Task 8: 쓰지 않는 청약홈·마이홈 조회 지우기
 
 - [ ] **1.** `grep -rnE "loadApplyhome|loadHousing|loadMyhome|housingClient|HousingSnapshot|ApplyhomeItem|MyhomeItem|NEWLYWED_TOWN_HOUSE_TYPE|/api/housing[^/]" app entities features widgets views shared scripts`로 남은 사용처가 지울 파일뿐인지 확인한다. 다른 사용처가 있으면 멈추고 알린다.
 - [ ] **2. 삭제:** `app/api/housing/route.ts`, `entities/housing-notices/api/{housingClient,loadApplyhome,loadHousing,loadMyhome}.ts`, `model/types.ts`의 `MyhomeKind` 외 타입·상수. `app/api/housing/muse/*`, `isNewlywedNotice`, `mapLimit`은 남긴다.
@@ -346,7 +346,7 @@ formatManwon(value: number): string
 
 ---
 
-### 작업 9: 문서와 전체 확인
+### Task 9: 문서와 전체 확인
 
 - [ ] **1. 문서.** `architecture.md`(도메인 표, `scripts/applyhome/`), `patterns.md`(사라진 `/housing` 새로고침 예시를 다른 실제 예시로), `conventions.md`(`loadHousing` 예시), `commands.md`(분양 수집, 새 마이그레이션, 전국 분양 정리 대상과 순서).
 - [ ] **2. 자동 확인.** 전체 테스트, `pnpm lint`, `pnpm format:check`, `npx tsc --noEmit`, `pnpm build`.

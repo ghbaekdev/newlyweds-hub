@@ -1,6 +1,6 @@
 # newlyweds-hub - Development Guide
 
-Next.js 16 기반 신혼부부 혜택·주택 공고 탐색 서비스 (FSD 아키텍처, 서버 우선)
+내집알림: Next.js 16 기반 청년·신혼부부 주거·생활 혜택 플랫폼 (FSD 아키텍처, 서버 우선)
 
 규칙의 원본은 `livekit-agent-builder/agent-builder-web`이다. 이 프로젝트는 서버 컴포넌트 + `"use cache"` + `server-only` Supabase로 데이터를 가져오므로 axios·React Query 관련 규칙은 서버 우선 방식으로 바꿔 적용한다.
 

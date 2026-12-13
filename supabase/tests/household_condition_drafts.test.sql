@@ -1,7 +1,12 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(9);
+select plan(13);
+
+select hasnt_column('public', 'household_profiles', 'applicant_monthly_income_krw', 'applicant_monthly_income_krw is replaced by a household answer');
+select hasnt_column('public', 'household_profiles', 'partner_monthly_income_krw', 'partner_monthly_income_krw is replaced by a household answer');
+select hasnt_column('public', 'household_profiles', 'applicant_home_ownership', 'applicant_home_ownership is replaced by a household answer');
+select hasnt_column('public', 'household_profiles', 'partner_home_ownership', 'partner_home_ownership is replaced by a household answer');
 
 insert into auth.users (id, aud, role) values
   ('af110000-0000-4000-8000-000000000001', 'authenticated', 'authenticated'),

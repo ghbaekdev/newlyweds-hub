@@ -70,7 +70,7 @@ const 브릭스 = {
 const row = (notice) => ({
   notice_slug: notice.slug,
   document_version: housingDocumentVersion(notice),
-  schema_version: 3,
+  schema_version: 2,
   locations: [브릭스],
 });
 const found = (address) => ({

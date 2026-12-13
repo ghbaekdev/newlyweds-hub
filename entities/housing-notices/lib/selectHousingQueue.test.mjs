@@ -27,7 +27,7 @@ const notice = (slug, fields) => ({
 const row = (item) => ({
   notice_slug: item.slug,
   document_version: housingDocumentVersion(item),
-  schema_version: 3,
+  schema_version: 2,
 });
 const input = (fields) => ({
   notices: [notice('gh-1')],
@@ -144,7 +144,7 @@ test('missing schema_version counts as 1', () => {
 
 test('current schema detail is published', () => {
   const a = notice('gh-1');
-  const details = [schemaRow(a, 3)];
+  const details = [schemaRow(a, 2)];
   assert.equal(
     submissionOutcome(input({ details }), 'gh-1', housingDocumentVersion(a)),
     'published',
@@ -154,13 +154,35 @@ test('current schema detail is published', () => {
 test('rejections are counted per schema version', () => {
   const a = notice('gh-1');
   assert.equal(countRejections(a, Array(3).fill(schemaRow(a, 1))), 0);
-  assert.equal(countRejections(a, Array(3).fill(schemaRow(a, 3))), 3);
+  assert.equal(countRejections(a, Array(3).fill(schemaRow(a, 2))), 3);
 });
 
 test('notices without a detail come before old-schema re-extraction', () => {
   const a = notice('a', { endsOn: '2026-12-15' });
   const b = notice('b', { endsOn: '2026-12-30' });
   assert.deepEqual(slugs({ notices: [a, b], details: [schemaRow(a, 1)] }), ['b', 'a']);
+});
+
+test('a current detail that left locations empty without a reason goes back to the queue', () => {
+  const a = notice('gh-1');
+  const pending = (detail) =>
+    pendingHousingNotices({ notices: [a], details: [detail], rejections: [], now }).length;
+  const current = schemaRow(a, 2);
+  assert.equal(pending({ ...current, first_location: null, unresolved: [], tenure: '월세' }), 1);
+  assert.equal(
+    pending({ ...current, first_location: null, unresolved: ['주소가 없어요.'], tenure: '월세' }),
+    0,
+  );
+  assert.equal(
+    pending({ ...current, first_location: null, unresolved: ['주소가 없어요.'], tenure: '분양' }),
+    1,
+  );
+  assert.equal(
+    pending({ ...current, first_location: { name: 'A' }, unresolved: [], tenure: '분양' }),
+    0,
+  );
+  // 위치 열을 읽지 않은 행은 판단하지 않는다.
+  assert.equal(pending(current), 0);
 });
 
 test('daily limit can be overridden', () => {

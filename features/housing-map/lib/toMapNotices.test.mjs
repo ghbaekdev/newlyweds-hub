@@ -163,7 +163,7 @@ const facts = (fields) => ({
 const factsRow = (notice, value) => ({
   notice_slug: notice.slug,
   document_version: housingDocumentVersion(notice),
-  schema_version: 3,
+  schema_version: 2,
   facts: value,
   organized_at: '',
 });
@@ -200,7 +200,7 @@ const input = ({ rentals = [], catalog = [], sales = [], ...fields }) => ({
 const placed = (fields) =>
   input({
     rentals: [rental],
-    locations: [row(rental, 3, [브릭스])],
+    locations: [row(rental, 2, [브릭스])],
     geocoded: [found('서울특별시 서초구 방배동 1955')],
     ...fields,
   });
@@ -239,16 +239,16 @@ test('old-schema or missing locations keep a rental off the map', () => {
   );
   assert.deepEqual(toMapNotices(input({ rentals: [rental], geocoded })), []);
   assert.deepEqual(
-    toMapNotices(input({ rentals: [rental], locations: [row(rental, 3, null)], geocoded })),
+    toMapNotices(input({ rentals: [rental], locations: [row(rental, 2, null)], geocoded })),
     [],
   );
-  const stale = { ...row(rental, 3, [브릭스]), document_version: 'old' };
+  const stale = { ...row(rental, 2, [브릭스]), document_version: 'old' };
   assert.deepEqual(toMapNotices(input({ rentals: [rental], locations: [stale], geocoded })), []);
 });
 
 test('toMapNotices drops notices with no positioned place', () => {
   assert.deepEqual(
-    toMapNotices(input({ rentals: [rental], locations: [row(rental, 3, [브릭스])], geocoded: [] })),
+    toMapNotices(input({ rentals: [rental], locations: [row(rental, 2, [브릭스])], geocoded: [] })),
     [],
   );
   assert.deepEqual(
@@ -258,7 +258,7 @@ test('toMapNotices drops notices with no positioned place', () => {
   const two = toMapNotices(
     input({
       rentals: [rental],
-      locations: [row(rental, 3, [브릭스, 이수])],
+      locations: [row(rental, 2, [브릭스, 이수])],
       geocoded: [found(브릭스.address)],
     }),
   );
@@ -302,7 +302,7 @@ test('catalog sale uses its location rows', () => {
   const [n] = toMapNotices(
     input({
       catalog: [catalogSale],
-      locations: [row(catalogSale, 3, [브릭스])],
+      locations: [row(catalogSale, 2, [브릭스])],
       geocoded: [found(브릭스.address)],
     }),
   );
@@ -342,7 +342,7 @@ test('closed notices stay on the map as 접수 종료, however long ago they clo
       rentals: [closedRental],
       catalog: [closedCatalogSale],
       sales: [closedSale],
-      locations: [row(closedRental, 3, [브릭스]), row(closedCatalogSale, 3, [이수])],
+      locations: [row(closedRental, 2, [브릭스]), row(closedCatalogSale, 2, [이수])],
       geocoded: [found(브릭스.address), found(이수.address), found(applyhome.address)],
     }),
   );
@@ -363,7 +363,7 @@ test('closed rentals outside the capital area, duplicated or cancelled stay off 
   ]) {
     const notice = { ...closed, ...fields };
     assert.deepEqual(
-      toMapNotices(input({ rentals: [notice], locations: [row(notice, 3, [브릭스])], geocoded })),
+      toMapNotices(input({ rentals: [notice], locations: [row(notice, 2, [브릭스])], geocoded })),
       [],
       JSON.stringify(fields),
     );
@@ -423,7 +423,7 @@ test('a 전세 rental reads an empty monthly rent as 0, a 월세 rental keeps nu
   const rentOf = (tenure) =>
     toMapNotices(
       placed({
-        locations: [row(rental, 3, [empty])],
+        locations: [row(rental, 2, [empty])],
         facts: [factsRow(rental, facts({ tenure }))],
       }),
     )[0].places[0].units[0].monthlyRentKrw;
@@ -433,7 +433,7 @@ test('a 전세 rental reads an empty monthly rent as 0, a 월세 rental keeps nu
     filterMapNotices(
       toMapNotices(
         placed({
-          locations: [row(rental, 3, [empty])],
+          locations: [row(rental, 2, [empty])],
           facts: [factsRow(rental, facts({ tenure }))],
         }),
       ),
@@ -453,7 +453,7 @@ test('a catalog sale linked to an Applyhome notice is shown once, as the Applyho
     input({
       catalog: [catalogSale],
       sales: [linked],
-      locations: [row(catalogSale, 3, [브릭스])],
+      locations: [row(catalogSale, 2, [브릭스])],
       geocoded: [found(브릭스.address), found(applyhome.address)],
     }),
   );

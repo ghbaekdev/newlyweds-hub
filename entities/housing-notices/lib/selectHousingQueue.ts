@@ -1,4 +1,4 @@
-import { HOUSING_DETAIL_SCHEMA } from '../model/housingDetail.ts';
+import { HOUSING_DETAIL_SCHEMA, HousingTenure } from '../model/housingDetail.ts';
 import type { MyhomeCatalogItem } from '../model/myhomeCatalog';
 import { currentHousingDetail } from './currentHousingDetail.ts';
 import { housingApplicationPeriod } from './housingApplicationPeriod.ts';
@@ -16,14 +16,31 @@ export const SubmissionOutcome = {
 } as const;
 export type SubmissionOutcome = (typeof SubmissionOutcome)[keyof typeof SubmissionOutcome];
 
-/** schema_version이 없으면(마이그레이션 전) 1로 본다. */
+/**
+ * schema_version이 없으면(마이그레이션 전) 1로 본다.
+ * 위치 열(`first_location`, `unresolved`, `tenure`)은 게시된 상세를 읽을 때만 있다.
+ */
 export type DocumentRow = {
   notice_slug: string;
   document_version: string;
   schema_version?: number;
+  /** `result->locations->0`. 비어 있으면 null */
+  first_location?: unknown;
+  unresolved?: unknown;
+  tenure?: unknown;
 };
 
 const isCurrentSchema = (row: DocumentRow) => (row.schema_version ?? 1) === HOUSING_DETAIL_SCHEMA;
+
+/**
+ * 지금 검사(checkHousingDetail)라면 받지 않았을 빈 위치. 분양은 늘 단지가 있고,
+ * 임대는 이유를 unresolved에 적었을 때만 비울 수 있다. 위치 열을 읽지 않은 행은 판단하지 않는다.
+ */
+const lacksLocations = (row: DocumentRow) =>
+  row.first_location === null &&
+  (row.tenure === HousingTenure.SALE ||
+    !Array.isArray(row.unresolved) ||
+    row.unresolved.length === 0);
 
 /** 하루 게시 상한. 환경 변수 값이 양의 정수면 그 값, 아니면 기본값이다. */
 export function housingDailyLimit(env?: string) {
@@ -55,7 +72,7 @@ function findDetail(notice: MyhomeCatalogItem, details: DocumentRow[]) {
 /** 현재 원문이고 현재 규격인 상세만. 옛 규격 상세는 화면에는 남지만 다시 정리 대상이다. */
 function findCurrent(notice: MyhomeCatalogItem, details: DocumentRow[]) {
   const detail = findDetail(notice, details);
-  return detail && isCurrentSchema(detail) ? detail : undefined;
+  return detail && isCurrentSchema(detail) && !lacksLocations(detail) ? detail : undefined;
 }
 
 export function pendingHousingNotices({ notices, details, rejections, now }: QueueInput) {

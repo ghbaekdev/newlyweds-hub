@@ -294,10 +294,25 @@ export function rebaseConditionDraft(
   return removeFields(draft, fields, housing);
 }
 
+/** 앞선 답변에 따라 화면에 보이는 주택 조건. 보이지 않는 답은 저장하지도 지우지도 않는다. */
+export function visibleHousingKeys(
+  step: number,
+  marriageStatus: HouseholdProfile['marriage_status'] | undefined,
+  submitted: HousingConditions,
+): HousingKey[] {
+  return (conditionQuestions[step]?.housing ?? []).filter((key) => {
+    if (key === 'partnerBirthYear' || key === 'dualIncome') return hasPartner(marriageStatus);
+    if (key === 'vehicleValueKrw') return submitted.hasVehicle === true;
+    if (key === 'subscriptionPayments') return submitted.hasHousingSubscription === true;
+    return true;
+  });
+}
+
 export function readConditionStep(
   step: number,
   form: FormData,
   regions: Record<string, readonly string[]>,
+  marriageStatus: HouseholdProfile['marriage_status'] = null,
 ) {
   const question = conditionQuestions[step];
   const error = '입력한 조건을 다시 확인해 주세요.';
@@ -309,6 +324,7 @@ export function readConditionStep(
       for (const value of form.getAll(name)) scoped.append(name, value);
     }
   }
+  let visibleHousing: HousingKey[] = [];
   if (question.housing.length) {
     try {
       const raw = form.get('housing_conditions');
@@ -324,13 +340,12 @@ export function readConditionStep(
           else housing[key] = amount;
         }
       }
-      if (housing.hasVehicle === false) delete housing.vehicleValueKrw;
-      if (housing.hasHousingSubscription === false) delete housing.subscriptionPayments;
+      visibleHousing = visibleHousingKeys(step, marriageStatus, housing);
       scoped.set(
         'housing_conditions',
         JSON.stringify(
           Object.fromEntries(
-            question.housing
+            visibleHousing
               .filter((key) => Object.hasOwn(housing, key))
               .map((key) => [key, housing[key]]),
           ),
@@ -344,6 +359,7 @@ export function readConditionStep(
   if (parsed.error !== null) return { error: parsed.error };
   return {
     error: null,
+    visibleHousing,
     patch: {
       ...questionFields(parsed.data, question.fields),
       ...(question.housing.length && { housing_conditions: parsed.data.housing_conditions }),
@@ -359,41 +375,39 @@ export function readConditionGroup(
 ) {
   let patch: ConditionPatch = {};
   for (const step of steps) {
-    if (!conditionSteps({ ...base, ...patch }).includes(step)) continue;
-    const parsed = readConditionStep(step, form, regions);
+    const current = { ...base, ...patch };
+    if (!conditionSteps(current).includes(step)) continue;
+    const parsed = readConditionStep(step, form, regions, current.marriage_status);
     if (parsed.error != null) return { error: parsed.error };
-    patch = overlayConditionPatch(patch, changedConditionFields(parsed.patch, base));
+    patch = overlayConditionPatch(
+      patch,
+      changedConditionFields(parsed.patch, base, parsed.visibleHousing),
+    );
   }
   return { error: null, patch } as const;
 }
 
+/** 기준과 달라진 답만 남긴다. 보이는 답이 비었는데 기준에 있으면 지운 것으로 본다. */
 export function changedConditionFields(
   candidate: ConditionPatch,
   base: ConditionPatch | null,
+  visibleHousing: readonly HousingKey[] = [],
 ): ConditionPatch {
-  const values = Object.entries(candidate).filter(
-    ([key, value]) =>
-      key !== 'housing_conditions' &&
-      key !== 'clearHousing' &&
-      value != null &&
-      (!Array.isArray(value) || value.length > 0) &&
-      JSON.stringify(value) !== JSON.stringify(base?.[key as ProfileKey]),
+  const { housing_conditions: submitted, ...fields } = candidate;
+  const saved = base?.housing_conditions;
+  const values = Object.entries(fields).filter(([key, value]) => {
+    const empty = Array.isArray(value) ? [] : null;
+    return JSON.stringify(value) !== JSON.stringify(base?.[key as ProfileKey] ?? empty);
+  });
+  const housing = Object.entries(submitted ?? {}).filter(
+    ([key, value]) => JSON.stringify(value) !== JSON.stringify(saved?.[key as HousingKey]),
   );
-  for (const prefix of ['applicant', 'partner'] as const) {
-    const district = `${prefix}_residence_district` as const;
-    if (
-      values.some(([key]) => key === `${prefix}_residence_province`) &&
-      candidate[district] === null
-    ) {
-      values.push([district, null]);
-    }
-  }
-  const housing = Object.entries(candidate.housing_conditions ?? {}).filter(
-    ([key, value]) =>
-      JSON.stringify(value) !== JSON.stringify(base?.housing_conditions?.[key as HousingKey]),
+  const clearHousing = visibleHousing.filter(
+    (key) => saved?.[key] !== undefined && submitted?.[key] === undefined,
   );
   return {
     ...Object.fromEntries(values),
     ...(housing.length && { housing_conditions: Object.fromEntries(housing) }),
+    ...(clearHousing.length && { clearHousing }),
   };
 }

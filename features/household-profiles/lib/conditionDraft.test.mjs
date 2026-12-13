@@ -17,7 +17,8 @@ test('validates only the submitted question and preserves an explicit zero budge
   form.set('household_size', 'invalid');
   form.set('housing_conditions', '{"depositCapKrw":0,"totalAssetsKrw":-1}');
   const result = readConditionStep(1, form, regions);
-  assert.deepEqual(result, { error: null, patch: { housing_conditions: { depositCapKrw: 0 } } });
+  assert.equal(result.error, null);
+  assert.deepEqual(result.patch, { housing_conditions: { depositCapKrw: 0 } });
 });
 
 test('removes only answers dependent on a changed marriage status', () => {
@@ -122,12 +123,9 @@ test('birth years are saved with the household size and the partner year follows
   const form = new FormData();
   form.set('household_size', '2');
   form.set('housing_conditions', '{"applicantBirthYear":1991,"partnerBirthYear":1993}');
-  assert.deepEqual(readConditionStep(4, form, regions), {
-    error: null,
-    patch: {
-      household_size: 2,
-      housing_conditions: { applicantBirthYear: 1991, partnerBirthYear: 1993 },
-    },
+  assert.deepEqual(readConditionStep(4, form, regions, 'married').patch, {
+    household_size: 2,
+    housing_conditions: { applicantBirthYear: 1991, partnerBirthYear: 1993 },
   });
 
   const base = {
@@ -168,4 +166,59 @@ test('a draft saved by the previous version still merges', () => {
   });
   assert.equal(profile.household_size, 2);
   assert.equal(profile.housing_conditions.depositCapKrw, 0);
+});
+
+test('emptying a visible answer clears it and leaves untouched blanks out of the patch', () => {
+  const form = new FormData();
+  form.set('housing_conditions', '{}');
+  form.set('depositCapManwon', '');
+  form.set('monthlyRentCapManwon', '');
+  const base = { desired_regions: ['경기도'], housing_conditions: { depositCapKrw: 10_000 } };
+  assert.deepEqual(readConditionGroup([0, 1], form, regions, base).patch, {
+    desired_regions: [],
+    clearHousing: ['depositCapKrw'],
+  });
+});
+test('hidden partner answers are neither cleared nor saved', () => {
+  const form = new FormData();
+  form.set('marriage_status', 'other');
+  form.set('household_size', '1');
+  form.set('housing_conditions', '{"partnerBirthYear":1990}');
+  const base = {
+    marriage_status: 'other',
+    household_size: 1,
+    housing_conditions: { partnerBirthYear: 1993 },
+  };
+  assert.deepEqual(readConditionGroup([2, 3, 4, 5], form, regions, base).patch, {});
+});
+test('a vehicle value is dropped unless a vehicle is confirmed', () => {
+  for (const housing of [
+    '{"vehicleValueKrw":5}',
+    '{"hasVehicle":null,"vehicleValueKrw":5}',
+    '{"hasVehicle":false,"vehicleValueKrw":5}',
+  ]) {
+    const form = new FormData();
+    form.set('housing_conditions', housing);
+    const { patch } = readConditionStep(7, form, regions);
+    assert.equal(Object.hasOwn(patch.housing_conditions ?? {}, 'vehicleValueKrw'), false);
+  }
+});
+test('"잘 모르겠어요" is an answer, not a blank', () => {
+  const form = new FormData();
+  form.set('housing_conditions', '{"hasVehicle":null}');
+  assert.deepEqual(
+    readConditionGroup([7], form, regions, {
+      housing_conditions: { hasVehicle: true, vehicleValueKrw: 5 },
+    }).patch,
+    { housing_conditions: { hasVehicle: null } },
+  );
+});
+test('clearing the marriage status also removes the registration date', () => {
+  const form = new FormData();
+  form.set('marriage_status', '');
+  form.set('housing_conditions', '{}');
+  const base = { marriage_status: 'married', marriage_registered_on: '2025-01-01' };
+  const { patch } = readConditionGroup([2, 3, 4, 5], form, regions, base);
+  assert.deepEqual(patch, { marriage_status: null });
+  assert.equal(mergeConditionProfile(base, patch).profile.marriage_registered_on, null);
 });

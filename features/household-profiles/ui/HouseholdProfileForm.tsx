@@ -24,7 +24,6 @@ import {
   mergeConditionProfile,
   reviewStep,
 } from '../lib/conditionDraft';
-import { conditionSummary, unenteredCondition } from '../lib/conditionSummary';
 import { MarriageStatusChoice } from '../lib/parseHouseholdProfile';
 import { updateConditionDraft } from '../model/updateConditionDraft';
 import ConditionAnswers from './ConditionAnswers';
@@ -83,7 +82,6 @@ export default function HouseholdProfileForm({
   const [editingReview, setEditingReview] = useState(false);
   const [state, setState] = useState<Result | null>(null);
   const [pending, setPending] = useState(false);
-  const [clearField, setClearField] = useState('');
   const [reviewFrom, setReviewFrom] = useState<number>();
   const [preview, setPreview] = useState<
     NonNullable<Extract<Result, { error: null }>['preview']> & {
@@ -102,7 +100,7 @@ export default function HouseholdProfileForm({
 
   async function run(intent: Intent) {
     if (!formRef.current || pending) return;
-    if (intent === 'next' || intent === 'review' || (intent === 'previewItem' && !clearField)) {
+    if (intent === 'next' || intent === 'review' || intent === 'previewItem') {
       const invalid = formRef.current.querySelector<HTMLInputElement>(
         '[data-step]:not([hidden]) input:invalid',
       );
@@ -113,8 +111,6 @@ export default function HouseholdProfileForm({
     }
 
     const form = intent === 'applyItem' && preview ? preview.form : new FormData(formRef.current);
-    if ((intent === 'clear' || intent === 'previewItem') && clearField)
-      form.set('clearField', clearField);
     const payload = JSON.stringify([intent, step, [...form]]);
     const requestId = retry.current?.payload === payload ? retry.current.id : crypto.randomUUID();
     retry.current = { id: requestId, payload };
@@ -136,7 +132,6 @@ export default function HouseholdProfileForm({
       }
       if (result.version) setVersion(result.version);
       setDraft(result.draft ?? null);
-      setClearField('');
       if (intent === 'review') setReviewFrom(step);
       setEditingReview(false);
       const next = intent === 'review' ? reviewStep : (result.draft?.nextStep ?? 0);
@@ -164,9 +159,6 @@ export default function HouseholdProfileForm({
     );
   }
 
-  const entered = visibleQuestions
-    .flatMap((question) => conditionSummary(profile, question))
-    .filter(({ value }) => value !== unenteredCondition);
   const showStepActions = item === undefined && step !== reviewStep && !editingReview;
   const hasChanges = Object.keys(draft?.patch ?? {}).length > 0;
   return (
@@ -186,7 +178,6 @@ export default function HouseholdProfileForm({
                   onClick={() => {
                     focusStep.current = true;
                     setState(null);
-                    setClearField('');
                     const previous =
                       step === reviewStep
                         ? (reviewFrom ?? conditionGroups.at(-1)?.steps[0] ?? 0)
@@ -256,32 +247,6 @@ export default function HouseholdProfileForm({
               profile={profile}
               questions={questions}
             />
-          </div>
-        )}
-        {!preview && entered.length > 0 && (
-          <div className="border-hub-line grid gap-2 border-t pt-3 sm:flex sm:items-end">
-            <Label className="grid gap-1 text-sm">
-              지울 답변
-              <Select aria-label="지울 답변" value={clearField} onValueChange={setClearField}>
-                <SelectItem value="">선택 안 함</SelectItem>
-                {entered.map(({ key, label }) => (
-                  <SelectItem key={key} value={key}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </Select>
-            </Label>
-            {item === undefined && (
-              <Button
-                type="button"
-                variant="secondary"
-                className="disabled:border-hub-line disabled:bg-hub-soft disabled:text-hub-muted min-h-11 shrink-0 rounded-md px-3 text-sm font-semibold enabled:cursor-pointer"
-                disabled={!clearField}
-                onClick={() => void run('clear')}
-              >
-                초안에서 지우기
-              </Button>
-            )}
           </div>
         )}
         {(preview || step === reviewStep) && (
@@ -386,9 +351,7 @@ export default function HouseholdProfileForm({
                 : preview
                   ? '변경사항 적용'
                   : item !== undefined
-                    ? clearField
-                      ? '삭제 내용 확인'
-                      : '변경사항 확인'
+                    ? '변경사항 확인'
                     : step === reviewStep
                       ? afterSave.startsWith('/housing')
                         ? '저장하고 맞춤 공고 보기'

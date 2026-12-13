@@ -1,6 +1,7 @@
 import { revalidateTag } from 'next/cache';
 
 import { BENEFITS_CACHE_TAG } from '@/entities/benefits/model/cacheTags';
+import { GEOCODED_ADDRESSES_CACHE_TAG } from '@/entities/geocoded-addresses/model/cacheTags';
 import { GOV24_SERVICES_CACHE_TAG } from '@/entities/gov24-services/model/cacheTags';
 import { HousingCacheTag } from '@/entities/housing-notices/model/cacheTags';
 import { SALE_NOTICES_CACHE_TAG } from '@/entities/sale-notices/model/cacheTags';
@@ -12,6 +13,7 @@ const CACHE_TAGS = new Set<string>([
   SALE_NOTICES_CACHE_TAG,
   BENEFITS_CACHE_TAG,
   GOV24_SERVICES_CACHE_TAG,
+  GEOCODED_ADDRESSES_CACHE_TAG,
 ]);
 
 const noStore = (body: object, status = 200) =>

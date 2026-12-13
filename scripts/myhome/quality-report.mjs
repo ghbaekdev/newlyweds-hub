@@ -11,7 +11,7 @@ import {
   countRejections,
   HOUSING_MAX_REJECTIONS,
 } from '../../entities/housing-notices/lib/selectHousingQueue.ts';
-import { checkFactNumbers } from './fact-numbers.mjs';
+import { checkFactNumbers, checkTableNumbers } from './fact-numbers.mjs';
 import { createPublicationClient, readDocumentText } from './sync.mjs';
 
 const directory = path.resolve(process.env.MYHOME_DATA_DIR || '.cache/myhome');
@@ -32,7 +32,10 @@ async function checkDetail(client, notice, detail) {
       pages: (await readDocumentText(directory, notice, document)).pages,
     })),
   );
-  const numbers = checkFactNumbers(detail.facts, documents);
+  const numbers = [
+    ...checkFactNumbers(detail.facts, documents),
+    ...checkTableNumbers(detail.sections, documents),
+  ];
   const issues = numbers.filter(({ status }) => status !== 'found');
   const quality = { checkedAt: new Date().toISOString(), total: numbers.length, issues };
   // 대조하는 사이 새로 게시된 상세에 예전 결과를 붙이지 않는다.
@@ -52,7 +55,9 @@ async function main() {
     read(
       client
         .from('housing_notice_details')
-        .select('notice_slug, document_version, organized_at, facts:result->facts')
+        .select(
+          'notice_slug, document_version, organized_at, facts:result->facts, sections:result->sections',
+        )
         .is('quality', null)
         .order('organized_at', { ascending: false })
         .limit(100),

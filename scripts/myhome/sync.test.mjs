@@ -261,6 +261,32 @@ test('LH explicitly linked revisions collapse to the latest notice before PDF pr
   assert.equal(original.duplicateOf, latest.slug);
 });
 
+test('an original that only Myhome still lists collapses into the correction found with its PDF', async () => {
+  const address = (id) => 'https://apply.lh.or.kr/detail?panId=' + id;
+  const original = {
+    slug: 'rent-21661',
+    title: '2026 하남시 장기전세 예비입주자 모집공고',
+    noticeStatus: '일반공고',
+    officialUrl: address('1173'),
+    resolvedOfficialUrl: address('1192') + '&panKdCd=02',
+    documentRevision: 'lh:1192',
+  };
+  const latest = {
+    slug: 'rent-21662',
+    title: '[정정공고]2026 하남시 장기전세 예비입주자 모집공고',
+    noticeStatus: '공고중',
+    officialUrl: address('1192'),
+  };
+  await consolidateLhCorrections([original, latest], new Set());
+  assert.equal(original.duplicateOf, 'rent-21662');
+  assert.equal(latest.duplicateOf, undefined);
+
+  const alone = { ...original, duplicateOf: undefined, pdfStatus: 'parsed' };
+  await consolidateLhCorrections([alone], new Set());
+  assert.equal(alone.duplicateOf, undefined);
+  assert.equal(alone.pdfStatus, 'parsed');
+});
+
 test('LH lists housing annexes from the same official notice without confusing them with the body', () => {
   const url = 'https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=1';
   const html = `<a href="javascript:fileDownLoad('123');">입주자모집공고문.pdf</a>

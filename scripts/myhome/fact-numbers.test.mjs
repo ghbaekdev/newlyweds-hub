@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { checkFactNumbers } from './fact-numbers.mjs';
+import { checkFactNumbers, checkTableNumbers } from './fact-numbers.mjs';
 
 const costs = {
   depositMinKrw: null,
@@ -81,4 +81,43 @@ test('looks for costs and areas in every document and skips zero', () => {
       ['최대 면적', 'found', [1]],
     ],
   );
+});
+
+test('reports table amounts whose digits differ from the documents', () => {
+  const table = (rows) => ({ type: 'table', headers: ['비율', '7인'], rows });
+  const result = checkTableNumbers(
+    [
+      {
+        title: '소득·자산 기준',
+        blocks: [table([['160%', '16,766,866원']]), { type: 'text', text: '9,999,999원' }],
+      },
+      {
+        title: '임대조건',
+        blocks: [
+          table([
+            ['59A', '187,610 (천원)'],
+            ['2026. 12. 21.', '14호'],
+          ]),
+        ],
+      },
+    ],
+    documents('160% 12,054,021 16,776,866', '187,610'),
+  );
+  assert.deepEqual(result, [
+    { where: '표 소득·자산 기준', value: 16766866, status: 'missing', pages: [] },
+    { where: '표 임대조건', value: 187610, status: 'found', pages: [2] },
+  ]);
+});
+
+test('a table amount in ten-thousands matches a spreadsheet in won', () => {
+  const sections = [
+    {
+      title: '임대조건',
+      blocks: [{ type: 'table', rows: [['2,020만원~10,910만원', '1,607천원']] }],
+    },
+  ];
+  const status = (text) =>
+    checkTableNumbers(sections, documents(text)).map((result) => result.status);
+  assert.deepEqual(status('20200000 109100000 1607000'), ['found', 'found', 'found']);
+  assert.deepEqual(status('20210000 109100000 1607000'), ['missing', 'found', 'found']);
 });

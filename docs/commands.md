@@ -92,7 +92,7 @@ GitHub Actions의 예약 실행은 몇 시간씩 늦게 시작한다(2026년 12�
 규격이나 문구는 `entities/housing-notices/data/muse-task.md`를 고쳐 배포하면 다음 실행부터 적용된다. 예약은 그대로 둔다.
 
 - 예약이 끝났는지는 Supabase의 `housing_detail_submissions`에서 본다. 게시·거절, 오류, 제출 시각이 남는다.
-- 새 상세의 숫자를 원문과 대조한 결과와 세 번 거절된 공고는 다음 날 **Sync Myhome notices** 실행 요약에 나온다. 바로 보려면 `node --env-file=.env.local scripts/myhome/quality-report.mjs`를 실행한다(결과를 운영 DB에 기록한다).
+- 새 상세의 검색용 숫자와 본문 표의 금액을 원문과 대조한 결과와 세 번 거절된 공고는 다음 날 **Sync Myhome notices** 실행 요약에 나온다. 바로 보려면 `node --env-file=.env.local scripts/myhome/quality-report.mjs`를 실행한다(결과를 운영 DB에 기록한다).
 - 토큰이 새면 `HOUSING_MUSE_TOKEN`을 바꿔 배포하고 Muse 커넥터의 토큰도 바꾼다. 잘못 올라간 상세는 `housing_notice_details`에서 해당 행을 지운다. 공고가 아직 접수 중이면 다음 대기 목록에 다시 들어간다.
 
 ## 저장한 주택 매칭 조건

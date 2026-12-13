@@ -78,3 +78,27 @@ export function checkFactNumbers(facts, documents) {
   }
   return results;
 }
+
+const units = { 천원: 1_000, 만원: 10_000 };
+
+/** 표에 옮긴 금액이 원문에 그대로 있는지 본다. 근거 쪽은 따지지 않는다. */
+export function checkTableNumbers(sections, documents) {
+  return sections.flatMap(({ title, blocks }) => {
+    const cells = blocks.flatMap((block) => (block.type === 'table' ? block.rows.flat() : []));
+    const amounts = new Map();
+    for (const cell of cells)
+      for (const [, digits, unit] of cell.matchAll(
+        /(?<![\d,.])(\d{1,3}(?:,\d{3})+)(?![\d,])\s*(천원|만원)?/g,
+      )) {
+        const value = Number(digits.replaceAll(',', ''));
+        const patterns = amounts.get(value) ?? [exactly(value)];
+        // 별첨 엑셀은 원 단위인데 표에는 만원으로 적기도 한다.
+        if (unit) patterns.push(exactly(value * units[unit]));
+        amounts.set(value, patterns);
+      }
+    return [...amounts].map(([value, patterns]) => {
+      const pages = find(documents, patterns).map(({ page }) => page);
+      return { where: `표 ${title}`, value, status: pages.length ? 'found' : 'missing', pages };
+    });
+  });
+}

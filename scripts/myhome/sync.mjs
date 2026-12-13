@@ -130,6 +130,13 @@ function correctionPending(url, revision = lhRevision(url)) {
   };
 }
 
+/** 정정본 주소. LH 목록에서 내려간 원공고는 원문을 확인할 때 따라간 주소로 안다. */
+function lhCorrection(notice) {
+  if (notice.lhCorrectionUrl) return notice.lhCorrectionUrl;
+  const { resolvedOfficialUrl: url, documentRevision } = notice;
+  return lhPanId(url) && documentRevision === lhRevision(url) ? url : undefined;
+}
+
 export async function consolidateLhCorrections(notices, touched) {
   const byId = new Map();
   for (const notice of notices) {
@@ -164,7 +171,8 @@ export async function consolidateLhCorrections(notices, touched) {
   const links = new Map();
   for (const notice of notices) {
     const id = lhPanId(notice.officialUrl);
-    const targetId = lhPanId(notice.lhCorrectionUrl);
+    const correction = lhCorrection(notice);
+    const targetId = lhPanId(correction);
     if (!targetId || id === targetId) continue;
     const targets = (byId.get(targetId) ?? []).filter((target) => !target.duplicateOf);
     const matching = targets.filter((target) => sameRecruitment(notice, target));
@@ -175,12 +183,8 @@ export async function consolidateLhCorrections(notices, touched) {
           ? targets[0]
           : undefined;
     if (target && !notice.duplicateOf) links.set(notice.slug, target);
-    if (
-      !target &&
-      !notice.duplicateOf &&
-      notice.documentRevision !== lhRevision(notice.lhCorrectionUrl)
-    )
-      Object.assign(notice, correctionPending(notice.lhCorrectionUrl));
+    if (!target && !notice.duplicateOf && notice.documentRevision !== lhRevision(correction))
+      Object.assign(notice, correctionPending(correction));
   }
   const ancestors = new Map();
   for (const notice of notices) {

@@ -27,7 +27,7 @@ const notice = (slug, fields) => ({
 const row = (item) => ({
   notice_slug: item.slug,
   document_version: housingDocumentVersion(item),
-  schema_version: 2,
+  schema_version: 3,
 });
 const input = (fields) => ({
   notices: [notice('gh-1')],
@@ -144,7 +144,7 @@ test('missing schema_version counts as 1', () => {
 
 test('current schema detail is published', () => {
   const a = notice('gh-1');
-  const details = [schemaRow(a, 2)];
+  const details = [schemaRow(a, 3)];
   assert.equal(
     submissionOutcome(input({ details }), 'gh-1', housingDocumentVersion(a)),
     'published',
@@ -154,7 +154,7 @@ test('current schema detail is published', () => {
 test('rejections are counted per schema version', () => {
   const a = notice('gh-1');
   assert.equal(countRejections(a, Array(3).fill(schemaRow(a, 1))), 0);
-  assert.equal(countRejections(a, Array(3).fill(schemaRow(a, 2))), 3);
+  assert.equal(countRejections(a, Array(3).fill(schemaRow(a, 3))), 3);
 });
 
 test('notices without a detail come before old-schema re-extraction', () => {

@@ -334,9 +334,23 @@ export function checkHousingDetail(result: unknown, notice: Notice) {
       fail('facts.exclusiveAreaM2', '최소가 최대보다 커요.');
   }
 
-  function checkLocations(value: unknown, facts: unknown) {
+  function checkLocations(value: unknown, facts: unknown, unresolved: unknown) {
     if (!Array.isArray(value)) return fail('locations', '배열이어야 해요(없으면 []).');
     const { tenure, regions: placed, recruitUnits } = record(facts);
+    // 비워 두기 쉬운 항목이라, 비우려면 이유를 남기게 한다. 분양은 단지가 늘 정해져 있다.
+    if (value.length === 0) {
+      if (tenure === HousingTenure.SALE)
+        return fail(
+          'locations',
+          '분양 공고는 단지 주소를 적어요. 공고문의 공급 위치를 확인해 주세요.',
+        );
+      if (!isTextList(unresolved) || unresolved.length === 0)
+        return fail(
+          'locations',
+          '주택이 있는 주소를 모두 적어요. 위치가 정해지지 않은 유형(전세임대 등)이면 그 이유를 unresolved에 한 줄 적어요.',
+        );
+      return;
+    }
     const seen = new Set<string>();
     const duplicated = new Set<string>();
     const unknownPlaces = new Set<string>();
@@ -402,7 +416,7 @@ export function checkHousingDetail(result: unknown, notice: Notice) {
     fail('summary', '2~4개의 문장이어야 해요.');
   checkSections(result.sections);
   checkFacts(result.facts);
-  checkLocations(result.locations, result.facts);
+  checkLocations(result.locations, result.facts, result.unresolved);
   if (!Array.isArray(result.unresolved) || !result.unresolved.every(isText))
     fail('unresolved', '문자열 배열이어야 해요(없으면 []).');
   return { errors, warnings };

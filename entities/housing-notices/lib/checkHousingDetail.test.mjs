@@ -270,8 +270,27 @@ test('warns on unit total, unknown region and duplicate address', () => {
   assert.ok(warnings.some((w) => w.includes('regions')));
   assert.ok(warnings.some((w) => w.includes('중복')));
 });
-test('empty locations are allowed', () => {
-  assert.deepEqual(checkHousingDetail({ ...valid, locations: [] }, notice).errors, []);
+test('a rental with no locations must say why in unresolved', () => {
+  const empty = checkHousingDetail({ ...valid, locations: [] }, notice);
+  assert.ok(empty.errors.some((e) => e.startsWith('locations')));
+  const explained = checkHousingDetail(
+    {
+      ...valid,
+      locations: [],
+      unresolved: ['입주자가 직접 집을 구하는 전세임대라 주택 위치가 없어요.'],
+    },
+    notice,
+  );
+  assert.deepEqual(explained.errors, []);
+});
+test('a sale with no locations is rejected even with a reason', () => {
+  const sale = {
+    ...valid,
+    facts: { ...valid.facts, tenure: '분양' },
+    locations: [],
+    unresolved: ['주소를 찾지 못했어요.'],
+  };
+  assert.ok(checkHousingDetail(sale, notice).errors.some((e) => e.startsWith('locations')));
 });
 test('a 전세 unit with an empty monthly rent is only a warning', () => {
   const unit = { ...location.units[0], monthlyRentKrw: null };

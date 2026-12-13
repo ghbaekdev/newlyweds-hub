@@ -6,7 +6,7 @@ import {
   married,
   singleOlder,
   singleYouth,
-} from '../../household-profiles/lib/testProfiles.mjs';
+} from '../../household-profiles/lib/testProfiles.fixture.mjs';
 import { evaluateBenefit } from './evaluateBenefit.ts';
 import { inferLocalYouth } from './youthEligibilityNotes.ts';
 

@@ -6,7 +6,7 @@ import {
   prospective,
   singleOlder,
   singleYouth,
-} from '../../household-profiles/lib/testProfiles.mjs';
+} from '../../household-profiles/lib/testProfiles.fixture.mjs';
 import { findBenefitCandidates, housingBenefitContext } from './personalizedBenefits.ts';
 
 const item = (id, level, sido, sigungu, category = 'health_checkup') => ({

@@ -5,7 +5,7 @@ import {
   singleOlder,
   singleYouth,
   asOf as youthAsOf,
-} from '../../household-profiles/lib/testProfiles.mjs';
+} from '../../household-profiles/lib/testProfiles.fixture.mjs';
 import { assessHousingNotice } from './assessHousingNotice.ts';
 
 const asOf = '2026-12-04';

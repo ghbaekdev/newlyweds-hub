@@ -12,6 +12,8 @@ test('preserves public and account destinations, including catalog filters', () 
     '/benefits/personalized?group=housing',
     '/housing?type=rent',
     '/housing/rent-123',
+    '/housing/sales?sort=deadline',
+    '/housing/sales/2026000589',
   ]) {
     assert.equal(getReturnPath(path), path);
   }
@@ -30,6 +32,8 @@ test('falls back for external, ambiguous, and unlisted destinations', () => {
     '/housing/%2Fexample.org',
     '/housing/../benefits',
     '/housing/item\n',
+    '/housing/rent-1/x',
+    '/housing/sales/1/x',
     '/auth/sign-out',
     '/login',
     '/housing?search=' + 'a'.repeat(2048),

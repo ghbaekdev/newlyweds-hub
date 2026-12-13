@@ -1,6 +1,10 @@
 import type { ComponentProps } from 'react';
 
+import HousingKindTabs from '@/widgets/housing-navigation/ui/HousingKindTabs';
+
 import HousingNoticeList from '@/features/housing-filters/ui/HousingNoticeList';
+
+import { MyhomeKind } from '@/entities/housing-notices/model/types';
 
 import PageHeading from '@/shared/ui/PageHeading';
 
@@ -24,6 +28,7 @@ export default function HousingNoticesView({ fetchedAt, ...list }: Props) {
             </time>
           </p>
         </PageHeading>
+        <HousingKindTabs current={MyhomeKind.RENT} />
         <HousingNoticeList {...list} />
       </div>
     </main>

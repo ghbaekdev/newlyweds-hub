@@ -14,6 +14,7 @@ import {
   housingSearchParams,
 } from '@/features/housing-filters/lib/housingSearchParams';
 import HousingAssessmentPanel from '@/features/housing-filters/ui/HousingAssessmentPanel';
+import { saleSearchParams } from '@/features/sale-filters/lib/saleSearchParams';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
 import { isWithdrawalPending } from '@/entities/account-withdrawals/api/isWithdrawalPending';
@@ -35,6 +36,7 @@ import { koreanToday } from '@/entities/housing-notices/lib/koreanToday';
 import type { HousingFacts } from '@/entities/housing-notices/model/housingDetail';
 import { MyhomePdfStatus } from '@/entities/housing-notices/model/myhomeCatalog';
 import type { MyhomeCatalogItem } from '@/entities/housing-notices/model/myhomeCatalog';
+import { MyhomeKind } from '@/entities/housing-notices/model/types';
 import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
 
 import { housingNoticePath, pageMetadata } from '../../_lib/seo';
@@ -113,8 +115,8 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
       }
       applicationStatus={housingApplicationStatus(notice, detail?.facts, now)}
       backLink={
-        <Suspense fallback={<NoticeListLink />}>
-          <NoticeListReturn searchParams={searchParams} />
+        <Suspense fallback={<NoticeListLink href={listPath(notice)} />}>
+          <NoticeListReturn notice={notice} searchParams={searchParams} />
         </Suspense>
       }
       saveControl={saveControl}
@@ -146,23 +148,30 @@ function missingDetail(notice: MyhomeCatalogItem, now: number) {
 
 type ListReturnProps = Pick<PageProps<'/housing/[slug]'>, 'searchParams'>;
 
-async function readListParams(searchParams: ListReturnProps['searchParams']) {
+async function readListParams(
+  searchParams: ListReturnProps['searchParams'],
+  keep = housingSearchParams,
+) {
   const params = await searchParams;
-  return housingSearchParams({
-    get: (key) => (typeof params[key] === 'string' ? params[key] : null),
-  });
+  return keep({ get: (key) => (typeof params[key] === 'string' ? params[key] : null) });
 }
 
-async function NoticeListReturn({ searchParams }: ListReturnProps) {
-  const params = await readListParams(searchParams);
-  return <NoticeListLink href={params.size ? `/housing?${params}` : '/housing'} />;
+const isSale = (notice: MyhomeCatalogItem) => notice.kind === MyhomeKind.SALE;
+const listPath = (notice: MyhomeCatalogItem) => (isSale(notice) ? '/housing/sales' : '/housing');
+
+async function NoticeListReturn({
+  notice,
+  searchParams,
+}: ListReturnProps & { notice: MyhomeCatalogItem }) {
+  const params = await readListParams(
+    searchParams,
+    isSale(notice) ? saleSearchParams : housingSearchParams,
+  );
+  const path = listPath(notice);
+  return <NoticeListLink href={params.size ? `${path}?${params}` : path} />;
 }
 
-function NoticeListLink({
-  href = '/housing',
-}: {
-  href?: React.ComponentProps<typeof Link>['href'];
-}) {
+function NoticeListLink({ href }: Pick<React.ComponentProps<typeof Link>, 'href'>) {
   return (
     <Link
       href={href}

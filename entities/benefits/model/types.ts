@@ -1,3 +1,5 @@
+import type { EmploymentStatus } from '@/entities/household-profiles/model/types';
+
 export const BenefitLevel = {
   NATIONAL: 'national',
   SIDO: 'sido',
@@ -6,7 +8,18 @@ export const BenefitLevel = {
 } as const;
 export type BenefitLevel = (typeof BenefitLevel)[keyof typeof BenefitLevel];
 
-/** core: 신혼 전용 · includes: 신혼을 포함하는 일반 사업 · incidental: 신혼이 부수적으로 언급됨 */
+export const BenefitAudience = {
+  YOUTH: 'youth',
+  NEWLYWED: 'newlywed',
+} as const;
+export type BenefitAudience = (typeof BenefitAudience)[keyof typeof BenefitAudience];
+
+export const BenefitAudienceLabel: Record<BenefitAudience, string> = {
+  [BenefitAudience.YOUTH]: '청년',
+  [BenefitAudience.NEWLYWED]: '신혼',
+};
+
+/** 대상(신혼·청년)별 관련도. core: 그 대상 전용 · includes: 그 대상을 포함하는 일반 사업 · incidental: 그 대상이 부수적으로 언급됨 */
 export const BenefitRelevance = {
   CORE: 'core',
   INCLUDES: 'includes',
@@ -25,6 +38,9 @@ export const BenefitCategory = {
   FERTILITY: 'fertility',
   CHILDBIRTH_PARENTING: 'childbirth_parenting',
   TAX: 'tax',
+  LIVING_COST: 'living_cost',
+  ASSET_BUILDING: 'asset_building',
+  EMPLOYMENT: 'employment',
   OTHER: 'other',
 } as const;
 export type BenefitCategory = (typeof BenefitCategory)[keyof typeof BenefitCategory];
@@ -40,6 +56,9 @@ export const BenefitCategoryLabel: Record<BenefitCategory, string> = {
   [BenefitCategory.FERTILITY]: '난임',
   [BenefitCategory.CHILDBIRTH_PARENTING]: '출산·양육',
   [BenefitCategory.TAX]: '세금',
+  [BenefitCategory.LIVING_COST]: '생활비·수당',
+  [BenefitCategory.ASSET_BUILDING]: '자산형성',
+  [BenefitCategory.EMPLOYMENT]: '구직·취업',
   [BenefitCategory.OTHER]: '기타',
 };
 
@@ -116,6 +135,13 @@ export const Confidence = {
 } as const;
 export type Confidence = (typeof Confidence)[keyof typeof Confidence];
 
+export type YouthEligibility = {
+  independent_required: boolean | null;
+  parent_income_max_median_pct: number | null;
+  employment: EmploymentStatus[] | null;
+  sme_required: boolean | null;
+};
+
 /** Supabase `benefits` 테이블 한 행 (컬럼명 그대로 snake_case) */
 export type Benefit = {
   service_id: string;
@@ -125,7 +151,8 @@ export type Benefit = {
   level: BenefitLevel;
   sido: string | null;
   sigungu: string | null;
-  relevance: BenefitRelevance;
+  relevance: BenefitRelevance | null;
+  youth_relevance: BenefitRelevance | null;
   category: BenefitCategory;
   benefit_type: BenefitType;
   summary: string | null;
@@ -154,6 +181,7 @@ export type Benefit = {
     income?: { basis?: string | null; text?: string | null };
     housing_limits?: string | null;
     other?: string[];
+    youth?: YouthEligibility;
   };
   application: { text?: string | null; method?: string | null; online_url?: string | null };
   review: { notes?: string | null };

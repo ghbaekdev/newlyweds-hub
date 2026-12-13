@@ -12,6 +12,15 @@ export const MarriageStatus = {
 } as const;
 export type MarriageStatus = (typeof MarriageStatus)[keyof typeof MarriageStatus];
 
+export const EmploymentStatus = {
+  EMPLOYED: 'employed',
+  JOB_SEEKING: 'job_seeking',
+  STUDENT: 'student',
+  FOUNDER: 'founder',
+  OTHER: 'other',
+} as const;
+export type EmploymentStatus = (typeof EmploymentStatus)[keyof typeof EmploymentStatus];
+
 export type HousingConditions = {
   applicantBirthYear?: number | null;
   partnerBirthYear?: number | null;

@@ -56,7 +56,12 @@ async function HousingNotices() {
       {
         ...toHousingNoticeSummary(notice, facts, now),
         assessment: household
-          ? assessHousingNotice(facts, household, notice.announceDate ?? koreanToday(now))
+          ? assessHousingNotice(
+              facts,
+              household,
+              notice.announceDate ?? koreanToday(now),
+              notice.regions,
+            )
           : undefined,
       },
     ];

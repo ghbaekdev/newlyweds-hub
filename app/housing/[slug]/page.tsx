@@ -352,7 +352,8 @@ async function NoticeAssessment({ notice, facts, now, searchParams }: NoticeAsse
   return (
     <HousingAssessmentPanel
       assessment={
-        profile && assessHousingNotice(facts, profile, notice.announceDate ?? koreanToday(now))
+        profile &&
+        assessHousingNotice(facts, profile, notice.announceDate ?? koreanToday(now), notice.regions)
       }
       conditionPath={`${housingConditionPath(params)}&notice=${encodeURIComponent(notice.slug)}`}
       signedIn={Boolean(account)}

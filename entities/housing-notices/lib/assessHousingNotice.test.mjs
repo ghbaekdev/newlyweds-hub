@@ -392,3 +392,24 @@ test('a stale partner birth year never counts for a single user', () => {
   );
   assert.equal(items.find((entry) => entry.key === 'target')?.status, '부적합');
 });
+
+test('a notice without details is judged on its catalog region', () => {
+  const dobong = { ...empty, desired_regions: ['서울특별시|도봉구'] };
+  const gimpo = assessHousingNotice(null, dobong, asOf, ['경기도 김포시']);
+  assert.equal(gimpo.status, '부적합');
+  assert.deepEqual(
+    gimpo.items.map(({ key, status }) => [key, status]),
+    [['region', '부적합']],
+  );
+  // 지역이 맞거나 세부 지역을 모르면 상세가 정리될 때까지 확인 필요로 둔다
+  for (const regions of [['서울특별시 도봉구'], ['서울특별시'], []]) {
+    assert.deepEqual(assessHousingNotice(null, dobong, asOf, regions), {
+      status: '확인 필요',
+      items: [],
+    });
+  }
+  assert.deepEqual(assessHousingNotice(null, empty, asOf, ['경기도 김포시']), {
+    status: '확인 필요',
+    items: [],
+  });
+});

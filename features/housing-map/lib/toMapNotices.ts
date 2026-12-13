@@ -137,7 +137,13 @@ export function toMapNotices(input: Input): MapNotice[] {
     const status = rentalStatus[summary.applicationStatus];
     if (!status) return [];
     const assessment =
-      household && assessHousingNotice(facts, household, notice.announceDate ?? koreanToday(now));
+      household &&
+      assessHousingNotice(
+        facts,
+        household,
+        notice.announceDate ?? koreanToday(now),
+        notice.regions,
+      );
     return [
       {
         key: notice.slug,

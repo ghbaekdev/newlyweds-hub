@@ -30,13 +30,18 @@ const addYears = (date: string, years: number) =>
 const hasPartner = ({ marriage_status: status }: HouseholdProfile) =>
   status === MarriageStatus.MARRIED || status === MarriageStatus.PROSPECTIVE;
 
-/** 공고와 저장한 조건을 항목별로 비교한다. 값이 없거나 애매하면 부적합으로 보지 않는다. */
+/**
+ * 공고와 저장한 조건을 항목별로 비교한다. 값이 없거나 애매하면 부적합으로 보지 않는다.
+ * 상세가 아직 없으면 목록의 지역(`catalogRegions`, 예: "경기도 김포시")만 비교하고,
+ * 희망 지역에 없을 때만 부적합으로 본다.
+ */
 export function assessHousingNotice(
   facts: HousingFacts | null | undefined,
   profile: HouseholdProfile,
   asOf: string,
+  catalogRegions: string[] = [],
 ): HousingAssessment {
-  if (!facts) return { status: UNKNOWN, items: [] };
+  if (!facts) return assessCatalogRegion(catalogRegions, profile);
   const results: [AssessmentItem['key'], string, Result | null][] = [
     ['region', '지역', assessRegion(facts, profile)],
     ['homeless', '무주택', assessHomeless(facts, profile)],
@@ -55,7 +60,26 @@ export function assessHousingNotice(
   return { status, items };
 }
 
-function assessRegion({ regions }: HousingFacts, { desired_regions: desired }: HouseholdProfile) {
+function assessCatalogRegion(
+  catalogRegions: string[],
+  profile: HouseholdProfile,
+): HousingAssessment {
+  if (!catalogRegions.length || !profile.desired_regions.length)
+    return { status: UNKNOWN, items: [] };
+  const regions = catalogRegions.map((region) => {
+    const [sido, ...rest] = region.trim().split(/\s+/);
+    return { sido, sigungu: rest.join(' ') || null };
+  });
+  const result = assessRegion({ regions }, profile);
+  return result.status === INELIGIBLE
+    ? { status: INELIGIBLE, items: [{ key: 'region', label: '지역', ...result }] }
+    : { status: UNKNOWN, items: [] };
+}
+
+function assessRegion(
+  { regions }: { regions: { sido: string; sigungu: string | null }[] },
+  { desired_regions: desired }: HouseholdProfile,
+) {
   if (!desired.length) return unknown('희망 지역을 저장하지 않았어요');
   const { matched, approximate } = matchNoticeRegions(
     desired,

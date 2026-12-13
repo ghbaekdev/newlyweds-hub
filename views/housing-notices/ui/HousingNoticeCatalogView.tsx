@@ -87,6 +87,7 @@ export default function HousingNoticeCatalogView({
                 : undefined
             }
             pdfUrl={documents[0]?.url}
+            pdfConverted={notice.pdfConverted}
           >
             {locations.length > 1 && (
               <details className="mt-2 text-sm">

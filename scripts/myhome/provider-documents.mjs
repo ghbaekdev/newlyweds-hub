@@ -17,12 +17,20 @@ export function documentProvider(value) {
   );
 }
 
+/** HWP 공고문을 바꾼 PDF를 두는 Supabase Storage 공개 주소. 설정이 없으면 null */
+export function convertedDocumentBase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  return url ? new URL('/storage/v1/object/public/housing-documents/', url).href : null;
+}
+
 function allowedAddress(url, provider, attachment) {
+  const converted = convertedDocumentBase();
   return (
     !url.username &&
     !url.password &&
     (documentOrigins[provider]?.includes(url.origin) ||
-      (attachment && provider === 'gh' && url.origin === 'https://apply-cdn.gh.or.kr'))
+      (attachment && provider === 'gh' && url.origin === 'https://apply-cdn.gh.or.kr') ||
+      Boolean(attachment && converted && url.href.startsWith(converted)))
   );
 }
 
@@ -127,6 +135,21 @@ function linkedFiles($, page, provider) {
 
 export const isHwpNotice = (title) => /공고.*\.hwpx?$/iu.test(title.trim());
 
+/** PDF로 바꿀 HWP 공고문. 정정본이 있으면 정정본만 쓴다. */
+export function hwpNotices(files, referer) {
+  const notices = new Map();
+  for (const { title, url } of files) {
+    if (!isHwpNotice(title)) continue;
+    const name = title
+      .trim()
+      .replace(/^다운로드\s*/u, '')
+      .replace(/\.hwpx?$/iu, '');
+    notices.set(String(url), { title: name, url: String(url), referer });
+  }
+  const corrected = [...notices.values()].filter(({ title }) => /정정|수정/u.test(title));
+  return corrected.length ? corrected : [...notices.values()];
+}
+
 export function discoverBoardPdf(value, html, provider) {
   const page = new URL(value);
   const $ = load(html);
@@ -168,7 +191,11 @@ export function discoverBoardPdf(value, html, provider) {
   });
   return {
     pdfUrl: candidates.length === 1 ? candidates[0].pdfUrl : null,
-    ...(!main.length && rawFiles.some(({ title }) => isHwpNotice(title)) && { hwpOnly: true }),
+    ...(!main.length &&
+      rawFiles.some(({ title }) => isHwpNotice(title)) && {
+        hwpOnly: true,
+        hwpFiles: hwpNotices(rawFiles, page.href),
+      }),
     ...(provider === 'gh' && candidates.length === 2 && candidates[0].title === candidates[1].title
       ? { equivalentPdfUrls: candidates.map(({ pdfUrl }) => pdfUrl).sort() }
       : {}),

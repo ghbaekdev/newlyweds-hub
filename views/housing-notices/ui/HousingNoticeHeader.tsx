@@ -13,6 +13,8 @@ type Props = {
   saveControl?: ReactNode;
   official?: { url: string; label: string };
   pdfUrl?: string | null;
+  /** 기관이 HWP로만 올려 우리가 PDF로 바꾼 사본이면 true */
+  pdfConverted?: boolean;
   children?: ReactNode;
 };
 
@@ -27,6 +29,7 @@ export default function HousingNoticeHeader({
   saveControl,
   official,
   pdfUrl,
+  pdfConverted,
   children,
 }: Props) {
   return (
@@ -59,7 +62,7 @@ export default function HousingNoticeHeader({
             rel="noreferrer"
             className="hub-source-link inline-flex min-h-11 items-center px-1"
           >
-            원문 보기
+            {pdfConverted ? 'PDF 변환본 보기' : '원문 보기'}
           </a>
         )}
         {saveControl}

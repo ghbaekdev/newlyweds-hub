@@ -64,6 +64,8 @@ export type MyhomeCatalogItem = {
   pdfUrl?: string | null;
   pdfHash?: string | null;
   pdfPageCount?: number | null;
+  /** HWP 공고문만 있어 PDF로 바꿔 둔 사본이면 true. pdfUrl과 별첨이 변환본을 가리킨다. */
+  pdfConverted?: boolean;
   pdfAnnexes?: {
     title?: string;
     pdfUrl: string;

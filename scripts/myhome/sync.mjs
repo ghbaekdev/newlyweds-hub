@@ -10,11 +10,13 @@ import {
   isCapitalArea,
   isHousingDetailTarget,
 } from '../../entities/housing-notices/lib/isHousingDetailTarget.ts';
+import { createHwpConverter } from './hwp-conversion.mjs';
 import {
+  convertedDocumentBase,
   discoverBoardPdf,
   documentProvider,
   fetchDocument,
-  isHwpNotice,
+  hwpNotices,
 } from './provider-documents.mjs';
 import {
   enrichBoardNotice,
@@ -31,6 +33,7 @@ const LH = 'https://apply.lh.or.kr';
 const MAX_ATTACHMENT_BYTES = 32 * 1024 * 1024;
 const DAY = 86_400_000;
 const HWP_ONLY = 'HWP 공고문만 있어요.';
+const HWP_UNCONVERTED = 'HWP 공고문을 PDF로 바꾸지 못했어요.';
 const verifiedPdf = (notice) => ['parsed', 'no_text'].includes(notice.pdfStatus);
 const notices = [
   { endpoint: 'rsdtRcritNtcList', kind: '임대', prefix: 'rent' },
@@ -89,13 +92,16 @@ export function discoverLhPdf(publicUrl, html) {
       pdfUrl: `${LH}/lhapply/lhFile.do?fileid=${id}`,
       ...(extension.toLowerCase() === 'xlsx' ? { format: 'xlsx' } : {}),
     }));
-  const hwpOnly =
-    !official.length &&
-    [...html.matchAll(/<a\b[^>]*fileDownLoad\([^>]*>([^<]+)<\/a>/gi)].some(([, name]) =>
-      isHwpNotice(name),
-    );
+  const hwpFiles = official.length
+    ? []
+    : hwpNotices(
+        [...html.matchAll(/<a\b[^>]*fileDownLoad\(['"](\d+)['"]\)[^>]*>([^<]+)<\/a>/gi)].map(
+          ([, id, title]) => ({ title, url: `${LH}/lhapply/lhFile.do?fileid=${id}` }),
+        ),
+        publicUrl,
+      );
   return {
-    ...(hwpOnly && { hwpOnly }),
+    ...(hwpFiles.length && { hwpOnly: true, hwpFiles }),
     correctionUrl: needsCorrection ? correction.href : null,
     cancelled: currentKind === '03',
     pdfUrl: candidates.length === 1 ? `${LH}/lhapply/lhFile.do?fileid=${candidates[0][1]}` : null,
@@ -122,6 +128,7 @@ function correctionPending(url, revision = lhRevision(url)) {
     pdfUrl: null,
     pdfHash: null,
     pdfPageCount: undefined,
+    pdfConverted: undefined,
     documentIssue: undefined,
     pdfAnnexes: [],
     pdfAnnexPending: false,
@@ -474,14 +481,14 @@ async function loadBoardDocument(notice, provider, originalUrl) {
   const detail = notice.detailUrl?.replace(/^http:/, 'https:');
   const pages = new Set([...(documentProvider(detail) === provider ? [detail] : []), originalUrl]);
   let failed;
-  let hwpOnly = false;
+  let hwpFiles;
   for (const officialUrl of pages) {
     try {
       if (/\.pdf$/iu.test(new URL(officialUrl).pathname))
         return { officialUrl, attachment: { pdfUrl: officialUrl } };
       const html = await (await fetchDocument(officialUrl, provider)).text();
       const attachment = discoverBoardPdf(officialUrl, html, provider);
-      hwpOnly ||= Boolean(attachment.hwpOnly);
+      hwpFiles ??= attachment.hwpFiles;
       if (notice.documentRevision?.startsWith(`${provider}:`) && !attachment.revisionLabel)
         continue;
       if (attachment.equivalentPdfUrls) {
@@ -501,7 +508,10 @@ async function loadBoardDocument(notice, provider, originalUrl) {
     }
   }
   if (failed) throw failed;
-  return { officialUrl: originalUrl, attachment: { pdfUrl: null, hwpOnly } };
+  return {
+    officialUrl: originalUrl,
+    attachment: { pdfUrl: null, hwpOnly: Boolean(hwpFiles), hwpFiles },
+  };
 }
 
 function portalReference(notice) {
@@ -544,18 +554,44 @@ async function loadOfficialDocument(notice) {
   return result;
 }
 
-export async function syncDocument(notice, directory, onRevision = () => {}) {
+/** HWP 공고문을 PDF로 바꿔 첫 파일을 본문, 나머지를 별첨으로 둔다. */
+async function convertHwpNotices(files, provider, convert) {
+  const documents = [];
+  for (const { title, url, referer } of files) {
+    const bytes = await readAttachment(await fetchDocument(url, provider, referer));
+    documents.push({ title, pdfUrl: await convert(bytes) });
+  }
+  const [main, ...annexes] = documents;
+  return { pdfUrl: main.pdfUrl, annexes };
+}
+
+export async function syncDocument(notice, directory, onRevision = () => {}, convertHwp) {
   const official = await loadOfficialDocument(notice);
   if (!official) return { pdfStatus: 'manual', pdfUrl: null, pdfHash: null };
   const {
     provider,
     officialUrl,
-    attachment,
     correctionPending: corrected,
     previousPending,
     previousAnnexes = [],
     previousUrls,
   } = official;
+  let { attachment } = official;
+  let documentIssue = attachment.hwpOnly ? HWP_ONLY : undefined;
+  const convertible =
+    !attachment.pdfUrl && !attachment.cancelled && !corrected && !attachment.revisionLabel;
+  if (convertible && attachment.hwpFiles?.length && convertHwp) {
+    try {
+      attachment = {
+        ...attachment,
+        ...(await convertHwpNotices(attachment.hwpFiles, provider, convertHwp)),
+        converted: true,
+      };
+    } catch (error) {
+      documentIssue = HWP_UNCONVERTED;
+      console.warn(`${notice.slug} HWP 변환 실패: ${error.message}`);
+    }
+  }
   const pdfUrl = attachment.pdfUrl;
   const revision = corrected
     ? lhRevision(officialUrl)
@@ -576,7 +612,8 @@ export async function syncDocument(notice, directory, onRevision = () => {}) {
       pdfHash: null,
       pdfAnnexes: [],
       pdfAnnexPending: false,
-      documentIssue: attachment.hwpOnly ? HWP_ONLY : undefined,
+      pdfConverted: undefined,
+      documentIssue,
       resolvedOfficialUrl: officialUrl,
       ...(revision && { documentRevision: revision }),
     };
@@ -630,6 +667,7 @@ export async function syncDocument(notice, directory, onRevision = () => {}) {
   return {
     pdfStatus: main.linked ? 'linked' : main.textPages ? 'parsed' : 'no_text',
     documentIssue: undefined,
+    pdfConverted: attachment.converted || undefined,
     pdfUrl,
     pdfHash: hash,
     pdfPageCount: main.pageCount,
@@ -807,6 +845,20 @@ export async function sync(directory, parseLimit, publish, selected) {
       throw new Error('다른 작업이 카탈로그를 갱신했어요. 최신 목록으로 다시 실행해 주세요.');
     publicationRevision = data;
   };
+  // 변환본은 게시할 때만 Storage에 올릴 수 있다. 로컬 실행은 HWP 공고를 그대로 둔다.
+  const convertHwp =
+    client &&
+    createHwpConverter({
+      base: convertedDocumentBase(),
+      directory,
+      parse: async (bytes) => (await processPdf(directory, bytes, readDocument)).result,
+      upload: async (file, bytes) => {
+        const { error } = await client.storage
+          .from('housing-documents')
+          .upload(file, bytes, { contentType: 'application/pdf', upsert: true });
+        if (error) throw new Error(`변환본 저장 실패: ${error.message}`);
+      },
+    });
   const changed = (notice) =>
     catalog.get(notice.slug)?.documentRevision !== notice.documentRevision ||
     (notice.pdfStatus === 'cancelled' && catalog.get(notice.slug)?.pdfStatus !== 'cancelled');
@@ -823,10 +875,15 @@ export async function sync(directory, parseLimit, publish, selected) {
   for (const notice of candidates.slice(0, parseLimit)) {
     let result;
     try {
-      result = await syncDocument(notice, directory, async (pending) => {
-        Object.assign(notice, pending);
-        await publishCatalog();
-      });
+      result = await syncDocument(
+        notice,
+        directory,
+        async (pending) => {
+          Object.assign(notice, pending);
+          await publishCatalog();
+        },
+        convertHwp,
+      );
     } catch (error) {
       recordDocumentFailure(notice, checkedAt, error.message);
       failures++;

@@ -593,3 +593,132 @@ test('a recruitment poster does not compete with the notice', async () => {
   );
   assert.equal(result.pdfUrl, file(1));
 });
+
+test('an HWP-only notice lists its HWP notices with the page they came from', async () => {
+  const { discoverBoardPdf } = await import('./provider-documents.mjs');
+  const page = 'https://www.gh.or.kr/gh/announcement-of-salerental001.do?mode=view&articleNo=65449';
+  const board = discoverBoardPdf(
+    page,
+    `<a href="?mode=download&amp;articleNo=65449&amp;attachNo=1">다운로드<span>(261211)_구리역_모집공고.hwp </span></a>
+     <a href="?mode=download&amp;articleNo=65449&amp;attachNo=2">다운로드<span>(261211)_대곡역_모집공고.hwp</span></a>
+     <a href="?mode=download&amp;articleNo=65449&amp;attachNo=3">다운로드<span>신청서 서식.hwp</span></a>`,
+    'gh',
+  );
+  assert.deepEqual(board.hwpFiles, [
+    {
+      title: '(261211)_구리역_모집공고',
+      url: `${page.replace('mode=view', 'mode=download')}&attachNo=1`,
+      referer: page,
+    },
+    {
+      title: '(261211)_대곡역_모집공고',
+      url: `${page.replace('mode=view', 'mode=download')}&attachNo=2`,
+      referer: page,
+    },
+  ]);
+
+  const lh = discoverLhPdf(
+    lhPage,
+    `<a href="javascript:fileDownLoad('7');">모집공고문.hwp</a>
+     <a href="javascript:fileDownLoad('8');">정정 모집공고문.hwp</a>`,
+  );
+  assert.deepEqual(lh.hwpFiles, [
+    {
+      title: '정정 모집공고문',
+      url: 'https://apply.lh.or.kr/lhapply/lhFile.do?fileid=8',
+      referer: lhPage,
+    },
+  ]);
+
+  const withPdf = discoverBoardPdf(
+    page,
+    `<a href="/files/a.pdf">입주자 모집공고문.pdf</a><a href="/files/a.hwp">입주자 모집공고문.hwp</a>`,
+    'gh',
+  );
+  assert.equal(withPdf.hwpFiles, undefined);
+});
+
+const hwpBoard = async (t) => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'myhome-hwp-test-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const previous = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://project.supabase.co';
+  t.after(() => {
+    if (previous === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    else process.env.NEXT_PUBLIC_SUPABASE_URL = previous;
+  });
+  const page = 'https://www.gh.or.kr/gh/announcement-of-salerental001.do?mode=view&articleNo=65449';
+  const download = (number) => `${page.replace('mode=view', 'mode=download')}&attachNo=${number}`;
+  const converted = (name) =>
+    `https://project.supabase.co/storage/v1/object/public/housing-documents/${name}.pdf`;
+  const files = {
+    [download(1)]: Buffer.from('hwp-one'),
+    [download(2)]: Buffer.from('hwp-two'),
+    [converted('one')]: Buffer.from('%PDF-one'),
+    [converted('two')]: Buffer.from('%PDF-two'),
+  };
+  const hashes = {};
+  for (const name of ['one', 'two']) {
+    const hash = createHash('sha256').update(files[converted(name)]).digest('hex');
+    await mkdir(path.join(directory, 'pdfs', hash), { recursive: true });
+    await writeFile(
+      path.join(directory, 'pdfs', hash, 'text.json'),
+      JSON.stringify({ pageCount: name === 'one' ? 45 : 43, textPages: 40, pages: [] }),
+    );
+    hashes[name] = hash;
+  }
+  t.mock.method(globalThis, 'fetch', async (input) => {
+    const address = String(input);
+    if (address === page)
+      return new Response(
+        `<a href="?mode=download&amp;articleNo=65449&amp;attachNo=1">다운로드<span>구리역_모집공고.hwp</span></a>
+         <a href="?mode=download&amp;articleNo=65449&amp;attachNo=2">다운로드<span>대곡역_모집공고.hwp</span></a>`,
+      );
+    if (files[address]) return new Response(files[address]);
+    return assert.fail(`Unexpected address: ${input}`);
+  });
+  return { directory, page, converted, hashes };
+};
+
+test('an HWP-only notice is verified from the PDFs converted from its HWP notices', async (t) => {
+  const { directory, page, converted, hashes } = await hwpBoard(t);
+  const received = [];
+  const convert = async (bytes) => {
+    received.push(bytes.toString());
+    return converted(bytes.toString() === 'hwp-one' ? 'one' : 'two');
+  };
+  const result = await syncDocument({ officialUrl: page }, directory, undefined, convert);
+  assert.deepEqual(received, ['hwp-one', 'hwp-two']);
+  assert.equal(result.pdfStatus, 'parsed');
+  assert.equal(result.pdfConverted, true);
+  assert.equal(result.documentIssue, undefined);
+  assert.equal(result.pdfUrl, converted('one'));
+  assert.equal(result.pdfHash, hashes.one);
+  assert.equal(result.pdfPageCount, 45);
+  assert.deepEqual(result.pdfAnnexes, [
+    { title: '대곡역_모집공고', pdfUrl: converted('two'), pdfHash: hashes.two, pageCount: 43 },
+  ]);
+  assert.equal(result.pdfAnnexPending, false);
+  assert.equal(result.resolvedOfficialUrl, page);
+});
+
+test('an HWP notice that cannot be converted stays unavailable with the reason', async (t) => {
+  const { directory, page } = await hwpBoard(t);
+  t.mock.method(console, 'warn', () => {});
+  const result = await syncDocument({ officialUrl: page }, directory, undefined, async () => {
+    throw new Error('soffice not found');
+  });
+  assert.equal(result.pdfStatus, 'unavailable');
+  assert.equal(result.pdfUrl, null);
+  assert.equal(result.pdfConverted, undefined);
+  assert.equal(result.documentIssue, 'HWP 공고문을 PDF로 바꾸지 못했어요.');
+});
+
+test('a PDF notice is not marked as converted', async (t) => {
+  t.mock.method(globalThis, 'fetch', blockedFile({ 'content-length': '1024' }));
+  const result = await syncDocument({ officialUrl: lhPage }, tmpdir(), undefined, async () =>
+    assert.fail('must not convert'),
+  );
+  assert.equal(result.pdfStatus, 'linked');
+  assert.equal(result.pdfConverted, undefined);
+});

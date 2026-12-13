@@ -39,6 +39,10 @@ type Props = {
   fitTo?: Bounds | null;
   /** 같은 fitTo로 다시 옮기고 싶을 때 바꾼다. 예: 사용자가 지도를 옮긴 뒤 같은 공고를 다시 고를 때 */
   fitRequest?: number;
+  /**
+   * false면 미리보기 지도다. 옮기거나 확대할 수 없고, 핀은 초점을 받지 않는 그림이며,
+   * 불러오지 못해도 다시 시도 버튼을 두지 않는다.
+   */
   interactive?: boolean;
   /** 멀리서 볼 때 가까운 기본 핀을 숫자 원으로 합친다. 강조·흐린 점은 합치지 않는다. */
   cluster?: boolean;
@@ -62,6 +66,9 @@ const MAX_CLUSTER_FREE_LEVEL = 3;
 const FIT_PADDING_PX = 48;
 
 const OverlayZ = { MUTED: 1, DEFAULT: 2, CLUSTER: 3, ACTIVE: 4 } as const;
+
+const CLUSTER_CLASS =
+  'bg-hub-accent relative grid size-10 place-items-center rounded-full text-sm font-bold text-white tabular-nums shadow-[0_0_0_6px_rgb(32_75_197/0.18)]';
 
 function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -226,7 +233,7 @@ export default function KakaoMap({
           <p role="status" className="text-hub-ink text-sm font-semibold">
             지도를 불러오지 못했어요
           </p>
-          {appKey && (
+          {appKey && interactive && (
             <Button
               type="button"
               variant="secondary"
@@ -261,7 +268,7 @@ export default function KakaoMap({
               onActivate={() => onSelect?.(point.id)}
               onHoverChange={(hovered) => onHover?.(hovered ? point.id : null)}
             >
-              <MapPin point={point} />
+              <MapPin point={point} interactive={interactive} />
             </MapOverlay>
           ))}
           {grouped.map(
@@ -276,13 +283,26 @@ export default function KakaoMap({
                   zIndex={OverlayZ.CLUSTER}
                   onActivate={() => zoomToCluster(item.bounds)}
                 >
-                  <button
-                    type="button"
-                    aria-label={`이 근처 ${item.count}곳, 눌러서 확대`}
-                    className="bg-hub-accent focus-visible:outline-hub-accent relative grid size-10 cursor-pointer place-items-center rounded-full text-sm font-bold text-white tabular-nums shadow-[0_0_0_6px_rgb(32_75_197/0.18)] before:absolute before:-inset-1 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-4"
-                  >
-                    {item.count}
-                  </button>
+                  {interactive ? (
+                    <button
+                      type="button"
+                      aria-label={`이 근처 ${item.count}곳, 눌러서 확대`}
+                      className={cn(
+                        CLUSTER_CLASS,
+                        "focus-visible:outline-hub-accent cursor-pointer before:absolute before:-inset-1 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-4",
+                      )}
+                    >
+                      {item.count}
+                    </button>
+                  ) : (
+                    <span
+                      role="img"
+                      aria-label={`이 근처 ${item.count}곳`}
+                      className={CLUSTER_CLASS}
+                    >
+                      {item.count}
+                    </span>
+                  )}
                 </MapOverlay>
               ),
           )}
@@ -319,13 +339,59 @@ function ZoomButton({ label, onClick, children }: ZoomButtonProps) {
   );
 }
 
-type MapPinProps = { point: MapPoint };
+type MapPinProps = { point: MapPoint; interactive: boolean };
 
-function MapPin({ point }: MapPinProps) {
+function MapPin({ point, interactive }: MapPinProps) {
   // 톤이 바뀌어도 div와 button은 같은 요소로 남아야 한다. 키보드로 누른 핀이
   // 강조·흐림으로 바뀔 때 초점을 잃지 않게, 모양은 class만 바꾼다.
   const muted = point.tone === MapPointTone.MUTED;
   const active = point.tone === MapPointTone.ACTIVE;
+  const className = cn(
+    'group',
+    interactive &&
+      'focus-visible:outline-hub-accent cursor-pointer focus-visible:outline-2 motion-safe:transition-colors',
+    muted
+      ? 'grid size-11 place-items-center rounded-full'
+      : [
+          'relative block min-w-11 rounded-lg border px-2.5 py-1.5 text-center text-[13px] leading-tight font-bold whitespace-nowrap shadow-[0_1px_5px_rgb(25_31_40/0.18)] focus-visible:outline-offset-3',
+          // 누르는 자리를 44px 높이로 넓힌다.
+          interactive && "before:absolute before:-inset-x-1 before:-inset-y-2 before:content-['']",
+          "after:absolute after:-bottom-[5px] after:left-1/2 after:size-2 after:-translate-x-1/2 after:rotate-45 after:border-r after:border-b after:border-solid after:[border-color:inherit] after:bg-inherit after:content-['']",
+          point.approximate && 'border-dashed',
+          active
+            ? 'bg-hub-accent border-hub-accent text-white'
+            : [
+                'border-hub-control text-hub-ink bg-white',
+                interactive && 'hover:bg-hub-accent hover:border-hub-accent hover:text-white',
+              ],
+        ],
+  );
+  const content = muted ? (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'border-hub-control block size-3 rounded-full border-[3px] bg-white',
+        interactive && 'group-hover:border-hub-accent motion-safe:transition-colors',
+        point.approximate && 'border-dashed',
+      )}
+    />
+  ) : (
+    <>
+      {point.label}
+      {point.sublabel && (
+        <span
+          className={cn(
+            'ml-1.5 text-xs font-semibold',
+            active
+              ? 'text-[#dbe6ff]'
+              : ['text-hub-muted', interactive && 'group-hover:text-[#dbe6ff]'],
+          )}
+        >
+          {point.sublabel}
+        </span>
+      )}
+    </>
+  );
   return (
     <div
       className={cn(
@@ -334,50 +400,21 @@ function MapPin({ point }: MapPinProps) {
         muted ? 'translate-y-1/2' : 'pb-1.5',
       )}
     >
-      <button
-        type="button"
-        aria-label={point.accessibleName}
-        aria-pressed={active}
-        className={cn(
-          'group focus-visible:outline-hub-accent cursor-pointer focus-visible:outline-2 motion-safe:transition-colors',
-          muted
-            ? 'grid size-11 place-items-center rounded-full'
-            : [
-                'relative block min-w-11 rounded-lg border px-2.5 py-1.5 text-center text-[13px] leading-tight font-bold whitespace-nowrap shadow-[0_1px_5px_rgb(25_31_40/0.18)] focus-visible:outline-offset-3',
-                // 누르는 자리를 44px 높이로 넓힌다.
-                "before:absolute before:-inset-x-1 before:-inset-y-2 before:content-['']",
-                "after:absolute after:-bottom-[5px] after:left-1/2 after:size-2 after:-translate-x-1/2 after:rotate-45 after:border-r after:border-b after:border-solid after:[border-color:inherit] after:bg-inherit after:content-['']",
-                point.approximate && 'border-dashed',
-                active
-                  ? 'bg-hub-accent border-hub-accent text-white'
-                  : 'border-hub-control text-hub-ink hover:bg-hub-accent hover:border-hub-accent bg-white hover:text-white',
-              ],
-        )}
-      >
-        {muted ? (
-          <span
-            aria-hidden="true"
-            className={cn(
-              'border-hub-control group-hover:border-hub-accent block size-3 rounded-full border-[3px] bg-white motion-safe:transition-colors',
-              point.approximate && 'border-dashed',
-            )}
-          />
-        ) : (
-          <>
-            {point.label}
-            {point.sublabel && (
-              <span
-                className={cn(
-                  'ml-1.5 text-xs font-semibold',
-                  active ? 'text-[#dbe6ff]' : 'text-hub-muted group-hover:text-[#dbe6ff]',
-                )}
-              >
-                {point.sublabel}
-              </span>
-            )}
-          </>
-        )}
-      </button>
+      {interactive ? (
+        <button
+          type="button"
+          aria-label={point.accessibleName}
+          aria-pressed={active}
+          className={className}
+        >
+          {content}
+        </button>
+      ) : (
+        // 미리보기 지도의 핀은 누를 수 없는 그림이다. 초점을 받지 않는다.
+        <span role="img" aria-label={point.accessibleName} className={className}>
+          {content}
+        </span>
+      )}
     </div>
   );
 }

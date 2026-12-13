@@ -124,7 +124,7 @@ async function readCatalog(directory, client) {
  * 지난 스냅샷의 공고. 없으면 빈 목록이다. 읽지 못하면 실패한다.
  * 읽지 못한 채 쓰면 수집 범위 밖의 공고를 모두 잃는다.
  */
-async function readPrevious(directory, client) {
+export async function readPrevious(directory, client) {
   if (client) {
     const { data, error } = await client
       .from('applyhome_sales')
@@ -132,14 +132,23 @@ async function readPrevious(directory, client) {
       .eq('id', 1)
       .maybeSingle();
     if (error) throw new Error(`이전 청약홈 분양 조회 실패: ${error.message}`);
-    return data?.snapshot.notices ?? [];
+    return data ? previousNotices(data.snapshot) : [];
   }
+  let text;
   try {
-    return JSON.parse(await readFile(path.join(directory, 'applyhome.json'), 'utf8')).notices;
+    text = await readFile(path.join(directory, 'applyhome.json'), 'utf8');
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
     return [];
   }
+  return previousNotices(JSON.parse(text));
+}
+
+/** 공고 목록이 없는 스냅샷은 빈 목록으로 보지 않는다. 그대로 쓰면 보관한 공고를 모두 잃는다. */
+function previousNotices(snapshot) {
+  if (!Array.isArray(snapshot?.notices))
+    throw new Error('이전 청약홈 분양 스냅샷에 공고 목록이 없어요.');
+  return snapshot.notices;
 }
 
 export async function syncSales({ directory, publish, key, now, wait }) {

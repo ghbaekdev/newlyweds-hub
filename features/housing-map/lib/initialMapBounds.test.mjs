@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { initialMapBounds, SEOUL_BOUNDS } from './initialMapBounds.ts';
+import { emptyMapFilters } from './mapSearchParams.ts';
 
 const notice = (key, regions, positions) => ({
   key,
@@ -16,27 +17,55 @@ const notices = [
 ];
 
 test('initialMapBounds starts at the selected notice', () => {
-  assert.deepEqual(initialMapBounds(notices, { notice: 'b', place: 0 }, ['서울특별시']), {
-    south: 37.4,
-    west: 127.1,
-    north: 37.4,
-    east: 127.1,
-  });
+  assert.deepEqual(
+    initialMapBounds(notices, { notice: 'b', place: 0 }, ['서울특별시'], emptyMapFilters),
+    {
+      south: 37.4,
+      west: 127.1,
+      north: 37.4,
+      east: 127.1,
+    },
+  );
 });
 
 test('initialMapBounds falls back to notices in the desired regions', () => {
-  assert.deepEqual(initialMapBounds(notices, { notice: 'nope', place: 0 }, ['경기도']), {
-    south: 37.26,
-    west: 127.02,
-    north: 37.4,
-    east: 127.1,
-  });
+  assert.deepEqual(
+    initialMapBounds(notices, { notice: 'nope', place: 0 }, ['경기도'], emptyMapFilters),
+    {
+      south: 37.26,
+      west: 127.02,
+      north: 37.4,
+      east: 127.1,
+    },
+  );
 });
 
 test('initialMapBounds falls back to Seoul', () => {
-  assert.deepEqual(initialMapBounds(notices, { notice: null, place: 0 }, []), SEOUL_BOUNDS);
   assert.deepEqual(
-    initialMapBounds(notices, { notice: null, place: 0 }, ['부산광역시']),
+    initialMapBounds(notices, { notice: null, place: 0 }, [], emptyMapFilters),
     SEOUL_BOUNDS,
+  );
+  assert.deepEqual(
+    initialMapBounds(notices, { notice: null, place: 0 }, ['부산광역시'], emptyMapFilters),
+    SEOUL_BOUNDS,
+  );
+});
+
+test('initialMapBounds ignores desired-region notices the filters hide', () => {
+  const closed = {
+    ...notice('d', ['서울특별시|강남구'], [{ lat: 37.5, lng: 127.05 }]),
+    status: '접수 종료',
+  };
+  const desired = ['서울특별시|강남구'];
+  assert.deepEqual(
+    initialMapBounds([...notices, closed], { notice: null, place: 0 }, desired, emptyMapFilters),
+    SEOUL_BOUNDS,
+  );
+  assert.deepEqual(
+    initialMapBounds([...notices, closed], { notice: null, place: 0 }, desired, {
+      ...emptyMapFilters,
+      statuses: ['접수 종료'],
+    }),
+    { south: 37.5, west: 127.05, north: 37.5, east: 127.05 },
   );
 });

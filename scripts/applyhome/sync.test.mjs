@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { archiveSales, collectFrom, collectSales, syncSales } from './sync.mjs';
+import { archiveSales, collectFrom, collectSales, readPrevious, syncSales } from './sync.mjs';
 
 const key = 'secret+key/==';
 const now = new Date('2026-12-13T01:00:00+09:00');
@@ -197,4 +197,21 @@ test('an unreadable previous snapshot fails without writing', async (t) => {
   mockApi(t, () => undefined);
   await assert.rejects(syncSales({ directory, publish: false, key, now, wait }));
   assert.equal(await readFile(file, 'utf8'), '{broken');
+});
+
+/** applyhome_sales 한 행을 돌려주는 Supabase 클라이언트 흉내 */
+const client = (result) => ({
+  from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => result }) }) }),
+});
+
+test('readPrevious reads the published snapshot and treats a missing row as empty', async () => {
+  const notices = [{ id: 'old' }];
+  assert.deepEqual(await readPrevious('', client({ data: { snapshot: { notices } } })), notices);
+  assert.deepEqual(await readPrevious('', client({ data: null })), []);
+});
+
+test('readPrevious fails on an error or a snapshot without a notice list', async () => {
+  await assert.rejects(readPrevious('', client({ error: { message: 'down' } })));
+  await assert.rejects(readPrevious('', client({ data: { snapshot: {} } })));
+  await assert.rejects(readPrevious('', client({ data: { snapshot: null } })));
 });

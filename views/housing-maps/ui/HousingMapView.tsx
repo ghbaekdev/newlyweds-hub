@@ -80,7 +80,11 @@ export default function HousingMapView({
   // 뒤로 가기로 돌아오면 라우터가 처음 검색 파라미터로 그린 화면을 다시 쓰기 때문이다.
   const [initial] = useState(() => {
     const { filters, selection } = mapSearchParams(searchParams);
-    return { filters, selection, fitTo: initialMapBounds(notices, selection, desiredRegions) };
+    return {
+      filters,
+      selection,
+      fitTo: initialMapBounds(notices, selection, desiredRegions, filters),
+    };
   });
   const map = useHousingMap(notices, initial);
   const toast = useToast();

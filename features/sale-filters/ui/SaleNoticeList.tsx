@@ -9,6 +9,7 @@ import type { SaleListItem } from '@/entities/sale-notices/model/types';
 
 import Badge from '@/shared/ui/Badge';
 import Button from '@/shared/ui/Button';
+import FilterResetButton from '@/shared/ui/FilterResetButton';
 import SearchForm from '@/shared/ui/SearchForm';
 import Select, { SelectItem } from '@/shared/ui/Select';
 
@@ -97,16 +98,7 @@ export default function SaleNoticeList({ sales }: Props) {
         >
           신혼 물량 있는 공고만
         </Button>
-        {filtered && (
-          <Button
-            type="button"
-            onClick={resetFilters}
-            variant="reset"
-            className="text-hub-muted min-h-11 px-2 text-sm"
-          >
-            필터 초기화
-          </Button>
-        )}
+        {filtered && <FilterResetButton onClick={resetFilters} />}
       </div>
       <section className="hub-catalog-results" aria-labelledby="sales-heading">
         <div className="flex flex-wrap items-center justify-between gap-x-4">

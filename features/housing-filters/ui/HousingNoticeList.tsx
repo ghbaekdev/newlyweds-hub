@@ -16,6 +16,7 @@ import { MyhomeKind } from '@/entities/housing-notices/model/types';
 import { cn } from '@/shared/lib/cn';
 import Badge from '@/shared/ui/Badge';
 import Button from '@/shared/ui/Button';
+import FilterResetButton from '@/shared/ui/FilterResetButton';
 import SearchForm from '@/shared/ui/SearchForm';
 import Select, { SelectItem } from '@/shared/ui/Select';
 
@@ -140,14 +141,8 @@ export default function HousingNoticeList({
           );
         })}
         {filtered && (
-          <Button
-            type="button"
-            onClick={resetFilters}
-            variant="reset"
-            className="text-hub-muted min-h-11 px-2 text-sm"
-          >
-            필터 초기화
-          </Button>
+          // 좁은 화면에서는 혼자 한 줄을 차지하지 않게 아래 줄에 둔다.
+          <FilterResetButton onClick={resetFilters} className="max-sm:hidden" />
         )}
       </div>
       <div
@@ -191,6 +186,7 @@ export default function HousingNoticeList({
             </Link>
           </Button>
         )}
+        {filtered && <FilterResetButton onClick={resetFilters} className="ml-auto sm:hidden" />}
       </div>
       <section className="hub-catalog-results scroll-mt-4" aria-labelledby="notices-heading">
         <div className="flex flex-wrap items-center justify-between gap-x-4">

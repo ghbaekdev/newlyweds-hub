@@ -22,7 +22,12 @@ type KakaoDocument = {
   distance?: string;
 };
 type VworldResponse = {
-  response?: { status?: string; result?: { point?: { x: string; y: string } } };
+  response?: {
+    status?: string;
+    /** 브이월드가 해석한 주소. `structure.level1`이 시·도다. */
+    refined?: { text?: string; structure?: { level1?: string } };
+    result?: { point?: { x: string; y: string } };
+  };
 };
 
 const KAKAO_LOCAL = 'https://dapi.kakao.com/v2/local/search';
@@ -54,9 +59,15 @@ function toPoint({ x, y }: { x: string; y: string }): Point | null {
   return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
 }
 
+/** 새로 합친 시·도. 카카오·브이월드가 옛 이름으로 돌려줘도 같은 시·도로 본다. */
+const SIDO_ALIASES: Record<string, string[]> = {
+  전남광주통합특별시: ['광주', '광주광역시', '전남', '전라남도'],
+};
+
 /** 카카오 `address_name`의 시·도(`경기`, `충남`, `전남광주통합특별시` …)가 주소의 시·도인지. */
 function isSameSido(written: string, sido: string) {
   if (written === sido || sido.startsWith(written)) return true;
+  if (SIDO_ALIASES[sido]?.includes(written)) return true;
   if (written.length !== 2) return false;
   return sido.includes(written) || (sido[0] === written[0] && sido.includes(written[1]));
 }
@@ -103,7 +114,12 @@ export async function geocodeAddress(
     };
     for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
     const { response } = await getJson<VworldResponse>(fetcher, url);
-    if (response?.status === 'OK' && response.result?.point) return toPoint(response.result.point);
+    if (response?.status === 'OK' && response.result?.point) {
+      // 해석한 주소를 돌려주면 다른 시·도의 같은 동·지번이 아닌지 확인한다. 없으면 그대로 믿는다.
+      const level1 = response.refined?.structure?.level1;
+      if (level1 && !isSameSido(level1, sido)) return null;
+      return toPoint(response.result.point);
+    }
     if (response?.status === 'NOT_FOUND') return null;
     throw new Error(`geocode vworld ${response?.status ?? 'no status'}`);
   }
@@ -111,8 +127,12 @@ export async function geocodeAddress(
   async function exactPoint() {
     if (!exact) return null;
     const documents = await kakao('address', { query });
-    const match = documents.find(({ address_type }) =>
-      EXACT_ADDRESS_TYPES.includes(address_type ?? ''),
+    // 카카오는 모르는 시·도·구 이름을 건너뛰고 다른 도시의 같은 동·지번을 줄 수 있다.
+    // 새로 생긴 구 이름 때문에 시군구는 보지 않고 시·도만 확인한다.
+    const match = documents.find(
+      ({ address_type, address_name }) =>
+        EXACT_ADDRESS_TYPES.includes(address_type ?? '') &&
+        isSameSido((address_name ?? '').trim().split(/\s+/)[0] ?? '', sido),
     );
     if (match) return toPoint(match);
     if (!deps.vworldKey) return null;

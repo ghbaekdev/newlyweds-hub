@@ -29,7 +29,16 @@ const station = [
 ];
 const lot = [
   kakao('address', '서울특별시 서초구 방배동 1955'),
-  { documents: [{ address_type: 'REGION_ADDR', x: '126.97399', y: '37.48972' }] },
+  {
+    documents: [
+      {
+        address_type: 'REGION_ADDR',
+        address_name: '서울 서초구 방배동 1955',
+        x: '126.97399',
+        y: '37.48972',
+      },
+    ],
+  },
 ];
 
 test('exact lot match with nearest station', async () => {
@@ -206,6 +215,82 @@ test('vworld falls back to ROAD after PARCEL', async () => {
     (await geocodeAddress({ address: '서울특별시 서초구 방배로 123' }, deps)).lng,
     126.9,
   );
+});
+
+test('an exact match in another sido is not a pin', async () => {
+  const deps = {
+    kakaoKey: 'test',
+    fetch: fakeFetch([
+      [
+        kakao('address'),
+        {
+          documents: [
+            {
+              address_type: 'REGION_ADDR',
+              address_name: '서울 동대문구 용두동 296-1',
+              x: '127.03',
+              y: '37.57',
+            },
+          ],
+        },
+      ],
+    ]),
+  };
+  const result = await geocodeAddress(
+    { address: '전남광주통합특별시 북구 용두동 296-1 번지 일원' },
+    deps,
+  );
+  assert.equal(result.status, 'not_found');
+  assert.equal(result.lat, null);
+});
+
+for (const written of ['광주', '광주광역시', '전남', '전라남도'])
+  test(`'${written}' is the same sido as 전남광주통합특별시`, async () => {
+    const deps = {
+      kakaoKey: 'test',
+      fetch: fakeFetch([
+        [
+          kakao('address'),
+          {
+            documents: [
+              {
+                address_type: 'REGION_ADDR',
+                address_name: `${written} 북구 용두동 296-1`,
+                x: '126.9',
+                y: '35.2',
+              },
+            ],
+          },
+        ],
+      ]),
+    };
+    const result = await geocodeAddress({ address: '전남광주통합특별시 북구 용두동 296-1' }, deps);
+    assert.equal(result.precision, 'exact');
+    assert.equal(result.lat, 35.2);
+  });
+
+test('a vworld point resolved in another sido is not a pin', async () => {
+  const deps = {
+    kakaoKey: 'test',
+    vworldKey: 'k',
+    fetch: fakeFetch([
+      [
+        (url) => url.href.startsWith(VWORLD),
+        {
+          response: {
+            status: 'OK',
+            refined: {
+              text: '서울특별시 동대문구 용두동 296-1',
+              structure: { level1: '서울특별시' },
+            },
+            result: { point: { x: '127.03', y: '37.57' } },
+          },
+        },
+      ],
+    ]),
+  };
+  const result = await geocodeAddress({ address: '전남광주통합특별시 북구 용두동 296-1' }, deps);
+  assert.equal(result.status, 'not_found');
 });
 
 test('http error throws so the caller can retry later', async () => {

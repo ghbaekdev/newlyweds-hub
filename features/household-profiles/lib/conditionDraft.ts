@@ -272,11 +272,8 @@ export function mergeConditionProfile(base: ConditionPatch | null, patch: Condit
     const change = patch.housing_conditions;
     if (Object.hasOwn(patch, 'marriage_status') && !hasPartner(profile.marriage_status))
       for (const key of partnerHousingKeys) omitHousing(key, partnerHousing[key]);
-    if (
-      (Object.hasOwn(patch, 'marriage_status') ||
-        Object.hasOwn(change ?? {}, 'applicantBirthYear')) &&
-      !youthConditionsApply(profile)
-    )
+    // 어떤 경로로 합쳐졌든 청년이 아닌 가구에는 청년 답을 남기지 않는다.
+    if (!youthConditionsApply(profile))
       for (const key of youthHousingKeys) omitHousing(key, youthHousing[key]);
     if (
       (Object.hasOwn(change ?? {}, 'employmentStatus') &&
@@ -348,12 +345,6 @@ export function rebaseConditionDraft(
     if (!hasPartner(applied.marriage_status)) housing.push(...partnerHousingKeys);
   }
   if (
-    (Object.hasOwn(change, 'marriage_status') ||
-      Object.hasOwn(change.housing_conditions ?? {}, 'applicantBirthYear')) &&
-    !youthConditionsApply(applied)
-  )
-    housing.push(...youthHousingKeys);
-  if (
     (Object.hasOwn(change.housing_conditions ?? {}, 'employmentStatus') &&
       change.housing_conditions?.employmentStatus !== EmploymentStatus.EMPLOYED) ||
     change.clearHousing?.includes('employmentStatus')
@@ -371,7 +362,11 @@ export function rebaseConditionDraft(
     change.clearHousing?.includes('hasHousingSubscription')
   )
     housing.push('subscriptionPayments');
-  return removeFields(draft, fields, housing);
+  const rebased = removeFields(draft, fields, housing);
+  // 남은 초안을 얹은 가구가 청년이 아니면 초안의 청년 답도 지운다.
+  return youthConditionsApply(overlayConditionPatch(applied, rebased))
+    ? rebased
+    : removeFields(rebased, [], youthHousingKeys);
 }
 
 /** 앞선 답변에 따라 화면에 보이는 주택 조건. 보이지 않는 답은 저장하지도 지우지도 않는다. */

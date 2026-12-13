@@ -18,6 +18,7 @@ import {
   rebaseConditionDraft,
   resumeConditionStep,
   skipConditionStep,
+  youthConditionsApply,
 } from './conditionDraft.ts';
 import { conditionSummary } from './conditionSummary.ts';
 
@@ -317,4 +318,46 @@ test('a youth answer of other is not read as a marriage status', () => {
 test('an old draft parked at review resumes where the household now belongs', () => {
   assert.equal(resumeConditionStep(10, singleYouth), 10);
   assert.equal(resumeConditionStep(10, married), 12);
+});
+
+const youthKeys = ['currentHousing', 'employmentStatus', 'smeEmployee'];
+const youthDraft = {
+  marriage_status: 'other',
+  housing_conditions: { currentHousing: 'jeonse', employmentStatus: 'employed', smeEmployee: true },
+};
+
+test('skipping the household group drops youth answers that no longer apply', () => {
+  const skipped = [1, 2, 3, 4].reduce(skipConditionStep, youthDraft);
+  const { profile, excluded } = mergeConditionProfile(married, skipped);
+  assert.equal(youthConditionsApply(profile), false);
+  for (const key of youthKeys) assert.equal(Object.hasOwn(profile.housing_conditions, key), false);
+  assert.deepEqual(excluded, ['지금 사는 집', '하는 일', '중소기업 재직']);
+  assert.ok(!conditionGroupsFor(profile).some(({ steps }) => steps.includes(10)));
+});
+
+test('skipping back to an older birth year drops youth answers', () => {
+  const draft = {
+    housing_conditions: { applicantBirthYear: 1997, currentHousing: 'parents' },
+  };
+  const skipped = skipConditionStep(draft, 3);
+  const { profile } = mergeConditionProfile(singleOlder, skipped);
+  assert.equal(profile.housing_conditions.currentHousing, undefined);
+});
+
+test('rebasing a draft onto a household that is no longer youth drops its youth answers', () => {
+  const change = { marriage_status: 'married' };
+  const applied = mergeConditionProfile(singleYouth, change).profile;
+  const rebased = rebaseConditionDraft(
+    { desired_regions: ['서울특별시|강남구'], housing_conditions: youthDraft.housing_conditions },
+    change,
+    applied,
+  );
+  assert.deepEqual(rebased, { desired_regions: ['서울특별시|강남구'] });
+});
+
+test('rebasing keeps youth answers when the draft itself keeps the household youth', () => {
+  const change = { housing_conditions: { applicantBirthYear: 1997 } };
+  const applied = mergeConditionProfile(married, change).profile;
+  const rebased = rebaseConditionDraft(youthDraft, change, applied);
+  assert.deepEqual(rebased, youthDraft);
 });

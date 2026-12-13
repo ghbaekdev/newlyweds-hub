@@ -64,10 +64,17 @@ export default function HouseholdProfileForm({
   const [version, setVersion] = useState(initialVersion);
   const merged = mergeConditionProfile(applied, draft?.patch ?? {});
   const profile = item === undefined ? merged.profile : applied;
-  const [step, setStep] = useState(
+  const [requestedStep, setStep] = useState(
     () => item ?? resumeConditionStep(initialDraft?.nextStep ?? 0, profile),
   );
   const groups = conditionGroupsFor(profile);
+  // 답이 바뀌어 숨은 묶음을 가리키면 이어 갈 다음 묶음(없으면 확인 단계)을 연다.
+  const step =
+    item !== undefined ||
+    requestedStep === reviewStep ||
+    groups.some(({ steps }) => steps[0] === requestedStep)
+      ? requestedStep
+      : resumeConditionStep(requestedStep, profile);
   const groupIndex = groups.findIndex(({ steps }) => steps[0] === step);
   const group = groups[groupIndex];
   const questions: readonly number[] = item !== undefined ? [item] : (group?.steps ?? []);
@@ -199,7 +206,9 @@ export default function HouseholdProfileForm({
                     onClick={() => {
                       const previous =
                         step === reviewStep
-                          ? (reviewFrom ?? groups.at(-1)?.steps[0] ?? 0)
+                          ? groups.some(({ steps }) => steps[0] === reviewFrom)
+                            ? (reviewFrom ?? 0)
+                            : (groups.at(-1)?.steps[0] ?? 0)
                           : (groups[groupIndex - 1]?.steps[0] ?? 0);
                       if (editingReview) move(reviewStep, 1);
                       else move(previous, -1);

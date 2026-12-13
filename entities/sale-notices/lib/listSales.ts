@@ -86,6 +86,7 @@ function fromApplyhome(notice: SaleNotice, today: string): UnmarkedItem {
   const firstRank = notice.firstRank.map(({ startsOn }) => startsOn).sort()[0];
   return {
     href: `/housing/sales/${notice.id}`,
+    source: { applyhomeId: notice.id },
     title: notice.title,
     kind: notice.kind,
     regions: [notice.region],
@@ -117,6 +118,7 @@ function fromCatalog(notice: MyhomeCatalogItem, now: number, today: string): Unm
   return [
     {
       href: `/housing/${notice.slug}`,
+      source: { catalogSlug: notice.slug },
       title: notice.title,
       kind: town ? SaleKind.NEWLYWED_TOWN : SaleKind.PUBLIC,
       regions: summary.regions,

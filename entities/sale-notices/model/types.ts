@@ -96,6 +96,8 @@ export type SaleRegionMark = (typeof SaleRegionMark)[keyof typeof SaleRegionMark
 /** 분양 목록의 한 줄. 청약홈 공고이거나, 청약홈에 없는 카탈로그 분양 공고다. */
 export type SaleListItem = {
   href: string;
+  /** 원래 공고: 청약홈 공고 id 또는 카탈로그 공고 slug */
+  source: { applyhomeId: string } | { catalogSlug: string };
   title: string;
   kind: SaleKind;
   /** '시도|시군구' 또는 '시도' */

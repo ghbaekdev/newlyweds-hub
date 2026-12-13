@@ -4,12 +4,12 @@ import { Bookmark } from 'lucide-react';
 import Link from 'next/link';
 import { useActionState, useOptimistic } from 'react';
 
-import { loginPath } from '@/features/account-sessions/lib/loginPath';
-
+import { loginPath } from '@/shared/lib/auth/loginPath';
 import { cn } from '@/shared/lib/cn';
 import Button from '@/shared/ui/Button';
 import { useToast } from '@/shared/ui/ToastProvider';
 
+import { NoticeSaveIntent } from '../model/noticeSaveIntent';
 import { setNoticeSaved } from '../model/setNoticeSaved';
 
 type Props = {
@@ -27,7 +27,7 @@ export default function SaveNoticeButton({ slug, saved, signedIn, compact }: Pro
   const toast = useToast();
   const [optimisticSaved, setOptimisticSaved] = useOptimistic(saved);
   const [, action, pending] = useActionState(async (_: null, form: FormData) => {
-    const nextSaved = form.get('intent') === 'save';
+    const nextSaved = form.get('intent') === NoticeSaveIntent.SAVE;
     setOptimisticSaved(nextSaved);
 
     let error: string;
@@ -66,7 +66,11 @@ export default function SaveNoticeButton({ slug, saved, signedIn, compact }: Pro
   return (
     <form action={action}>
       <input type="hidden" name="slug" value={slug} />
-      <input type="hidden" name="intent" value={saved ? 'remove' : 'save'} />
+      <input
+        type="hidden"
+        name="intent"
+        value={saved ? NoticeSaveIntent.REMOVE : NoticeSaveIntent.SAVE}
+      />
       <Button
         className={cn(
           controlClass,

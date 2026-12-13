@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import { housingDetailToc } from '@/widgets/housing-notice-details/lib/housingDetailToc';
 import HousingDetailSections from '@/widgets/housing-notice-details/ui/HousingDetailSections';
+import HousingNoticeHeader from '@/widgets/housing-notice-headers/ui/HousingNoticeHeader';
 
 import {
   formatHousingPeriod,
@@ -18,8 +19,6 @@ import { MyhomeKind } from '@/entities/housing-notices/model/types';
 
 import { cn } from '@/shared/lib/cn';
 import PageToc from '@/shared/ui/PageToc';
-
-import HousingNoticeHeader from './HousingNoticeHeader';
 
 type Props = {
   notice: MyhomeCatalogItem;

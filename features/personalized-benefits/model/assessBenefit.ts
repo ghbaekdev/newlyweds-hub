@@ -25,7 +25,7 @@ export type BenefitScope =
   | { mode: typeof BenefitMode.MOVE; region: string }
   | { mode: typeof BenefitMode.NOTICE; slug: string; region: string; option: string };
 
-export type BenefitActionResult =
+type BenefitActionResult =
   { assessment: BenefitAssessment; asOf: string } | { message: string } | null;
 
 export async function assessBenefit(

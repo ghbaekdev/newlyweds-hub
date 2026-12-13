@@ -8,8 +8,8 @@ import { pathToFileURL } from 'node:url';
 
 import { geocodeAddress } from '../../entities/geocoded-addresses/lib/geocodeAddress.ts';
 import { geocodeAddresses } from '../../entities/geocoded-addresses/lib/geocodeAddresses.ts';
-import { missingTable } from '../../entities/housing-notices/lib/missingTable.ts';
 import { HOUSING_DETAIL_SCHEMA } from '../../entities/housing-notices/model/housingDetail.ts';
+import { missingTable } from '../../shared/lib/supabase/missingTable.ts';
 import { createPublicationClient } from '../myhome/sync.mjs';
 
 const PAGE_SIZE = 1000;

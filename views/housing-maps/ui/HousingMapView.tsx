@@ -5,10 +5,6 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
-import MapNoticePanel, {
-  MAP_NOTICE_TITLE_ID,
-} from '@/widgets/housing-map-panels/ui/MapNoticePanel';
-
 import { placeUnitCount } from '@/features/housing-map/lib/describeMapNotice';
 import { initialMapBounds } from '@/features/housing-map/lib/initialMapBounds';
 import { emptyMapFilters, mapSearchParams } from '@/features/housing-map/lib/mapSearchParams';
@@ -19,7 +15,9 @@ import type { MapNotice } from '@/features/housing-map/model/types';
 import { useHousingMap } from '@/features/housing-map/model/useHousingMap';
 import MapFilterBar from '@/features/housing-map/ui/MapFilterBar';
 import MapNoticeList from '@/features/housing-map/ui/MapNoticeList';
+import MapNoticePanel, { MAP_NOTICE_TITLE_ID } from '@/features/housing-map/ui/MapNoticePanel';
 import MapSheet from '@/features/housing-map/ui/MapSheet';
+import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
 
@@ -231,7 +229,16 @@ export default function HousingMapView({
               place={selected.place}
               onPlaceChange={(place) => map.select(selected.notice.key, place)}
               onBack={backToList}
-              signedIn={signedIn}
+              saveAction={
+                selected.notice.savable && (
+                  <SaveNoticeButton
+                    slug={selected.notice.key}
+                    saved={selected.notice.saved}
+                    signedIn={signedIn}
+                    compact
+                  />
+                )
+              }
               preferNewlywed={preferNewlywed}
               today={today}
             />

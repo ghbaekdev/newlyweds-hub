@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
-import { loginPath } from '@/features/account-sessions/lib/loginPath';
 import { personalizedBenefitsPath } from '@/features/personalized-benefits/lib/benefitPaths';
+import { BenefitViewer } from '@/features/personalized-benefits/model/benefitViewer';
 
 import type {
   BenefitCandidate,
@@ -9,6 +9,7 @@ import type {
 } from '@/entities/benefits/model/personalizedBenefits';
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
 
+import { loginPath } from '@/shared/lib/auth/loginPath';
 import Button from '@/shared/ui/Button';
 import FormSelect from '@/shared/ui/FormSelect';
 import { SelectItem } from '@/shared/ui/Select';
@@ -21,7 +22,7 @@ type Props = {
   noticePath: string;
   slug: string;
   asOf: string;
-  viewer: 'guest' | 'needs-profile' | 'profile-error' | 'ready' | 'unavailable';
+  viewer: BenefitViewer;
 };
 
 const linkClass = 'text-hub-accent font-semibold underline underline-offset-4';
@@ -139,7 +140,7 @@ export default function HousingBenefitResults({
           </p>
         )}
       </div>
-      {!referenceOnly && !unverified && viewer === 'guest' && (
+      {!referenceOnly && !unverified && viewer === BenefitViewer.GUEST && (
         <p className="text-hub-muted text-sm">
           <Link href={loginPath(loginReturn)} className={linkClass}>
             로그인
@@ -147,7 +148,7 @@ export default function HousingBenefitResults({
           하면 저장한 가구 조건을 적용할 수 있어요.
         </p>
       )}
-      {!referenceOnly && !unverified && viewer === 'needs-profile' && (
+      {!referenceOnly && !unverified && viewer === BenefitViewer.NEEDS_PROFILE && (
         <p className="text-hub-muted text-sm">
           <Link href="/my-page" className={linkClass}>
             가구 조건을 저장
@@ -155,7 +156,7 @@ export default function HousingBenefitResults({
           하면 개인 자격을 확인할 수 있어요.
         </p>
       )}
-      {viewer === 'profile-error' && (
+      {viewer === BenefitViewer.PROFILE_ERROR && (
         <p className="text-hub-muted text-sm" role="status">
           저장된 가구 조건을 불러오지 못했어요.
         </p>

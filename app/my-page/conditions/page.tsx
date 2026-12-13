@@ -5,7 +5,6 @@ import { Suspense } from 'react';
 
 import HouseholdConditionsView from '@/views/household-conditions/ui/HouseholdConditionsView';
 
-import { loginPath } from '@/features/account-sessions/lib/loginPath';
 import { withdrawalStatusPath } from '@/features/account-withdrawals/lib/withdrawalPaths';
 import {
   type ConditionDraft,
@@ -23,6 +22,8 @@ import { isWithdrawalPending } from '@/entities/account-withdrawals/api/isWithdr
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
 import { getHouseholdConditionDraft } from '@/entities/household-profiles/api/getHouseholdConditionDraft';
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
+
+import { loginPath } from '@/shared/lib/auth/loginPath';
 
 export const metadata: Metadata = { title: '내 조건 입력', robots: { index: false } };
 

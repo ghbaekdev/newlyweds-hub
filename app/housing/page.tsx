@@ -9,12 +9,11 @@ import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseh
 import { getHousingDetails } from '@/entities/housing-notices/api/getHousingDetails';
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
 import { assessHousingNotice } from '@/entities/housing-notices/lib/assessHousingNotice';
-import { currentHousingDetail } from '@/entities/housing-notices/lib/currentHousingDetail';
-import { indexHousingRecruitments } from '@/entities/housing-notices/lib/indexHousingRecruitments';
-import { isRentalListTarget } from '@/entities/housing-notices/lib/isRentalListTarget';
-import { koreanToday } from '@/entities/housing-notices/lib/koreanToday';
-import { toHousingNoticeSummary } from '@/entities/housing-notices/lib/toHousingNoticeSummary';
+import { listRentalNotices } from '@/entities/housing-notices/lib/listRentalNotices';
+import { toCurrentSavedSlugs } from '@/entities/housing-notices/lib/toCurrentSavedSlugs';
 import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
+
+import { koreanToday } from '@/shared/lib/koreanToday';
 
 import { pageMetadata } from '../_lib/seo';
 
@@ -48,25 +47,19 @@ async function HousingNotices() {
       ])
     : [[], null];
 
-  const rows = new Map(details.map((row) => [row.notice_slug, row]));
-  const notices = catalog.notices.flatMap((notice) => {
-    const facts = currentHousingDetail(notice, rows.get(notice.slug))?.facts;
-    if (!isRentalListTarget(notice, facts, now)) return [];
-    return [
-      {
-        ...toHousingNoticeSummary(notice, facts, now),
-        assessment: household
-          ? assessHousingNotice(
-              facts,
-              household,
-              notice.announceDate ?? koreanToday(now),
-              notice.regions,
-            )
-          : undefined,
-      },
-    ];
-  });
-  const recruitments = indexHousingRecruitments(catalog.notices);
+  const notices = listRentalNotices(catalog.notices, details, now).map(
+    ({ notice, facts, summary }) => ({
+      ...summary,
+      assessment: household
+        ? assessHousingNotice(
+            facts,
+            household,
+            notice.announceDate ?? koreanToday(now),
+            notice.regions,
+          )
+        : undefined,
+    }),
+  );
 
   return (
     <HousingNoticesView
@@ -75,9 +68,7 @@ async function HousingNotices() {
       signedIn={Boolean(account)}
       hasConditions={Boolean(household)}
       conditionsFailed={household === undefined}
-      savedSlugs={saved?.map(
-        ({ notice_slug }) => recruitments.get(notice_slug)?.slug ?? notice_slug,
-      )}
+      savedSlugs={saved && toCurrentSavedSlugs(catalog.notices, saved)}
     />
   );
 }

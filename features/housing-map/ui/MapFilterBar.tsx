@@ -4,14 +4,14 @@ import { Check, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { DropdownMenu } from 'radix-ui';
 
-import { loginPath } from '@/features/account-sessions/lib/loginPath';
-
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
 
+import { loginPath } from '@/shared/lib/auth/loginPath';
 import { cn } from '@/shared/lib/cn';
 import Select, { SelectItem } from '@/shared/ui/Select';
 
 import { formatKrw } from '../lib/describeMapNotice';
+import { MAP_CONDITIONS_ON } from '../lib/mapSearchParams';
 import type { MapFilters } from '../lib/mapSearchParams';
 import { MapNoticeStatus } from '../model/types';
 import type { MapNotice } from '../model/types';
@@ -44,7 +44,7 @@ const onChipClass =
   'bg-hub-filter-blue-surface text-hub-filter-blue hover:bg-hub-filter-blue-hover';
 
 /** '서울특별시|서초구' → '서울 서초구' */
-export function shortRegion(value: string) {
+function shortRegion(value: string) {
   const [province, district] = value.split('|');
   const short = province
     .replace(/(특별자치시|특별자치도|특별시|광역시)$/, '')
@@ -230,7 +230,9 @@ export default function MapFilterBar({
         </button>
       ) : (
         <Link
-          href={signedIn ? '/my-page/conditions' : loginPath('/map?conditions=on')}
+          href={
+            signedIn ? '/my-page/conditions' : loginPath(`/map?conditions=${MAP_CONDITIONS_ON}`)
+          }
           className={cn(
             chipClass,
             plainChipClass,

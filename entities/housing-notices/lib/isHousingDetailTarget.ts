@@ -1,9 +1,9 @@
+import { koreanToday } from '../../../shared/lib/koreanToday.ts';
 import type { HousingFacts } from '../model/housingDetail';
 import type { MyhomeCatalogItem } from '../model/myhomeCatalog';
 import { MyhomePdfStatus } from '../model/myhomeCatalog.ts';
 import { MyhomeKind } from '../model/types.ts';
 import { housingApplicationPeriod } from './housingApplicationPeriod.ts';
-import { koreanToday } from './koreanToday.ts';
 
 const UNDATED_DAYS = 60;
 const DAY = 86_400_000;

@@ -9,15 +9,16 @@ import HousingNoticeCatalogView from '@/views/housing-notices/ui/HousingNoticeCa
 
 import HousingBenefitResults from '@/widgets/benefit-results/ui/HousingBenefitResults';
 import LocationPreview from '@/widgets/housing-map-panels/ui/LocationPreview';
+import HousingAssessmentPanel from '@/widgets/housing-notice-details/ui/HousingAssessmentPanel';
 
 import {
   housingConditionPath,
   housingSearchParams,
 } from '@/features/housing-filters/lib/housingSearchParams';
-import HousingAssessmentPanel from '@/features/housing-filters/ui/HousingAssessmentPanel';
 import { mapNoticeKey } from '@/features/housing-map/lib/mapNoticeKey';
 import { toPreviewPlaces } from '@/features/housing-map/lib/toPreviewPlaces';
 import NoticeMapLink from '@/features/housing-map/ui/NoticeMapLink';
+import { toBenefitViewer } from '@/features/personalized-benefits/lib/toBenefitViewer';
 import { saleSearchParams } from '@/features/sale-filters/lib/saleSearchParams';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
@@ -38,7 +39,6 @@ import { assessHousingNotice } from '@/entities/housing-notices/lib/assessHousin
 import { housingApplicationStatus } from '@/entities/housing-notices/lib/housingApplicationPeriod';
 import { housingDocuments } from '@/entities/housing-notices/lib/housingDocuments';
 import { isHousingDetailTarget } from '@/entities/housing-notices/lib/isHousingDetailTarget';
-import { koreanToday } from '@/entities/housing-notices/lib/koreanToday';
 import { HOUSING_DETAIL_SCHEMA } from '@/entities/housing-notices/model/housingDetail';
 import type { HousingFacts } from '@/entities/housing-notices/model/housingDetail';
 import { MyhomePdfStatus } from '@/entities/housing-notices/model/myhomeCatalog';
@@ -47,6 +47,7 @@ import { MyhomeKind } from '@/entities/housing-notices/model/types';
 import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
 import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
 
+import { koreanToday } from '@/shared/lib/koreanToday';
 import LoadingSkeleton from '@/shared/ui/LoadingSkeleton';
 import Skeleton from '@/shared/ui/Skeleton';
 
@@ -323,17 +324,11 @@ async function NoticeBenefits({ notice, facts, verified, now, searchParams }: No
       noticePath={housingNoticePath(slug)}
       slug={slug}
       asOf={benefitDate(now)}
-      viewer={
-        pending
-          ? 'unavailable'
-          : !account
-            ? 'guest'
-            : profile
-              ? 'ready'
-              : profile === undefined
-                ? 'profile-error'
-                : 'needs-profile'
-      }
+      viewer={toBenefitViewer({
+        signedIn: Boolean(account),
+        withdrawalPending: Boolean(pending),
+        profile,
+      })}
     />
   );
 }

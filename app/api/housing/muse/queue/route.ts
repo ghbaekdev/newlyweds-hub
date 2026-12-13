@@ -1,6 +1,5 @@
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
-
+import { getHousingQueueInput } from '@/entities/housing-notices/api/getHousingQueueInput';
+import { getMuseTaskInstructions } from '@/entities/housing-notices/api/getMuseTaskInstructions';
 import {
   housingDocuments,
   housingDocumentVersion,
@@ -10,7 +9,7 @@ import {
   selectHousingQueue,
 } from '@/entities/housing-notices/lib/selectHousingQueue';
 
-import { museFailure, museResponse, readQueueInput, rejectMuseRequest } from '../_lib/museRequest';
+import { museFailure, museResponse, rejectMuseRequest } from '../_lib/museRequest';
 
 /**
  * Muse 예약이 읽는 대기 목록. 작업 지시문을 함께 보내 예약을 다시 걸지 않고 규격을 고친다.
@@ -22,8 +21,8 @@ export async function GET(request: Request) {
   const all = new URL(request.url).searchParams.get('all') === '1';
   try {
     const [instructions, input] = await Promise.all([
-      readFile(path.join(process.cwd(), 'entities/housing-notices/data/muse-task.md'), 'utf8'),
-      readQueueInput(),
+      getMuseTaskInstructions(),
+      getHousingQueueInput(),
     ]);
     return museResponse({
       instructions,

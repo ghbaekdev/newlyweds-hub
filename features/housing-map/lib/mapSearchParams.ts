@@ -29,6 +29,9 @@ export const emptyMapFilters: MapFilters = {
   conditions: false,
 };
 
+/** `conditions` 쿼리에서 '내 조건으로 보기'가 켜진 값 */
+export const MAP_CONDITIONS_ON = 'on';
+
 const REGION = /^[가-힣]{2,30}(?:[|][가-힣]{1,30})?$/;
 const kinds: string[] = Object.values(MyhomeKind);
 const statuses: string[] = Object.values(MapNoticeStatus);
@@ -72,7 +75,7 @@ export function mapSearchParams(source: { get(key: string): string | null }): {
       areaMax,
       depositMax: integer(source.get('deposit')),
       rentMax: integer(source.get('rent')),
-      conditions: source.get('conditions') === 'on',
+      conditions: source.get('conditions') === MAP_CONDITIONS_ON,
     },
     selection: {
       notice: notice ? notice : null,
@@ -92,7 +95,7 @@ export function toMapSearch(filters: MapFilters, selection: MapSelection): URLSe
   }
   if (filters.depositMax !== null) result.set('deposit', String(filters.depositMax));
   if (filters.rentMax !== null) result.set('rent', String(filters.rentMax));
-  if (filters.conditions) result.set('conditions', 'on');
+  if (filters.conditions) result.set('conditions', MAP_CONDITIONS_ON);
   if (selection.notice) {
     result.set('notice', selection.notice);
     if (selection.place > 0) result.set('place', String(selection.place));

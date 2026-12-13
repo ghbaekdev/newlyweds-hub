@@ -370,7 +370,7 @@ export function rebaseConditionDraft(
 }
 
 /** 앞선 답변에 따라 화면에 보이는 주택 조건. 보이지 않는 답은 저장하지도 지우지도 않는다. */
-export function visibleHousingKeys(
+function visibleHousingKeys(
   step: number,
   marriageStatus: HouseholdProfile['marriage_status'] | undefined,
   submitted: HousingConditions,

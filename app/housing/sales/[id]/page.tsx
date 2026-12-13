@@ -18,13 +18,13 @@ import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
 import { getGeocodedAddresses } from '@/entities/geocoded-addresses/api/getGeocodedAddresses';
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
-import { koreanToday } from '@/entities/housing-notices/lib/koreanToday';
 import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
 import { saleRegionMarks } from '@/entities/sale-notices/lib/saleRegionMarks';
 import { saleStatus } from '@/entities/sale-notices/lib/saleStatus';
 import { SaleRegionMark } from '@/entities/sale-notices/model/types';
 import type { SaleNotice } from '@/entities/sale-notices/model/types';
 
+import { koreanToday } from '@/shared/lib/koreanToday';
 import Badge from '@/shared/ui/Badge';
 
 import { pageMetadata, saleNoticePath } from '../../../_lib/seo';

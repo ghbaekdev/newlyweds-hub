@@ -1,9 +1,8 @@
 import { ArrowLeft, MessageCircle } from 'lucide-react';
 import Link from 'next/link';
 
-import { AuthIssue } from '@/features/account-sessions/lib/loginPath';
-import { accountPath } from '@/features/account-sessions/lib/returnPath';
-
+import { AuthIssue } from '@/shared/lib/auth/loginPath';
+import { accountPath } from '@/shared/lib/auth/returnPath';
 import Button from '@/shared/ui/Button';
 
 const messages = {

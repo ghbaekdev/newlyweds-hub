@@ -4,6 +4,17 @@ import { ArrowLeft, ChevronDown, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { useId, useState } from 'react';
 
+import {
+  DETAIL_FIELDS,
+  HIGHLIGHT_PATTERN,
+  NOISY_KEYWORD,
+} from '@/entities/gov24-services/model/constants';
+import type {
+  NewlywedServiceItem,
+  NewlywedServicesResult,
+  ServiceDetailResult,
+} from '@/entities/gov24-services/model/types';
+
 import Button from '@/shared/ui/Button';
 import CatalogSearch from '@/shared/ui/CatalogSearch';
 import LoadError from '@/shared/ui/LoadError';
@@ -13,40 +24,10 @@ import Select, { SelectItem } from '@/shared/ui/Select';
 
 import { useGov24Request } from '../model/useGov24Request';
 
-type Hit = { field: string; keyword: string; snippet: string };
-type Item = {
-  id: string;
-  name: string;
-  org: string;
-  orgType: string;
-  field: string;
-  supportType: string;
-  target: string;
-  content: string;
-  deadline: string;
-  url: string;
-  views: number;
-  keywords: string[];
-  hits: Hit[];
-};
-type Result = {
-  fetchedAt: string;
-  totalCount: number;
-  loadedCount: number;
-  matchedCount: number;
-  keywords: string[];
-  stats: Record<'byKeyword' | 'byField' | 'byOrgType' | 'byServiceField', [string, number][]>;
-  items: Item[];
-};
-type Detail = {
-  detail: Record<string, string> | null;
-  conditions: { ageFrom: unknown; ageTo: unknown; flags: { code: string; label: string }[] };
-};
-
 const LIST_URL = '/api/gov24/newlywed';
 
 export default function BenefitsExplorer() {
-  const { data, error, loading, retry } = useGov24Request<Result>(
+  const { data, error, loading, retry } = useGov24Request<NewlywedServicesResult>(
     LIST_URL,
     `${LIST_URL}?refresh=1`,
   );
@@ -56,7 +37,7 @@ export default function BenefitsExplorer() {
   const [open, setOpen] = useState<string | null>(null);
 
   const activeKeywords = new Set(
-    data?.keywords.filter((keyword) => keywordOverrides[keyword] ?? keyword !== '결혼이민'),
+    data?.keywords.filter((keyword) => keywordOverrides[keyword] ?? keyword !== NOISY_KEYWORD),
   );
   const q = query.trim();
   const filtered =
@@ -234,7 +215,7 @@ function ServiceRow({
   open,
   onToggle,
 }: {
-  item: Item;
+  item: NewlywedServiceItem;
   open: boolean;
   onToggle: () => void;
 }) {
@@ -302,11 +283,10 @@ function Breakdown({ title, rows }: { title: string; rows: [string, number][] })
   );
 }
 
-const HL = /(신혼|예비\s?(?:부부|신랑|신부)|혼인|결혼)/g;
 function Highlight({ text }: { text: string }) {
   return (
     <>
-      {text.split(HL).map((part, i) =>
+      {text.split(HIGHLIGHT_PATTERN).map((part, i) =>
         i % 2 === 1 ? (
           <mark key={i} className="text-hub-ink bg-transparent font-semibold">
             {part}
@@ -319,24 +299,12 @@ function Highlight({ text }: { text: string }) {
   );
 }
 
-const DETAIL_FIELDS = [
-  '서비스목적',
-  '지원대상',
-  '선정기준',
-  '지원내용',
-  '신청방법',
-  '신청기한',
-  '구비서류',
-  '접수기관명',
-  '문의처',
-];
-
 function ServiceDetail({ id, url }: { id: string; url: string }) {
   const {
     data: d,
     error,
     retry,
-  } = useGov24Request<Detail>(`/api/gov24/service/${encodeURIComponent(id)}`);
+  } = useGov24Request<ServiceDetailResult>(`/api/gov24/service/${encodeURIComponent(id)}`);
 
   if (error)
     return (

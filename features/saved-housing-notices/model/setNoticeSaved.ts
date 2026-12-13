@@ -8,6 +8,8 @@ import { removeSavedHousingNotice } from '@/entities/saved-housing-notices/api/r
 import { saveHousingNotice } from '@/entities/saved-housing-notices/api/saveHousingNotice';
 import { housingNoticeSnapshot } from '@/entities/saved-housing-notices/lib/housingNoticeSnapshot';
 
+import { NoticeSaveIntent } from './noticeSaveIntent';
+
 export async function setNoticeSaved(_: string, form: FormData): Promise<string> {
   const slug = form.get('slug');
   const intent = form.get('intent');
@@ -17,13 +19,13 @@ export async function setNoticeSaved(_: string, form: FormData): Promise<string>
     const account = await getCurrentAccount();
     if (!account) return '다시 로그인해 주세요.';
     switch (intent) {
-      case 'remove': {
+      case NoticeSaveIntent.REMOVE: {
         // 공고 목록을 못 읽어도 저장은 해제할 수 있게 한다.
         const result = await getMyhomeNotice(slug).catch(() => null);
         await removeSavedHousingNotice(account.id, result?.relatedSlugs ?? [slug]);
         break;
       }
-      case 'save': {
+      case NoticeSaveIntent.SAVE: {
         const result = await getMyhomeNotice(slug);
         if (!result) return '공고를 확인할 수 없어요.';
         const { notice, verified } = result;

@@ -7,13 +7,13 @@ import { currentHousingDetail } from '../../../entities/housing-notices/lib/curr
 import { formatHousingLocations } from '../../../entities/housing-notices/lib/formatHousingLocations.ts';
 import { isNewlywedNotice } from '../../../entities/housing-notices/lib/isNewlywedNotice.ts';
 import { isRentalListTarget } from '../../../entities/housing-notices/lib/isRentalListTarget.ts';
-import { koreanToday } from '../../../entities/housing-notices/lib/koreanToday.ts';
 import { matchNoticeRegions } from '../../../entities/housing-notices/lib/matchNoticeRegions.ts';
 import { toHousingNoticeSummary } from '../../../entities/housing-notices/lib/toHousingNoticeSummary.ts';
 import { ApplicationStatus } from '../../../entities/housing-notices/model/applicationStatus.ts';
 import { HousingTarget } from '../../../entities/housing-notices/model/housingDetail.ts';
 import { listSales } from '../../../entities/sale-notices/lib/listSales.ts';
 import { SaleStatus } from '../../../entities/sale-notices/model/types.ts';
+import { koreanToday } from '../../../shared/lib/koreanToday.ts';
 import type { HomeHighlight, HomeHighlightGroup } from '../model/types';
 import {
   HIGHLIGHT_DAYS,

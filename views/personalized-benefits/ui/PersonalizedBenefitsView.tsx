@@ -3,11 +3,11 @@ import Link from 'next/link';
 
 import BenefitResults from '@/widgets/benefit-results/ui/BenefitResults';
 
-import { loginPath } from '@/features/account-sessions/lib/loginPath';
 import {
   personalizedBenefitsPath,
   personalizedBenefitsUrl,
 } from '@/features/personalized-benefits/lib/benefitPaths';
+import { BenefitAccountState } from '@/features/personalized-benefits/model/benefitViewer';
 
 import { householdAddresses } from '@/entities/benefits/lib/personalizedBenefits';
 import {
@@ -17,6 +17,7 @@ import {
   BenefitMode,
 } from '@/entities/benefits/model/personalizedBenefits';
 
+import { loginPath } from '@/shared/lib/auth/loginPath';
 import Button from '@/shared/ui/Button';
 import FormSelect from '@/shared/ui/FormSelect';
 import PageHeading from '@/shared/ui/PageHeading';
@@ -28,7 +29,7 @@ type Props = {
   context: HomeContext;
   asOf: string;
   group: string;
-  accountState: 'guest' | 'active' | 'unavailable';
+  accountState: BenefitAccountState;
   profileError: boolean;
 };
 
@@ -73,7 +74,7 @@ export default function PersonalizedBenefitsView({
             <h2 id="benefit-region" className="font-bold">
               확인할 지역
             </h2>
-            {accountState === 'guest' && (
+            {accountState === BenefitAccountState.GUEST && (
               <p className="text-hub-muted text-sm">
                 전국 혜택 후보를 보고 있어요.{' '}
                 <Link className={actionLink} href={loginPath(personalizedBenefitsUrl(group, ''))}>
@@ -82,12 +83,12 @@ export default function PersonalizedBenefitsView({
                 하면 거주지 혜택과 가구 자격을 확인할 수 있어요.
               </p>
             )}
-            {accountState === 'unavailable' && (
+            {accountState === BenefitAccountState.UNAVAILABLE && (
               <p className="text-hub-muted text-sm">
                 전국 혜택 후보를 보고 있어요. 가구 판정은 활성 계정에서 이용할 수 있어요.
               </p>
             )}
-            {accountState === 'active' && (
+            {accountState === BenefitAccountState.ACTIVE && (
               <div className="space-y-2 text-sm">
                 {profileError && <p role="status">가구 조건을 불러오지 못했어요.</p>}
                 {!profile && !profileError && (

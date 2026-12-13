@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import 'server-only';
 
+import { missingTable } from '@/shared/lib/supabase/missingTable';
 import { createServerSupabase } from '@/shared/lib/supabase/serverClient';
 
 import { HousingCacheTag } from '../model/cacheTags';
@@ -45,7 +46,7 @@ async function readCatalog(): Promise<MyhomeCatalog | null> {
 
   if (error && local) return { ...local, verificationUnavailable: true };
 
-  if (error && error.code !== 'PGRST205' && error.code !== '42P01') {
+  if (error && !missingTable(error)) {
     throw new Error(`마이홈 목록 조회 실패: ${error.message}`);
   }
 

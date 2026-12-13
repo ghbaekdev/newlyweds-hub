@@ -5,7 +5,7 @@ import AppliedConditionGroups from '@/widgets/household-conditions/ui/AppliedCon
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
 import type { HouseholdProfile } from '@/entities/household-profiles/model/types';
-import type { SavedHousingNotice } from '@/entities/saved-housing-notices/model/types';
+import type { SavedNoticeRow } from '@/entities/saved-housing-notices/model/savedNoticeRow';
 
 import Button from '@/shared/ui/Button';
 import PageHeading from '@/shared/ui/PageHeading';
@@ -16,13 +16,7 @@ export const myPageDescription = '가구 조건과 희망 지역을 관리하고
 
 type MyPageViewProps = {
   draftVersion?: string | null;
-  saved?: (SavedHousingNotice & {
-    status: string;
-    detailHref?: string;
-    correction?: string;
-    /** 저장한 뒤 원문이 바뀌었는지 */
-    changed: boolean;
-  })[];
+  saved?: SavedNoticeRow[];
   household: HouseholdProfile | null | undefined;
 };
 

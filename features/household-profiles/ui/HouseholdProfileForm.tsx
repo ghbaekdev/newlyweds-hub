@@ -5,10 +5,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useRef, useState, useTransition } from 'react';
 
-import { loginPath } from '@/features/account-sessions/lib/loginPath';
-
 import type { HouseholdProfile } from '@/entities/household-profiles/model/types';
 
+import { loginPath } from '@/shared/lib/auth/loginPath';
 import Button from '@/shared/ui/Button';
 import FieldSet from '@/shared/ui/FieldSet';
 
@@ -22,6 +21,7 @@ import {
   resumeConditionStep,
   reviewStep,
 } from '../lib/conditionDraft';
+import { ConditionDraftIntent } from '../model/conditionDraftIntent';
 import { updateConditionDraft } from '../model/updateConditionDraft';
 import ConditionAnswers from './ConditionAnswers';
 import ConditionQuestionFields from './ConditionQuestionFields';
@@ -37,7 +37,6 @@ type Props = {
   editPath: string;
 };
 
-type Intent = Parameters<typeof updateConditionDraft>[0]['intent'];
 type Result = Awaited<ReturnType<typeof updateConditionDraft>>;
 
 const reviewTitle = '적용할 조건을 확인해 주세요';
@@ -84,7 +83,7 @@ export default function HouseholdProfileForm({
   const [direction, setDirection] = useState<StepDirection>(0);
   const [editingReview, setEditingReview] = useState(false);
   const [state, setState] = useState<Result | null>(null);
-  const [pendingIntent, setPendingIntent] = useState<Intent | null>(null);
+  const [pendingIntent, setPendingIntent] = useState<ConditionDraftIntent | null>(null);
   // 저장한 뒤 다음 화면이 열릴 때까지 폼을 막아 두 번 저장하지 않게 한다.
   const [navigating, startNavigation] = useTransition();
   const pending = pendingIntent !== null || navigating;
@@ -104,9 +103,13 @@ export default function HouseholdProfileForm({
     setStep(next);
   }
 
-  async function run(intent: Intent) {
+  async function run(intent: ConditionDraftIntent) {
     if (!formRef.current || pending) return;
-    if (intent === 'next' || intent === 'review' || intent === 'previewItem') {
+    if (
+      intent === ConditionDraftIntent.NEXT ||
+      intent === ConditionDraftIntent.REVIEW ||
+      intent === ConditionDraftIntent.PREVIEW_ITEM
+    ) {
       const invalid = formRef.current.querySelector<HTMLInputElement>('input:invalid');
       if (invalid) {
         invalid.reportValidity();
@@ -114,7 +117,10 @@ export default function HouseholdProfileForm({
       }
     }
 
-    const form = intent === 'applyItem' && preview ? preview.form : new FormData(formRef.current);
+    const form =
+      intent === ConditionDraftIntent.APPLY_ITEM && preview
+        ? preview.form
+        : new FormData(formRef.current);
     const payload = JSON.stringify([intent, step, [...form]]);
     const requestId = retry.current?.payload === payload ? retry.current.id : crypto.randomUUID();
     retry.current = { id: requestId, payload };
@@ -125,19 +131,24 @@ export default function HouseholdProfileForm({
       setState(result);
       if (result.error !== null) return;
       retry.current = null;
-      if (intent === 'apply' || intent === 'applyItem' || intent === 'discard') {
+      if (
+        intent === ConditionDraftIntent.APPLY ||
+        intent === ConditionDraftIntent.APPLY_ITEM ||
+        intent === ConditionDraftIntent.DISCARD
+      ) {
         startNavigation(() => router.push(afterSave));
         return;
       }
-      if (intent === 'previewItem' && result.preview) {
+      if (intent === ConditionDraftIntent.PREVIEW_ITEM && result.preview) {
         setPreview({ ...result.preview, draft: result.draft, form });
         return;
       }
       if (result.version) setVersion(result.version);
       setDraft(result.draft ?? null);
-      if (intent === 'review') setReviewFrom(step);
+      if (intent === ConditionDraftIntent.REVIEW) setReviewFrom(step);
       setEditingReview(false);
-      const next = intent === 'review' ? reviewStep : (result.draft?.nextStep ?? 0);
+      const next =
+        intent === ConditionDraftIntent.REVIEW ? reviewStep : (result.draft?.nextStep ?? 0);
       setDirection(1);
       setStep(next);
     } catch {
@@ -152,16 +163,16 @@ export default function HouseholdProfileForm({
     void run(
       item !== undefined
         ? preview
-          ? 'applyItem'
-          : 'previewItem'
+          ? ConditionDraftIntent.APPLY_ITEM
+          : ConditionDraftIntent.PREVIEW_ITEM
         : step === reviewStep
           ? hasChanges
-            ? 'apply'
+            ? ConditionDraftIntent.APPLY
             : // 바꾼 답이 없으면 적용할 것이 없다. 남은 초안만 지우고 돌아간다.
-              'discard'
+              ConditionDraftIntent.DISCARD
           : editingReview
-            ? 'review'
-            : 'next',
+            ? ConditionDraftIntent.REVIEW
+            : ConditionDraftIntent.NEXT,
     );
   }
 
@@ -169,7 +180,9 @@ export default function HouseholdProfileForm({
   /** 제출 버튼(다음·확인·적용)이 보낸 요청을 기다리거나 저장 후 이동 중인지 */
   const submitting =
     navigating ||
-    (pendingIntent !== null && pendingIntent !== 'skip' && pendingIntent !== 'review');
+    (pendingIntent !== null &&
+      pendingIntent !== ConditionDraftIntent.SKIP &&
+      pendingIntent !== ConditionDraftIntent.REVIEW);
   const showStepActions = item === undefined && step !== reviewStep && !editingReview;
   const toHousing = afterSave.startsWith('/housing');
   const stepCount = groups.length + 1;
@@ -223,8 +236,8 @@ export default function HouseholdProfileForm({
                     type="button"
                     variant="reset"
                     className="ml-auto rounded-md px-2 text-sm"
-                    pending={pendingIntent === 'review'}
-                    onClick={() => void run('review')}
+                    pending={pendingIntent === ConditionDraftIntent.REVIEW}
+                    onClick={() => void run(ConditionDraftIntent.REVIEW)}
                   >
                     입력한 조건 확인
                   </Button>
@@ -337,8 +350,8 @@ export default function HouseholdProfileForm({
                   type="button"
                   variant="secondary"
                   className="min-h-12 shrink-0 rounded-xl px-4 text-sm font-semibold enabled:cursor-pointer"
-                  pending={pendingIntent === 'skip'}
-                  onClick={() => void run('skip')}
+                  pending={pendingIntent === ConditionDraftIntent.SKIP}
+                  onClick={() => void run(ConditionDraftIntent.SKIP)}
                 >
                   나중에
                 </Button>

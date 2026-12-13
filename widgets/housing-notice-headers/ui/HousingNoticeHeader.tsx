@@ -51,7 +51,7 @@ export default function HousingNoticeHeader({
           <Button
             asChild
             variant="primary"
-            className="inline-flex min-h-11 items-center rounded-md px-4 font-semibold"
+            className="inline-flex min-h-11 items-center rounded-md px-4"
           >
             <a href={official.url} target="_blank" rel="noreferrer">
               {official.label}

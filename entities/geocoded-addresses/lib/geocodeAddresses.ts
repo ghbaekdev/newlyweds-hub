@@ -1,4 +1,4 @@
-import { mapLimit } from '../../housing-notices/lib/mapLimit.ts';
+import { mapLimit } from '../../../shared/lib/mapLimit.ts';
 import {
   GEOCODE_MAX_ATTEMPTS,
   type GeocodedAddress,

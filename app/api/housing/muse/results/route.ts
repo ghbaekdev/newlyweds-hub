@@ -1,12 +1,9 @@
 import { revalidateTag } from 'next/cache';
 import { after } from 'next/server';
 
-import { findGeocodedAddresses } from '@/entities/geocoded-addresses/api/findGeocodedAddresses';
-import { saveGeocodedAddresses } from '@/entities/geocoded-addresses/api/saveGeocodedAddresses';
-import { geocodeAddress } from '@/entities/geocoded-addresses/lib/geocodeAddress';
-import { geocodeAddresses } from '@/entities/geocoded-addresses/lib/geocodeAddresses';
-import { normalizeAddress } from '@/entities/geocoded-addresses/lib/normalizeAddress';
+import { geocodeAndSaveAddresses } from '@/entities/geocoded-addresses/api/geocodeAndSaveAddresses';
 import { GEOCODED_ADDRESSES_CACHE_TAG } from '@/entities/geocoded-addresses/model/cacheTags';
+import { getHousingQueueInput } from '@/entities/housing-notices/api/getHousingQueueInput';
 import { publishHousingDetail } from '@/entities/housing-notices/api/publishHousingDetail';
 import { recordHousingSubmission } from '@/entities/housing-notices/api/recordHousingSubmission';
 import { checkHousingDetail } from '@/entities/housing-notices/lib/checkHousingDetail';
@@ -23,7 +20,7 @@ import {
 import { HousingCacheTag } from '@/entities/housing-notices/model/cacheTags';
 import type { HousingDetail } from '@/entities/housing-notices/model/housingDetail';
 
-import { museFailure, museResponse, readQueueInput, rejectMuseRequest } from '../_lib/museRequest';
+import { museFailure, museResponse, rejectMuseRequest } from '../_lib/museRequest';
 
 const MAX_BYTES = 1024 * 1024;
 /** 응답 뒤에 도는 조회라도 한 공고에서 쿼터를 많이 쓰지 않게 한다. 남은 주소는 매일 동기화가 채운다. */
@@ -58,24 +55,14 @@ function parseResult(body: string): unknown {
 
 /** 게시한 공고의 주소를 사전에 채운다. 응답 뒤에 돌고, 실패해도 기록만 한다. */
 async function geocodeLocations(slug: string, locations: HousingDetail['locations'] | undefined) {
-  const kakaoKey = process.env.KAKAO_RESTAPI_KEY;
-  if (!kakaoKey || !locations?.length) return;
   try {
-    const targets = locations.map(({ address, name }) => ({ address, name }));
-    const known = await findGeocodedAddresses([
-      ...new Set(targets.map(({ address }) => normalizeAddress(address))),
-    ]);
-    const deps = { kakaoKey, vworldKey: process.env.VWORLD_API_KEY };
-    const { rows, failed } = await geocodeAddresses({
-      targets,
-      known,
-      geocode: (target) => geocodeAddress(target, deps),
-      now: Date.now(),
-      limit: GEOCODE_LIMIT,
-    });
-    await saveGeocodedAddresses(rows);
-    if (rows.length > 0) revalidateTag(GEOCODED_ADDRESSES_CACHE_TAG, 'max');
-    if (failed.length > 0) console.error(`주소 좌표 조회 실패 ${slug}: ${failed.length}건`);
+    const result = await geocodeAndSaveAddresses(
+      (locations ?? []).map(({ address, name }) => ({ address, name })),
+      GEOCODE_LIMIT,
+    );
+    if (!result) return;
+    if (result.saved > 0) revalidateTag(GEOCODED_ADDRESSES_CACHE_TAG, 'max');
+    if (result.failed > 0) console.error(`주소 좌표 조회 실패 ${slug}: ${result.failed}건`);
   } catch (error) {
     console.error(`주소 좌표 저장 실패 ${slug}:`, error);
   }
@@ -92,7 +79,7 @@ export async function POST(request: Request) {
     if (!result || typeof result !== 'object' || !('slug' in result))
       return museResponse({ error: 'slug가 있는 JSON 객체를 보내 주세요.' }, 400);
 
-    const input = await readQueueInput();
+    const input = await getHousingQueueInput();
     const notice = input.notices.find(({ slug }) => slug === result.slug);
     const version = notice && housingDocumentVersion(notice);
     const outcome = submissionOutcome(

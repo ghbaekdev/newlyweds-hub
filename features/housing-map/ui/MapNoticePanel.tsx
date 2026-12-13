@@ -2,18 +2,7 @@
 
 import { ArrowLeft, Share } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
-
-import {
-  formatKrw,
-  formatNoticePeriod,
-  noticeTiming,
-  placeUnitCount,
-} from '@/features/housing-map/lib/describeMapNotice';
-import { splitStationName } from '@/features/housing-map/lib/stationLabel';
-import type { MapNotice, MapUnit } from '@/features/housing-map/model/types';
-import StationLine from '@/features/housing-map/ui/StationLine';
-import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
+import { type ReactNode, useState } from 'react';
 
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
 
@@ -21,13 +10,24 @@ import { cn } from '@/shared/lib/cn';
 import Button from '@/shared/ui/Button';
 import { useToast } from '@/shared/ui/ToastProvider';
 
+import {
+  formatKrw,
+  formatNoticePeriod,
+  noticeTiming,
+  placeUnitCount,
+} from '../lib/describeMapNotice';
+import { splitStationName } from '../lib/stationLabel';
+import type { MapNotice, MapUnit } from '../model/types';
+import StationLine from './StationLine';
+
 type Props = {
   notice: MapNotice;
   /** `notice.places`의 순번 */
   place: number;
   onPlaceChange: (place: number) => void;
   onBack: () => void;
-  signedIn: boolean;
+  /** 저장 버튼 자리. 저장할 수 없는 공고면 비운다. */
+  saveAction?: ReactNode;
   /** 내 조건이 신혼부부면 임대의 공급 유형을 '신혼'이 든 유형으로 먼저 고른다. */
   preferNewlywed: boolean;
   /** 한국 날짜 YYYY-MM-DD */
@@ -60,7 +60,7 @@ export default function MapNoticePanel({
   place,
   onPlaceChange,
   onBack,
-  signedIn,
+  saveAction,
   preferNewlywed,
   today,
 }: Props) {
@@ -107,9 +107,7 @@ export default function MapNoticePanel({
           목록으로
         </button>
         <div className="flex items-center gap-1">
-          {notice.savable && (
-            <SaveNoticeButton slug={notice.key} saved={notice.saved} signedIn={signedIn} compact />
-          )}
+          {saveAction}
           <button
             type="button"
             onClick={share}
@@ -277,7 +275,7 @@ export default function MapNoticePanel({
           <Button
             asChild
             variant="secondary"
-            className="inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg px-4"
           >
             <a
               href={`https://map.kakao.com/link/roadview/${current.position.lat},${current.position.lng}`}
@@ -291,7 +289,7 @@ export default function MapNoticePanel({
         <Button
           asChild
           variant="primary"
-          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg px-4 text-[15px] font-bold"
+          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg px-4"
         >
           <Link href={notice.href}>공고 상세 보기</Link>
         </Button>

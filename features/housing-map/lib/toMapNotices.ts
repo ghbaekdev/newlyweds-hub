@@ -14,7 +14,6 @@ import { assessHousingNotice } from '../../../entities/housing-notices/lib/asses
 import { currentHousingDetail } from '../../../entities/housing-notices/lib/currentHousingDetail.ts';
 import { isCapitalArea } from '../../../entities/housing-notices/lib/isHousingDetailTarget.ts';
 import { isRentalListTarget } from '../../../entities/housing-notices/lib/isRentalListTarget.ts';
-import { koreanToday } from '../../../entities/housing-notices/lib/koreanToday.ts';
 import { toHousingNoticeSummary } from '../../../entities/housing-notices/lib/toHousingNoticeSummary.ts';
 import { ApplicationStatus } from '../../../entities/housing-notices/model/applicationStatus.ts';
 import {
@@ -26,6 +25,7 @@ import { MyhomePdfStatus } from '../../../entities/housing-notices/model/myhomeC
 import { MyhomeKind } from '../../../entities/housing-notices/model/types.ts';
 import { listSales } from '../../../entities/sale-notices/lib/listSales.ts';
 import { SaleStatus } from '../../../entities/sale-notices/model/types.ts';
+import { koreanToday } from '../../../shared/lib/koreanToday.ts';
 import type { MapNotice, MapPlace, MapUnit } from '../model/types';
 import { APPLYHOME_KEY_PREFIX, MapNoticeStatus } from '../model/types.ts';
 

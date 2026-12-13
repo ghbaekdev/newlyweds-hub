@@ -1,8 +1,7 @@
 import 'server-only';
 
-import { missingTable } from '@/entities/housing-notices/lib/missingTable';
-
 import { createAdminClient } from '@/shared/lib/supabase/createAdminClient';
+import { missingTable } from '@/shared/lib/supabase/missingTable';
 
 import type { GeocodedAddress } from '../model/types';
 

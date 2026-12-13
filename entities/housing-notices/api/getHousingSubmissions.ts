@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { koreanToday } from '@/shared/lib/koreanToday';
 import { createAdminClient } from '@/shared/lib/supabase/createAdminClient';
 
 import type { DocumentRow } from '../lib/selectHousingQueue';
@@ -9,7 +10,7 @@ const UNDEFINED_COLUMN = '42703';
 
 /** 재시도 제한에 쓰는 거절 기록과 오늘(한국 날짜) 게시한 건수 */
 export async function getHousingSubmissions(now: number) {
-  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(now);
+  const today = koreanToday(now);
   const client = createAdminClient();
   const since = new Date(now - REJECTION_DAYS * 86_400_000).toISOString();
   const readRejections = (columns: string) =>

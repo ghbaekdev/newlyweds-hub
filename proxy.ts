@@ -1,7 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
-import { getAuthSiteUrl } from '@/features/account-sessions/model/authSiteUrl';
-
+import { getAuthSiteUrl } from '@/shared/lib/supabase/authSiteUrl';
 import { createAuthClient } from '@/shared/lib/supabase/createAuthClient';
 
 export async function proxy(request: NextRequest) {

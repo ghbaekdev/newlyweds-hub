@@ -21,11 +21,12 @@ import {
   reviewStep,
   skipConditionStep,
 } from '../lib/conditionDraft';
+import { ConditionDraftIntent } from './conditionDraftIntent';
 
 type Request = {
   version: string | null;
   requestId: string;
-  intent: 'next' | 'skip' | 'review' | 'apply' | 'previewItem' | 'applyItem' | 'discard';
+  intent: ConditionDraftIntent;
   step: number;
 };
 
@@ -48,15 +49,7 @@ const unauthorized = {
   error: '로그인이 만료됐어요. 다시 로그인해 주세요.',
   signedOut: true,
 } as const;
-const intents: readonly Request['intent'][] = [
-  'next',
-  'skip',
-  'review',
-  'apply',
-  'previewItem',
-  'applyItem',
-  'discard',
-];
+const intents: readonly ConditionDraftIntent[] = Object.values(ConditionDraftIntent);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function updateConditionDraft(request: Request, form: FormData): Promise<Result> {
@@ -75,17 +68,19 @@ export async function updateConditionDraft(request: Request, form: FormData): Pr
     const current = await getHouseholdConditionDraft<ConditionDraft>(account.id);
     if (current.version === requestId) return { error: null, ...current };
     if (current.version !== version) return conflict;
-    const applied = intent === 'discard' ? null : await getHouseholdProfile(account.id);
+    const applied =
+      intent === ConditionDraftIntent.DISCARD ? null : await getHouseholdProfile(account.id);
 
-    const item = intent === 'previewItem' || intent === 'applyItem';
+    const item =
+      intent === ConditionDraftIntent.PREVIEW_ITEM || intent === ConditionDraftIntent.APPLY_ITEM;
     const appliedDraft = current.draft?.patch ?? {};
     const pending = mergeConditionProfile(applied, appliedDraft).profile;
     let draft = current.draft;
     let updated = null;
 
-    if (intent === 'discard') {
+    if (intent === ConditionDraftIntent.DISCARD) {
       draft = null;
-    } else if (intent === 'apply') {
+    } else if (intent === ConditionDraftIntent.APPLY) {
       if (!draft || !Object.keys(draft.patch).length)
         return { error: '적용할 조건을 입력해 주세요.' };
       updated = pending;
@@ -99,7 +94,7 @@ export async function updateConditionDraft(request: Request, form: FormData): Pr
         : (group?.steps ?? []);
       if (!steps.length) return { error: '이전 질문의 답변을 확인해 주세요.' };
       let change: ConditionPatch = {};
-      if (intent !== 'skip') {
+      if (intent !== ConditionDraftIntent.SKIP) {
         const parsed = readConditionGroup(steps, form, regions, item ? applied : pending);
         if (parsed.error != null) return { error: parsed.error };
         change = parsed.patch;
@@ -109,16 +104,16 @@ export async function updateConditionDraft(request: Request, form: FormData): Pr
         const preview = mergeConditionProfile(applied, change);
         const remaining = draft && rebaseConditionDraft(draft.patch, change, preview.profile);
         draft = draft && remaining ? { ...draft, patch: remaining } : null;
-        if (intent === 'previewItem')
+        if (intent === ConditionDraftIntent.PREVIEW_ITEM)
           return { error: null, preview: { ...preview, change }, draft };
         updated = preview.profile;
       } else {
         const patch =
-          intent === 'skip'
+          intent === ConditionDraftIntent.SKIP
             ? steps.reduce(skipConditionStep, appliedDraft)
             : overlayConditionPatch(appliedDraft, change);
         const nextStep =
-          intent === 'review'
+          intent === ConditionDraftIntent.REVIEW
             ? reviewStep
             : (conditionGroupsFor(mergeConditionProfile(applied, patch).profile).find(
                 ({ steps }) => steps[0] > step,
@@ -129,7 +124,7 @@ export async function updateConditionDraft(request: Request, form: FormData): Pr
     const result = await writeHouseholdConditionDraft(version, requestId, draft, updated);
     if (result === 'conflict') return conflict;
     if (result === 'unauthorized') return unauthorized;
-    if (updated || intent === 'discard') revalidatePath('/my-page');
+    if (updated || intent === ConditionDraftIntent.DISCARD) revalidatePath('/my-page');
     if (updated) {
       revalidatePath('/housing');
       revalidatePath('/housing/[slug]', 'page');

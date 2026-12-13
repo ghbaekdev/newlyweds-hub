@@ -2,10 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
-
-import { loginPath } from '@/features/account-sessions/lib/loginPath';
-import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
+import { type ReactNode, useState } from 'react';
 
 import { formatHousingLocations } from '@/entities/housing-notices/lib/formatHousingLocations';
 import { HousingTarget } from '@/entities/housing-notices/model/housingDetail';
@@ -13,6 +10,7 @@ import { AssessmentStatus } from '@/entities/housing-notices/model/housingNotice
 import type { HousingNoticeSummary } from '@/entities/housing-notices/model/housingNotice';
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
 
+import { loginPath } from '@/shared/lib/auth/loginPath';
 import { cn } from '@/shared/lib/cn';
 import Badge from '@/shared/ui/Badge';
 import Button from '@/shared/ui/Button';
@@ -37,8 +35,8 @@ type Props = {
   /** 저장한 조건으로 판정한 결과가 공고에 붙어 있는지 */
   hasConditions: boolean;
   conditionsFailed: boolean;
-  /** 관심 공고를 불러오지 못했으면 undefined */
-  savedSlugs?: string[];
+  /** 공고 slug별로 줄 끝에 붙일 동작(저장 버튼 등). 없으면 자리를 두지 않는다. */
+  actions?: Record<string, ReactNode>;
 };
 
 const koreanDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' });
@@ -50,7 +48,7 @@ export default function HousingNoticeList({
   signedIn,
   hasConditions,
   conditionsFailed,
-  savedSlugs,
+  actions,
 }: Props) {
   const router = useRouter();
   const view = housingSearchParams(useSearchParams());
@@ -247,7 +245,7 @@ export default function HousingNoticeList({
               key={notice.slug}
               className={cn(
                 'hover:bg-hub-row-hover focus-within:bg-hub-row-hover',
-                savedSlugs && 'grid grid-cols-[minmax(0,1fr)_auto] items-start',
+                actions && 'grid grid-cols-[minmax(0,1fr)_auto] items-start',
               )}
             >
               <Link
@@ -258,16 +256,7 @@ export default function HousingNoticeList({
                 <NoticeOverview notice={notice} />
                 {useMyConditions && <NoticeAssessment notice={notice} />}
               </Link>
-              {savedSlugs && (
-                <div className="mt-1 pl-1">
-                  <SaveNoticeButton
-                    slug={notice.slug}
-                    compact
-                    saved={savedSlugs.includes(notice.slug)}
-                    signedIn={signedIn}
-                  />
-                </div>
-              )}
+              {actions && <div className="mt-1 pl-1">{actions[notice.slug]}</div>}
             </li>
           ))}
         </ul>

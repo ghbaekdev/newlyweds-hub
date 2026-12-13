@@ -1,10 +1,10 @@
 import { Check, CircleHelp, X } from 'lucide-react';
 import Link from 'next/link';
 
-import { loginPath } from '@/features/account-sessions/lib/loginPath';
-
 import { AssessmentStatus } from '@/entities/housing-notices/model/housingNotice';
 import type { HousingAssessment } from '@/entities/housing-notices/model/housingNotice';
+
+import { loginPath } from '@/shared/lib/auth/loginPath';
 
 type Props = {
   /** 저장한 조건이 없으면 null */

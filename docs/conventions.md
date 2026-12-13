@@ -23,7 +23,7 @@
 | 대상            | 규칙                | 예시                              |
 | --------------- | ------------------- | --------------------------------- |
 | 컴포넌트/타입명 | `PascalCase`        | `BenefitCard`, `BenefitCardProps` |
-| 일반 함수       | `camelCase`         | `formatWon`                       |
+| 일반 함수       | `camelCase`         | `parseSearchQuery`                |
 | 상수            | `UPPER_SNAKE_CASE`  | `CACHE_FILE`                      |
 | 이벤트 핸들러   | `handle` 접두사     | `handleSidoChange`                |
 | Boolean         | `is/has/can/should` | `isLoading`                       |
@@ -37,15 +37,15 @@ Prettier가 `.prettierrc`의 `importOrder`로 자동 정렬한다. 직접 쓸 �
 import { useState } from 'react';
 
 // 2. 내부 — 레이어 위에서 아래로
-import BenefitCard from '@/widgets/benefits/ui/BenefitCard';
+import BenefitResults from '@/widgets/benefit-results/ui/BenefitResults';
 
-import { filterBenefits } from '@/features/benefits/lib/filterBenefits';
+import { filterHousingNotices } from '@/features/housing-filters/lib/filterHousingNotices';
 
 import { BenefitCategoryLabel } from '@/entities/benefits/model/types';
 // 타입은 `import type`으로
 import type { Benefit } from '@/entities/benefits/model/types';
 
-import { formatWon } from '@/shared/lib/format';
+import { parseSearchQuery } from '@/shared/lib/parseSearchQuery';
 
 // 3. 상대 경로
 import './globals.css';

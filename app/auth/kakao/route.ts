@@ -1,12 +1,13 @@
 import type { NextRequest } from 'next/server';
 
-import { AuthIssue, loginPath } from '@/features/account-sessions/lib/loginPath';
-import { getReturnPath } from '@/features/account-sessions/lib/returnPath';
 import {
   createAuthResponse,
   returnPathCookie,
 } from '@/features/account-sessions/model/authResponse';
-import { getAuthSiteUrl } from '@/features/account-sessions/model/authSiteUrl';
+
+import { AuthIssue, loginPath } from '@/shared/lib/auth/loginPath';
+import { getReturnPath } from '@/shared/lib/auth/returnPath';
+import { getAuthSiteUrl } from '@/shared/lib/supabase/authSiteUrl';
 
 export async function POST(request: NextRequest) {
   const site = getAuthSiteUrl();

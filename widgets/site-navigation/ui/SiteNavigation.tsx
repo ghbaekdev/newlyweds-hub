@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 
-import { accountPath } from '@/features/account-sessions/lib/returnPath';
 import LoginLink from '@/features/account-sessions/ui/LoginLink';
 
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
+
+import { accountPath } from '@/shared/lib/auth/returnPath';
 
 import NavigationLink from './NavigationLink';
 

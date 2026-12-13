@@ -1,5 +1,7 @@
 import PersonalizedBenefitsView from '@/views/personalized-benefits/ui/PersonalizedBenefitsView';
 
+import { BenefitAccountState } from '@/features/personalized-benefits/model/benefitViewer';
+
 import { isWithdrawalPending } from '@/entities/account-withdrawals/api/isWithdrawalPending';
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
 import { getBenefits } from '@/entities/benefits/api/getBenefits';
@@ -53,7 +55,13 @@ async function PersonalizedBenefits({ searchParams }: Props) {
       context={context}
       asOf={benefitDate()}
       group={group}
-      accountState={account ? (pending ? 'unavailable' : 'active') : 'guest'}
+      accountState={
+        account
+          ? pending
+            ? BenefitAccountState.UNAVAILABLE
+            : BenefitAccountState.ACTIVE
+          : BenefitAccountState.GUEST
+      }
       profileError={profile === undefined}
     />
   );

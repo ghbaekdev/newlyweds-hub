@@ -2,7 +2,9 @@ import { MapPinned } from 'lucide-react';
 import Link from 'next/link';
 
 import { placesBounds } from '@/features/housing-map/lib/mapBounds';
+import { nearestStation } from '@/features/housing-map/lib/stationLabel';
 import type { MapPlace } from '@/features/housing-map/model/types';
+import StationLine from '@/features/housing-map/ui/StationLine';
 
 import Button from '@/shared/ui/Button';
 import KakaoMap, { type MapPoint, MapPointTone } from '@/shared/ui/KakaoMap';
@@ -20,6 +22,7 @@ type Props = {
 export default function LocationPreview({ places, mapHref, appKey }: Props) {
   const [first] = places;
   const others = places.length - 1;
+  const station = nearestStation(places);
   // 지도를 그리지 않으면 점선 핀도 없다.
   const approximate =
     Boolean(appKey) && places.some((place) => place.position && place.approximate);
@@ -53,6 +56,7 @@ export default function LocationPreview({ places, mapHref, appKey }: Props) {
           {first.address}
           {others > 0 && <span className="tabular-nums"> 외 {others}곳</span>}
         </p>
+        {station && <StationLine station={station} className="mt-2" />}
       </div>
       {appKey && (
         // 미리보기 지도는 누르거나 옮길 수 없다. 핀은 초점을 받지 않고, 실패해도 다시 시도 버튼이 없다.

@@ -17,6 +17,7 @@ import {
 import HousingAssessmentPanel from '@/features/housing-filters/ui/HousingAssessmentPanel';
 import { mapNoticeKey } from '@/features/housing-map/lib/mapNoticeKey';
 import { toPreviewPlaces } from '@/features/housing-map/lib/toPreviewPlaces';
+import NoticeMapLink from '@/features/housing-map/ui/NoticeMapLink';
 import { saleSearchParams } from '@/features/sale-filters/lib/saleSearchParams';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
@@ -132,6 +133,13 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
         </Suspense>
       }
       saveControl={saveControl}
+      mapLink={
+        hasLocations(row) && (
+          <Suspense>
+            <NoticeMapButton notice={notice} row={row} now={now} />
+          </Suspense>
+        )
+      }
       comparison={
         (detail || isHousingDetailTarget(notice, null, now)) && (
           <Suspense fallback={<AssessmentLoading />}>
@@ -146,9 +154,7 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
       }
       locationPreview={
         // 규격 2 이전에 정리한 상세에는 locations가 없다.
-        row &&
-        Array.isArray(row.result.locations) &&
-        row.result.locations.length > 0 && (
+        hasLocations(row) && (
           <Suspense>
             <NoticeLocations notice={notice} row={row} now={now} />
           </Suspense>
@@ -173,13 +179,30 @@ type NoticeLocationsProps = {
  * 지도 화면이 이 공고를 보여주지 않으면(마감, 청약홈 주소에 좌표 없음 등) "지도에서 보기"를 뺀다.
  */
 async function NoticeLocations({ notice, row, now }: NoticeLocationsProps) {
+  const { places, href } = await noticeMapState({ notice, row, now });
+  if (!places) return null;
+  return (
+    <LocationPreview places={places} mapHref={href} appKey={process.env.KAKAO_JAVASCRIPT_KEY} />
+  );
+}
+
+async function NoticeMapButton(props: NoticeLocationsProps) {
+  const { places, href } = await noticeMapState(props);
+  return places && href ? <NoticeMapLink href={href} /> : null;
+}
+
+const hasLocations = (row: HousingDetailRow | null | undefined): row is HousingDetailRow =>
+  Boolean(row && Array.isArray(row.result.locations) && row.result.locations.length > 0);
+
+/** 미리보기에 찍을 주소와, 지도 화면이 이 공고를 보여줄 때의 주소. 읽기는 모두 캐시된다. */
+async function noticeMapState({ notice, row, now }: NoticeLocationsProps) {
   const [geocoded, catalog, snapshot] = await Promise.all([
     getGeocodedAddresses().catch(() => []),
     getMyhomeCatalog().catch(() => null),
     getSaleSnapshot().catch(() => null),
   ]);
   const places = toPreviewPlaces(row.result.locations, geocoded);
-  if (!places) return null;
+  if (!places) return { places: null, href: undefined };
   const key =
     catalog &&
     mapNoticeKey(
@@ -208,13 +231,7 @@ async function NoticeLocations({ notice, row, now }: NoticeLocationsProps) {
       },
       { slug: notice.slug },
     );
-  return (
-    <LocationPreview
-      places={places}
-      mapHref={key ? `/housing/map?notice=${encodeURIComponent(key)}` : undefined}
-      appKey={process.env.KAKAO_JAVASCRIPT_KEY}
-    />
-  );
+  return { places, href: key ? `/housing/map?notice=${encodeURIComponent(key)}` : undefined };
 }
 
 function missingDetail(notice: MyhomeCatalogItem, now: number) {

@@ -29,6 +29,8 @@ type Props = {
   applicationStatus: ApplicationStatus;
   backLink: ReactNode;
   saveControl: ReactNode;
+  /** 머리의 "지도에서 보기". 지도에 없는 공고면 비운다. */
+  mapLink?: ReactNode;
   comparison?: ReactNode;
   /** 상세의 "단지 개요" 아래에 넣을 주택 위치 미리보기 */
   locationPreview?: ReactNode;
@@ -42,6 +44,7 @@ export default function HousingNoticeCatalogView({
   applicationStatus,
   backLink,
   saveControl,
+  mapLink,
   comparison,
   locationPreview,
   benefitControl,
@@ -72,6 +75,7 @@ export default function HousingNoticeCatalogView({
           <HousingNoticeHeader
             backLink={backLink}
             saveControl={saveControl}
+            mapLink={mapLink}
             title={notice.title}
             metadata={[
               notice.supplier,

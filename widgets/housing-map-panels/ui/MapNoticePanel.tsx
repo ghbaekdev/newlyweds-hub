@@ -5,13 +5,14 @@ import Link from 'next/link';
 import { useState } from 'react';
 
 import {
-  formatDistance,
   formatKrw,
   formatNoticePeriod,
   noticeTiming,
   placeUnitCount,
 } from '@/features/housing-map/lib/describeMapNotice';
+import { splitStationName } from '@/features/housing-map/lib/stationLabel';
 import type { MapNotice, MapUnit } from '@/features/housing-map/model/types';
+import StationLine from '@/features/housing-map/ui/StationLine';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
@@ -212,19 +213,24 @@ export default function MapNoticePanel({
               대략적인 위치예요. 정확한 위치는 공고문에서 확인하세요.
             </p>
           ) : (
-            current.station && (
-              <p className="text-hub-muted text-sm">
-                {current.station.name}까지 직선 {formatDistance(current.station.distanceM)} ·{' '}
-                <a
-                  href={`https://map.kakao.com/link/to/${linkName(current.name)},${current.position.lat},${current.position.lng}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-hub-accent font-semibold underline underline-offset-3"
-                >
-                  길찾기<span className="sr-only">(카카오맵, 새 탭)</span>
-                </a>
-              </p>
-            )
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              {current.station && (
+                <StationLine
+                  station={{
+                    ...splitStationName(current.station.name),
+                    distanceM: current.station.distanceM,
+                  }}
+                />
+              )}
+              <a
+                href={`https://map.kakao.com/link/to/${linkName(current.name)},${current.position.lat},${current.position.lng}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-hub-accent inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-3"
+              >
+                길찾기<span className="sr-only">(카카오맵, 새 탭)</span>
+              </a>
+            </div>
           )}
         </section>
 

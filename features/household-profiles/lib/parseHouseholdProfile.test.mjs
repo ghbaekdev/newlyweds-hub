@@ -12,7 +12,7 @@ function profileForm(fields = {}) {
   return form;
 }
 
-test('keeps a province and its districts, and separate residencies', () => {
+test('keeps desired regions as provinces only, and separate residencies', () => {
   const result = parseHouseholdProfile(
     profileForm({
       desired_regions: ['경기도', '경기도|고양시', '경기도|수원시', '경기도|고양시'],
@@ -28,7 +28,7 @@ test('keeps a province and its districts, and separate residencies', () => {
 
   assert.equal(result.error, null);
   assert.deepEqual(result.data, {
-    desired_regions: ['경기도', '경기도|고양시', '경기도|수원시'],
+    desired_regions: ['경기도'],
     applicant_residence_province: '경기도',
     applicant_residence_district: '고양시',
     applicant_residence_since: '2024-02-01',

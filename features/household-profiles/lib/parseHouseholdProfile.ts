@@ -4,6 +4,7 @@ import type {
   MarriageStatus,
 } from '@/entities/household-profiles/model/types';
 
+import { toDesiredProvinces } from '../../../entities/household-profiles/lib/desiredProvinces.ts';
 import { parseHousingConditions } from '../../../entities/household-profiles/lib/parseHousingConditions.ts';
 
 export const HomeOwnershipChoice = {
@@ -82,7 +83,7 @@ export function parseHouseholdProfile(form: FormData, regions: RegionMap): Parse
   return {
     error: null,
     data: {
-      desired_regions: [...new Set(requested)],
+      desired_regions: toDesiredProvinces(requested),
       applicant_residence_province: applicantProvince || null,
       applicant_residence_district: applicantDistrict || null,
       applicant_residence_since: applicantSince,

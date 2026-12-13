@@ -1,40 +1,42 @@
 'use client';
 
+import regions from '@/data/regions.json';
 import { useState } from 'react';
+
+import { toDesiredProvinces } from '@/entities/household-profiles/lib/desiredProvinces';
 
 import Button from '@/shared/ui/Button';
 import FieldSet, { FieldLegend } from '@/shared/ui/FieldSet';
+import Label from '@/shared/ui/Label';
+import Select, { SelectItem } from '@/shared/ui/Select';
 
-import RegionFields from './RegionFields';
+const provinces = Object.keys(regions).sort((a, b) => a.localeCompare(b, 'ko'));
 
 type DesiredRegionFieldsProps = { initialRegions: string[] };
 
 export default function DesiredRegionFields({ initialRegions }: DesiredRegionFieldsProps) {
-  const [selected, setSelected] = useState(initialRegions);
-  const [province, setProvince] = useState('');
-  const [district, setDistrict] = useState('');
-  const region = district ? `${province}|${district}` : province;
+  const [selected, setSelected] = useState(() => toDesiredProvinces(initialRegions));
+  const [region, setRegion] = useState('');
 
   return (
     <FieldSet className="grid gap-3">
       <FieldLegend className="sr-only">희망 지역</FieldLegend>
       <div className="flex flex-wrap items-end gap-2">
-        <div className="min-w-0 flex-1">
-          <RegionFields
-            province={province}
-            district={district}
-            onProvinceChange={(value) => {
-              setProvince(value);
-              setDistrict('');
-            }}
-            onDistrictChange={setDistrict}
-            districtPlaceholder="시·도 전체"
-          />
-        </div>
+        <Label className="grid min-w-0 flex-1 gap-1.5 text-sm font-medium">
+          시·도
+          <Select aria-label="시·도" value={region} onValueChange={setRegion}>
+            <SelectItem value="">선택 안 함</SelectItem>
+            {provinces.map((name) => (
+              <SelectItem key={name} value={name}>
+                {name}
+              </SelectItem>
+            ))}
+          </Select>
+        </Label>
         <Button
           type="button"
           onClick={() => setSelected((current) => [...current, region])}
-          disabled={!province || selected.includes(region)}
+          disabled={!region || selected.includes(region)}
           variant="secondary"
           className="disabled:text-hub-muted min-h-11 rounded-md px-3 text-sm font-semibold disabled:opacity-60"
         >
@@ -44,8 +46,7 @@ export default function DesiredRegionFields({ initialRegions }: DesiredRegionFie
       {selected.length > 0 && (
         <ul className="flex flex-wrap gap-2" aria-label="선택한 희망 지역">
           {selected.map((region) => {
-            const [province, district] = region.split('|');
-            const label = `${province} ${district ?? '전체'}`;
+            const label = region;
             return (
               <li
                 key={region}

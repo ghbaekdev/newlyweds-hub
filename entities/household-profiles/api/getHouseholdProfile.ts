@@ -2,6 +2,7 @@ import 'server-only';
 
 import { getRequestAuthClient } from '@/shared/lib/supabase/getRequestAuthClient';
 
+import { toDesiredProvinces } from '../lib/desiredProvinces';
 import { parseHousingConditions } from '../lib/parseHousingConditions';
 import type { HouseholdProfile } from '../model/types';
 
@@ -20,7 +21,8 @@ export async function getHouseholdProfile(userId: string): Promise<HouseholdProf
 
   if (result.error) throw new Error('가구 조건을 조회할 수 없어요.');
   if (!result.data) return null;
-  const { housing_conditions, ...profile } = result.data;
+  const { housing_conditions, desired_regions, ...rest } = result.data;
+  const profile = { ...rest, desired_regions: toDesiredProvinces(desired_regions ?? []) };
   const conditions = parseHousingConditions(housing_conditions);
   return conditions == null ? profile : { ...profile, housing_conditions: conditions };
 }

@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import {
+  married,
+  prospective,
+  singleOlder,
+  singleYouth,
+} from '../../household-profiles/lib/testProfiles.mjs';
 import { findBenefitCandidates, housingBenefitContext } from './personalizedBenefits.ts';
 
 const item = (id, level, sido, sigungu, category = 'health_checkup') => ({
@@ -203,4 +209,30 @@ test('a cancelled notice is reference-only even with a future application date',
   );
   assert.equal(context.referenceOnly, true);
   assert.equal(context.cancelled, true);
+});
+
+const audiencePool = [
+  { ...item('newlywed-core', 'national', null, null), relevance: 'core', youth_relevance: null },
+  { ...item('shared', 'national', null, null), relevance: 'core', youth_relevance: 'includes' },
+  { ...item('general', 'national', null, null), relevance: 'includes', youth_relevance: null },
+  { ...item('youth-only', 'national', null, null), relevance: null, youth_relevance: 'core' },
+  {
+    ...item('youth-noise', 'national', null, null),
+    relevance: null,
+    youth_relevance: 'incidental',
+  },
+];
+const ids = (profile) =>
+  findBenefitCandidates(audiencePool, { mode: 'current', profile }).map(
+    ({ benefit }) => benefit.service_id,
+  );
+
+test('single users lose only newlywed-only benefits', () => {
+  assert.deepEqual(ids(singleYouth), ['shared', 'general', 'youth-only']);
+  assert.deepEqual(ids(singleOlder), ['shared', 'general', 'youth-only']);
+});
+
+test('couples and unsaved status keep every audience', () => {
+  for (const profile of [prospective, married, { ...married, marriage_status: null }])
+    assert.deepEqual(ids(profile), ['newlywed-core', 'shared', 'general', 'youth-only']);
 });

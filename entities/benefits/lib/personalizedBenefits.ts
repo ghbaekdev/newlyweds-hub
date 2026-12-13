@@ -1,5 +1,6 @@
 import regions from '../../../data/regions.json' with { type: 'json' };
 import type { HouseholdProfile } from '../../household-profiles/model/types';
+import { MarriageStatus } from '../../household-profiles/model/types.ts';
 import { getNoticeHousingCosts } from '../../housing-notices/lib/getNoticeHousingCosts.ts';
 import { housingApplicationStatus } from '../../housing-notices/lib/housingApplicationPeriod.ts';
 import { ApplicationStatus } from '../../housing-notices/model/applicationStatus.ts';
@@ -16,6 +17,7 @@ import type {
 import { BenefitGroup, BenefitMode } from '../model/personalizedBenefits.ts';
 import type { Benefit } from '../model/types';
 import { BenefitCategory, BenefitLevel, BenefitRelevance } from '../model/types.ts';
+import { audienceRelevance, isNewlywedOnly } from './benefitAudience.ts';
 
 const regionMap: Record<string, string[]> = regions;
 const provinces = Object.keys(regionMap);
@@ -85,8 +87,11 @@ export function findBenefitCandidates(
   context: BenefitContext,
   kind?: MyhomeKind,
 ): BenefitCandidate[] {
+  const isSingle = context.profile?.marriage_status === MarriageStatus.OTHER;
   return benefits.flatMap((benefit) => {
-    if (benefit.relevance === BenefitRelevance.INCIDENTAL) return [];
+    const relevance = audienceRelevance(benefit, null);
+    if (relevance === null || relevance === BenefitRelevance.INCIDENTAL) return [];
+    if (isSingle && isNewlywedOnly(benefit)) return [];
     if (context.mode === BenefitMode.NOTICE && kind && !isHousingCost(benefit, kind)) return [];
     const addressRoles: AddressRole[] = [];
     if (benefit.level === BenefitLevel.NATIONAL) return [{ benefit, addressRoles }];

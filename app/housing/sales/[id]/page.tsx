@@ -9,8 +9,7 @@ import SaleNoticeView from '@/views/sale-notices/ui/SaleNoticeView';
 
 import LocationPreview from '@/widgets/housing-map-panels/ui/LocationPreview';
 
-import { mapNoticeKey } from '@/features/housing-map/lib/mapNoticeKey';
-import { toPreviewPlaces } from '@/features/housing-map/lib/toPreviewPlaces';
+import { saleNoticeMapPreview } from '@/features/housing-map/lib/noticeMapPreview';
 import NoticeMapLink from '@/features/housing-map/ui/NoticeMapLink';
 import { saleSearchParams } from '@/features/sale-filters/lib/saleSearchParams';
 
@@ -103,13 +102,12 @@ async function saleMapState({ notice, now }: SaleMapProps) {
     getMyhomeCatalog().catch(() => null),
     getSaleSnapshot().catch(() => null),
   ]);
-  const places = toPreviewPlaces([{ name: notice.title, address: notice.address }], geocoded);
-  if (!places) return { places: null, href: undefined };
-  const key = mapNoticeKey(
-    { catalog: catalog?.notices ?? [], facts: [], locations: [], snapshot, geocoded, now },
-    { applyhomeId: notice.id },
-  );
-  return { places, href: key ? `/map?notice=${encodeURIComponent(key)}` : undefined };
+  return saleNoticeMapPreview(notice, {
+    catalog: catalog?.notices ?? null,
+    snapshot,
+    geocoded,
+    now,
+  });
 }
 
 async function SaleListReturn({ searchParams }: Pick<Props, 'searchParams'>) {

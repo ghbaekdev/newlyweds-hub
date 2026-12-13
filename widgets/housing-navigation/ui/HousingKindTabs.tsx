@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
 
-export const HousingTab = { RENT: MyhomeKind.RENT, SALE: MyhomeKind.SALE, MAP: '지도' } as const;
+export const HousingTab = { RENT: MyhomeKind.RENT, SALE: MyhomeKind.SALE } as const;
 export type HousingTab = (typeof HousingTab)[keyof typeof HousingTab];
 
 type Props = { current: HousingTab };
@@ -10,10 +10,9 @@ type Props = { current: HousingTab };
 const tabs = [
   { tab: HousingTab.RENT, href: '/housing' },
   { tab: HousingTab.SALE, href: '/housing/sales' },
-  { tab: HousingTab.MAP, href: '/housing/map' },
 ] as const;
 
-/** 주택 공고의 임대 목록, 분양 목록, 지도를 오간다. */
+/** 주택 공고의 임대 목록과 분양 목록을 오간다. 지도는 공통 내비게이션에 있다. */
 export default function HousingKindTabs({ current }: Props) {
   return (
     <nav aria-label="주택 공고 종류" className="border-hub-line mb-5 flex gap-2 border-b sm:mb-6">

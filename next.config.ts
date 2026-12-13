@@ -14,6 +14,10 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     '/api/housing/muse/queue': ['./entities/housing-notices/data/muse-task.md'],
   },
+  // 지도는 주택 공고 탭에서 공통 내비게이션으로 옮겼다. 예전 주소와 공유된 링크는 쿼리째 넘긴다.
+  async redirects() {
+    return [{ source: '/housing/map', destination: '/map', permanent: true }];
+  },
   logging: {
     incomingRequests: {
       ignore: [/\/auth\/callback(?:[/?]|$)/, /\/my-page\/withdrawal\/verify\/callback(?:[/?]|$)/],

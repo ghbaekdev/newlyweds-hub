@@ -109,7 +109,7 @@ async function saleMapState({ notice, now }: SaleMapProps) {
     { catalog: catalog?.notices ?? [], facts: [], locations: [], snapshot, geocoded, now },
     { applyhomeId: notice.id },
   );
-  return { places, href: key ? `/housing/map?notice=${encodeURIComponent(key)}` : undefined };
+  return { places, href: key ? `/map?notice=${encodeURIComponent(key)}` : undefined };
 }
 
 async function SaleListReturn({ searchParams }: Pick<Props, 'searchParams'>) {

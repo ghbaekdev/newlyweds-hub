@@ -231,7 +231,7 @@ async function noticeMapState({ notice, row, now }: NoticeLocationsProps) {
       },
       { slug: notice.slug },
     );
-  return { places, href: key ? `/housing/map?notice=${encodeURIComponent(key)}` : undefined };
+  return { places, href: key ? `/map?notice=${encodeURIComponent(key)}` : undefined };
 }
 
 function missingDetail(notice: MyhomeCatalogItem, now: number) {

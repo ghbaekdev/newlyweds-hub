@@ -38,10 +38,12 @@
 ### Task 1: 청약홈 스냅샷에 오래된 공고 이어 붙이기
 
 **Files:**
+
 - Modify: `scripts/applyhome/sync.mjs`
 - Test: `scripts/applyhome/sync.test.mjs`
 
 **Interfaces:**
+
 - Produces: `export function collectFrom(now: Date): string` — `koreanToday(now.getTime() - COLLECT_DAYS * DAY)`. `collectSales`가 이 값을 조건으로 쓴다.
 - Produces: `export function archiveSales(previous: SaleNotice[], fresh: SaleNotice[], from: string): SaleNotice[]` — `previous` 가운데 `announceDate < from`이고 `fresh`에 같은 `id`가 없는 공고를 `fresh` 뒤에 붙여 돌려준다.
 - `syncSales`는 이전 스냅샷 공고를 읽어(`client`가 있으면 `applyhome_sales` id 1의 `snapshot.notices`, 없으면 `directory/applyhome.json`의 `notices`) `linkSaleNotices(archiveSales(previous, sales, collectFrom(now)), catalog)`를 정렬해 쓴다. 행·파일이 없으면 `[]`, 그 밖의 읽기·파싱 오류는 throw.
@@ -53,9 +55,15 @@ test('archiveSales keeps only previous notices older than the collection window'
   const old = { id: 'old', announceDate: '2026-07-01' };
   const inWindow = { id: 'cancelled', announceDate: '2026-11-01' };
   const both = { id: 'both', announceDate: '2026-07-02', title: 'previous' };
-  const fresh = [{ id: 'both', announceDate: '2026-07-02', title: 'fresh' }, { id: 'new', announceDate: '2026-12-01' }];
+  const fresh = [
+    { id: 'both', announceDate: '2026-07-02', title: 'fresh' },
+    { id: 'new', announceDate: '2026-12-01' },
+  ];
   const result = archiveSales([old, inWindow, both], fresh, '2026-08-15');
-  assert.deepEqual(result.map(({ id }) => id), ['both', 'new', 'old']);
+  assert.deepEqual(
+    result.map(({ id }) => id),
+    ['both', 'new', 'old'],
+  );
   assert.equal(result[0].title, 'fresh');
 });
 
@@ -81,10 +89,12 @@ test('an unreadable previous snapshot fails without writing', async (t) => {
 ### Task 2: 지도 데이터에 마감 공고 포함
 
 **Files:**
+
 - Modify: `features/housing-map/model/types.ts`, `features/housing-map/lib/toMapNotices.ts`, `entities/sale-notices/lib/listSales.ts`
 - Test: `features/housing-map/lib/toMapNotices.test.mjs`, `entities/sale-notices/lib/listSales.test.mjs`, `features/housing-map/lib/mapNoticeKey.test.mjs`
 
 **Interfaces:**
+
 - Produces: `MapNoticeStatus = { OPEN: '접수 중', UPCOMING: '접수 예정', CLOSED: '접수 종료' }`. `mapSearchParams`는 `Object.values`로 읽으므로 `status=접수 종료`를 자동으로 받는다.
 - Produces: `listSales({ snapshot, catalog, household, now, closedDays? }: Input)` — `closedDays?: number | null`, 기본 `CLOSED_DAYS`(60), `null`이면 마감 기간 제한 없음. 청약홈(`closedRecently`)과 카탈로그(`fromCatalog`의 `recent`) 양쪽에 적용.
 - `toMapNotices`: `listSales(..., closedDays: null)`. `rentalStatus`·`saleStatus`에 `CLOSED → MapNoticeStatus.CLOSED`. 임대는 `isRentalListTarget`이거나, 임대·`isCapitalArea`·`!duplicateOf`·`pdfStatus !== CANCELLED`이면서 요약 상태가 `ApplicationStatus.CLOSED`인 공고를 포함한다(`isCapitalArea`는 `isHousingDetailTarget.ts`에서 export돼 있다).
@@ -102,10 +112,12 @@ test('an unreadable previous snapshot fails without writing', async (t) => {
 ### Task 3: 지도 필터·정렬·표시
 
 **Files:**
+
 - Modify: `features/housing-map/lib/filterMapNotices.ts`, `features/housing-map/lib/sortMapResults.ts`, `features/housing-map/lib/describeMapNotice.ts`, `features/housing-map/ui/MapFilterBar.tsx`, `shared/ui/KakaoMap.tsx`, `views/housing-maps/ui/HousingMapView.tsx`
 - Test: `filterMapNotices.test.mjs`, `sortMapResults.test.mjs`, `describeMapNotice.test.mjs`, `selectedPinPlaces.test.mjs` (모두 `features/housing-map/lib/`)
 
 **Interfaces:**
+
 - Consumes: `MapNoticeStatus.CLOSED` (Task 2).
 - `filterMapNotices`: `filters.statuses`가 비어 있으면 `status === MapNoticeStatus.CLOSED`인 공고를 뺀다.
 - `sortMapResults` `DEADLINE`: 접수 종료가 아닌 공고(마감일 오름차순) 뒤에 접수 종료 공고(마감일 내림차순). `LATEST`는 그대로.
@@ -127,6 +139,7 @@ test('an unreadable previous snapshot fails without writing', async (t) => {
 ### Task 4: 문서와 확인
 
 **Files:**
+
 - Modify: `docs/superpowers/specs/2026-12-13-housing-map-design.md`("하지 않는 것"의 접수 끝난 공고 줄), `docs/state-management.md`(지도 상태 절에 "상태를 고르지 않으면 접수 종료는 숨김" 한 줄)
 
 - [ ] **Step 1:** 위 두 문서를 고친다. 원래 설계의 줄은 지우지 말고 새 설계 문서를 가리키는 문장으로 바꾼다.

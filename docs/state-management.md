@@ -31,6 +31,7 @@
 ### 지도 화면 (`/housing/map`)
 
 - `app/housing/map/page.tsx`가 공고·상세·위치·분양·주소 사전을 받아 `toMapNotices`로 합친 목록을 한 번에 넘긴다. 필터와 범위 계산은 클라이언트에서 한다.
+- 마감한 공고도 기한 없이 '접수 종료'로 넘긴다. 접수 상태를 고르지 않으면 `filterMapNotices`가 숨기고, `notice`로 직접 연 공고는 필터와 상관없이 보인다. 청약홈 분양은 `scripts/applyhome/sync.mjs`가 120일 수집 범위 밖의 이전 공고를 이어 붙여 남긴다.
 - 상태는 `features/housing-map/model/useHousingMap.ts` 한 곳에 둔다.
 
 | 상태                                                | 위치                                                                                |

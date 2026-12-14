@@ -4,17 +4,21 @@
 
 `.env.example`을 `.env.local`로 복사해 채운다.
 
-| 변수                                                               | 용도                                              |
-| ------------------------------------------------------------------ | ------------------------------------------------- |
-| `DATA_GO_KR_SERVICE_KEY`                                           | 공공데이터포털 인증키 (보조금24·청약홈·마이홈)    |
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | 혜택 조회                                         |
-| `SUPABASE_SECRET_KEY`                                              | 적재 스크립트와 Muse 결과 게시 (서버 전용)        |
-| `HOUSING_MUSE_TOKEN`                                               | Muse 예약이 쓰는 토큰                             |
-| `SITE_URL`, `CACHE_REVALIDATE_TOKEN`                               | 적재 뒤 운영 화면 캐시 비우기 (`/api/revalidate`) |
-| `KAKAO_RESTAPI_KEY`                                                | 주소 좌표·가까운 역 조회 (서버·스크립트 전용)     |
-| `KAKAO_JAVASCRIPT_KEY`                                             | 지도 표시 (카카오 콘솔에 사이트 도메인 등록)      |
-| `VWORLD_API_KEY`                                                   | 선택. 카카오가 못 찾은 주소의 보조 조회           |
-| `HOUSING_DAILY_LIMIT`                                              | 선택. Muse 대기 목록의 하루 공고 수 (기본 10)     |
+| 변수                                                               | 용도                                                                    |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `DATA_GO_KR_SERVICE_KEY`                                           | 공공데이터포털 인증키 (보조금24·청약홈·마이홈)                          |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | 혜택 조회                                                               |
+| `SUPABASE_SECRET_KEY`                                              | 적재 스크립트와 Muse 결과 게시 (서버 전용)                              |
+| `HOUSING_MUSE_TOKEN`                                               | Muse 예약이 쓰는 토큰                                                   |
+| `SITE_URL`                                                         | 운영 주소 `https://zipalim.app`. canonical·sitemap·robots와 캐시 비우기 |
+| `CACHE_REVALIDATE_TOKEN`                                           | 적재 뒤 운영 화면 캐시 비우기 (`/api/revalidate`)                       |
+| `AUTH_SITE_URL`                                                    | 로그인·탈퇴 재인증 콜백 origin (운영 `https://zipalim.app`)             |
+| `KAKAO_REAUTH_CLIENT_ID`, `KAKAO_REAUTH_CLIENT_SECRET`             | 회원 탈퇴 재인증                                                        |
+| `SUPABASE_WITHDRAWAL_SECRET_KEY`                                   | 탈퇴 접수·상태 조회 (서버 전용)                                         |
+| `KAKAO_RESTAPI_KEY`                                                | 주소 좌표·가까운 역 조회 (서버·스크립트 전용)                           |
+| `KAKAO_JAVASCRIPT_KEY`                                             | 지도 표시 (카카오 콘솔에 사이트 도메인 등록)                            |
+| `VWORLD_API_KEY`                                                   | 선택. 카카오가 못 찾은 주소의 보조 조회                                 |
+| `HOUSING_DAILY_LIMIT`                                              | 선택. Muse 대기 목록의 하루 공고 수 (기본 10)                           |
 
 ## 개발 / 빌드
 

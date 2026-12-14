@@ -1,36 +1,25 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 내집알림 (zipalim)
 
-## Getting Started
+청년·신혼부부가 받을 수 있는 주거·생활 혜택과 공공임대·공공분양 공고를 모아 보여주는 서비스입니다.
 
-First, run the development server:
+- 운영: https://zipalim.app
+- 스택: Next.js 16 (App Router, `"use cache"`), Supabase, Vercel
+
+## 시작하기
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+cp .env.example .env.local   # 값 채우기: docs/commands.md
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 문서
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| 문서                                         | 내용                               |
+| -------------------------------------------- | ---------------------------------- |
+| [CLAUDE.md](CLAUDE.md)                       | 개발 규칙 요약                     |
+| [Architecture](docs/architecture.md)         | FSD 디렉토리 구조와 레이어 규칙    |
+| [Conventions](docs/conventions.md)           | 네이밍, Import, 컴포넌트 구조      |
+| [State Management](docs/state-management.md) | 서버 데이터 흐름, 클라이언트 상태  |
+| [Patterns](docs/patterns.md)                 | Entity API, 페이지 구성, API Route |
+| [Commands](docs/commands.md)                 | 환경 변수, 실행 명령, 데이터 적재  |

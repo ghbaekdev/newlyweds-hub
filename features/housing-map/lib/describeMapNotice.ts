@@ -85,7 +85,7 @@ export function formatMonthDay(date: string): string {
 }
 
 /** '2026-12-16' → '12. 16.(수)' */
-export function formatMonthDayWeekday(date: string): string {
+function formatMonthDayWeekday(date: string): string {
   return `${formatMonthDay(date)}(${WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()]})`;
 }
 

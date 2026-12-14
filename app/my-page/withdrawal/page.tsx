@@ -5,7 +5,6 @@ import { Suspense } from 'react';
 import WithdrawalLoading from '@/views/account-withdrawals/ui/WithdrawalLoading';
 import WithdrawalView from '@/views/account-withdrawals/ui/WithdrawalView';
 
-import { loginPath } from '@/features/account-sessions/lib/loginPath';
 import { withdrawalStatusPath } from '@/features/account-withdrawals/lib/withdrawalPaths';
 import {
   verifyWithdrawalToken,
@@ -16,6 +15,8 @@ import { withdrawalFlowCookie } from '@/features/account-withdrawals/model/withd
 
 import { getWithdrawalSession } from '@/entities/account-withdrawals/api/getWithdrawalSession';
 import { isWithdrawalPending } from '@/entities/account-withdrawals/api/isWithdrawalPending';
+
+import { loginPath } from '@/shared/lib/auth/loginPath';
 
 export default function WithdrawalPage({ searchParams }: PageProps<'/my-page/withdrawal'>) {
   return (

@@ -4,8 +4,7 @@ import { Check, ChevronDown, SlidersHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
-import { loginPath } from '@/features/account-sessions/lib/loginPath';
-
+import { loginPath } from '@/shared/lib/auth/loginPath';
 import { cn } from '@/shared/lib/cn';
 
 import {
@@ -16,6 +15,7 @@ import {
   priceValue,
   shortRegion,
 } from '../lib/mapFilterOptions';
+import { MAP_CONDITIONS_ON } from '../lib/mapSearchParams';
 import type { MapFilters } from '../lib/mapSearchParams';
 import type { MapNotice } from '../model/types';
 import MapFilterSheet from './MapFilterSheet';
@@ -150,7 +150,9 @@ export default function MapFilterBar({
         </button>
       ) : (
         <Link
-          href={signedIn ? '/my-page/conditions' : loginPath('/map?conditions=on')}
+          href={
+            signedIn ? '/my-page/conditions' : loginPath(`/map?conditions=${MAP_CONDITIONS_ON}`)
+          }
           className={cn(chipClass, plainChipClass)}
         >
           내 조건에 맞는 공고

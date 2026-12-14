@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 
-import HousingNoticeHeader from '@/views/housing-notices/ui/HousingNoticeHeader';
-
+import HousingNoticeHeader from '@/widgets/housing-notice-headers/ui/HousingNoticeHeader';
 import { saleDetailToc } from '@/widgets/sale-notice-details/lib/saleDetailToc';
 import SaleDetailSections, {
   formatSalePeriod,

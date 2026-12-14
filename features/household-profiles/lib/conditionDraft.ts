@@ -3,6 +3,7 @@ import type {
   HousingConditions,
 } from '@/entities/household-profiles/model/types';
 
+import { hasPartner } from '../../../entities/household-profiles/lib/hasPartner.ts';
 import { EmploymentStatus } from '../../../entities/household-profiles/model/types.ts';
 import {
   MarriageStatusChoice,
@@ -192,10 +193,6 @@ export function overlayConditionPatch(
   };
 }
 
-export function hasPartner(status: HouseholdProfile['marriage_status'] | undefined) {
-  return status === MarriageStatusChoice.MARRIED || status === MarriageStatusChoice.PROSPECTIVE;
-}
-
 /** 미혼이고 출생 연도를 모르거나 올해 만 나이가 청년 상한 이하일 수 있는지 */
 export function youthConditionsApply(
   profile: ConditionPatch | null,
@@ -370,7 +367,7 @@ export function rebaseConditionDraft(
 }
 
 /** 앞선 답변에 따라 화면에 보이는 주택 조건. 보이지 않는 답은 저장하지도 지우지도 않는다. */
-export function visibleHousingKeys(
+function visibleHousingKeys(
   step: number,
   marriageStatus: HouseholdProfile['marriage_status'] | undefined,
   submitted: HousingConditions,

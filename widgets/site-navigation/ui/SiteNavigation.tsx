@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 
-import { accountPath } from '@/features/account-sessions/lib/returnPath';
 import LoginLink from '@/features/account-sessions/ui/LoginLink';
 
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
+
+import { accountPath } from '@/shared/lib/auth/returnPath';
+import BrandLogo from '@/shared/ui/BrandLogo';
 
 import NavigationLink from './NavigationLink';
 
@@ -22,11 +24,8 @@ export default function SiteNavigation() {
   return (
     <header className="border-hub-line text-hub-ink border-b bg-white">
       <div className="hub-container flex flex-wrap items-center gap-x-8 sm:min-h-16">
-        <Link
-          href="/"
-          className="text-hub-ink flex min-h-13 items-center gap-2.5 text-base font-extrabold tracking-tight sm:text-lg"
-        >
-          신혼부부 지원 허브
+        <Link href="/" className="flex min-h-13 items-center">
+          <BrandLogo preload className="sm:h-7" />
         </Link>
         <nav
           aria-label="공통 내비게이션"

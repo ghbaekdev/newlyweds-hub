@@ -1,9 +1,8 @@
 import { Bookmark, CircleAlert, FileExclamationPoint, House, MapPin, X } from 'lucide-react';
 import Link from 'next/link';
 
-import { AuthIssue } from '@/features/account-sessions/lib/loginPath';
-import { accountPath } from '@/features/account-sessions/lib/returnPath';
-
+import { AuthIssue } from '@/shared/lib/auth/loginPath';
+import { accountPath } from '@/shared/lib/auth/returnPath';
 import AppScreen from '@/shared/ui/AppScreen';
 import Button from '@/shared/ui/Button';
 import KakaoSymbol from '@/shared/ui/KakaoSymbol';

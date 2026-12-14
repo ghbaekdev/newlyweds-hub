@@ -70,7 +70,7 @@ export default function WithdrawalView({ available, verified, issue }: Withdrawa
               <Button
                 type="submit"
                 variant="primary"
-                className="min-h-11 cursor-pointer rounded-md px-4 text-sm font-semibold"
+                className="min-h-11 cursor-pointer rounded-md px-4"
               >
                 카카오 계정 확인
               </Button>

@@ -1,9 +1,8 @@
 import regions from '@/data/regions.json';
 import { Suspense } from 'react';
 
+import BenefitsCatalog from '@/views/benefits/ui/BenefitsCatalog';
 import BenefitsView from '@/views/benefits/ui/BenefitsView';
-
-import BenefitsBrowser from '@/features/benefit-filters/ui/BenefitsBrowser';
 
 import { getBenefits } from '@/entities/benefits/api/getBenefits';
 
@@ -33,6 +32,6 @@ export default function Page({ searchParams }: PageProps<'/benefits'>) {
 async function BenefitsContent({ searchParams }: Pick<PageProps<'/benefits'>, 'searchParams'>) {
   const [benefits, params] = await Promise.all([getBenefits(), searchParams]);
   return (
-    <BenefitsBrowser benefits={benefits} regions={regions} query={parseSearchQuery(params.q)} />
+    <BenefitsCatalog benefits={benefits} regions={regions} query={parseSearchQuery(params.q)} />
   );
 }

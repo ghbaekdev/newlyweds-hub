@@ -31,6 +31,9 @@ export const emptyMapFilters: MapFilters = {
   conditions: false,
 };
 
+/** `conditions` 쿼리에서 '내 조건으로 보기'가 켜진 값 */
+export const MAP_CONDITIONS_ON = 'on';
+
 const REGION = /^[가-힣]{2,30}(?:[|][가-힣]{1,30})?$/;
 const tenures: string[] = Object.values(HousingTenure);
 /** 예전 주소의 `kind`(임대·분양)를 거래 유형으로 읽는다. */
@@ -94,7 +97,7 @@ export function mapSearchParams(source: { get(key: string): string | null }): {
       areaMax,
       priceMin,
       priceMax,
-      conditions: source.get('conditions') === 'on',
+      conditions: source.get('conditions') === MAP_CONDITIONS_ON,
     },
     selection: {
       notice: notice ? notice : null,
@@ -115,7 +118,7 @@ export function toMapSearch(filters: MapFilters, selection: MapSelection): URLSe
   if (filters.priceMin !== null || filters.priceMax !== null) {
     result.set('price', `${filters.priceMin ?? ''}-${filters.priceMax ?? ''}`);
   }
-  if (filters.conditions) result.set('conditions', 'on');
+  if (filters.conditions) result.set('conditions', MAP_CONDITIONS_ON);
   if (selection.notice) {
     result.set('notice', selection.notice);
     if (selection.place > 0) result.set('place', String(selection.place));

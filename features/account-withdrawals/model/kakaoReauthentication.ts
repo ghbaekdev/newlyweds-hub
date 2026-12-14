@@ -2,7 +2,7 @@ import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { createHash, randomBytes } from 'node:crypto';
 import 'server-only';
 
-import { getAuthSiteUrl } from '@/features/account-sessions/model/authSiteUrl';
+import { getAuthSiteUrl } from '@/shared/lib/supabase/authSiteUrl';
 
 import { withdrawalPath } from '../lib/withdrawalPaths';
 

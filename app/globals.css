@@ -12,15 +12,16 @@
 }
 
 @theme inline {
-  --color-primary: #4880ee;
-  --color-primary-hover: #3c70d7;
+  /* 토스 '지원하기' 버튼과 같은 색 */
+  --color-primary: #3182f6;
+  --color-primary-hover: #1b64d9;
   --color-ring: var(--color-hub-accent);
   --color-input: var(--color-hub-control);
   --color-border: var(--color-hub-line);
   --color-muted-foreground: var(--color-hub-muted);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-pretendard), 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-sans: 'Pretendard Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }
 
 body {
@@ -103,6 +104,7 @@ body {
 
 @utility hub-page-heading {
   @apply text-hub-ink text-[1.75rem] leading-tight font-bold tracking-[-0.035em] sm:text-4xl;
+  text-wrap: balance;
 }
 
 @utility hub-reading {
@@ -118,8 +120,13 @@ body {
   @apply text-hub-muted hover:text-hub-ink underline underline-offset-4;
 }
 
+/* 줄 목록. 줄의 hover 배경이 글자에 붙지 않게 목록을 양옆으로 0.75rem 넓히고, 줄은 hub-row로 같은 만큼 안쪽 여백을 줘서 글자는 제목과 맞춘다 */
 @utility hub-results {
-  @apply divide-hub-line border-hub-line divide-y border-t;
+  @apply divide-hub-line border-hub-line -mx-3 divide-y border-t;
+}
+
+@utility hub-row {
+  @apply px-3;
 }
 
 @layer components {

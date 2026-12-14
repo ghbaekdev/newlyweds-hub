@@ -5,11 +5,11 @@ import {
 
 import Badge from '@/shared/ui/Badge';
 
-export const decisionLabels: Record<BenefitDecision, string> = {
-  met: '입력한 조건 충족',
-  unmet: '입력한 조건 미충족',
-  check: '추가 확인 필요',
-  candidate: '관련 혜택 후보',
+const decisionLabels: Record<BenefitDecision, string> = {
+  [BenefitDecision.MET]: '입력한 조건 충족',
+  [BenefitDecision.UNMET]: '입력한 조건 미충족',
+  [BenefitDecision.CHECK]: '추가 확인 필요',
+  [BenefitDecision.CANDIDATE]: '관련 혜택 후보',
 };
 
 type Props = { assessment: BenefitAssessment; asOf?: string };

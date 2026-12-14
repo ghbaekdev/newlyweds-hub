@@ -146,3 +146,10 @@ test('closed notices are hidden until 접수 종료 is chosen', () => {
     ['closed'],
   );
 });
+
+test('province-only notice stays when a district of that province is picked', () => {
+  const n = notice('a', { regions: ['경기도'] });
+  assert.equal(run([n], { regions: ['경기도|남양주시'] }).length, 1);
+  assert.equal(run([n], { regions: ['경기도'] }).length, 1);
+  assert.equal(run([n], { regions: ['서울특별시|서초구'] }).length, 0);
+});

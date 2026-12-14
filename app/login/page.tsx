@@ -3,10 +3,10 @@ import { redirect } from 'next/navigation';
 
 import LoginView from '@/views/logins/ui/LoginView';
 
-import { AuthIssue } from '@/features/account-sessions/lib/loginPath';
-import { accountPath, getReturnPath } from '@/features/account-sessions/lib/returnPath';
-
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
+
+import { AuthIssue } from '@/shared/lib/auth/loginPath';
+import { accountPath, getReturnPath } from '@/shared/lib/auth/returnPath';
 
 export const metadata: Metadata = { title: '로그인', robots: { index: false } };
 

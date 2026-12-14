@@ -135,7 +135,7 @@ export const Confidence = {
 } as const;
 export type Confidence = (typeof Confidence)[keyof typeof Confidence];
 
-export type YouthEligibility = {
+type YouthEligibility = {
   independent_required: boolean | null;
   parent_income_max_median_pct: number | null;
   employment: EmploymentStatus[] | null;

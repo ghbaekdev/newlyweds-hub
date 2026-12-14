@@ -2,8 +2,8 @@ import Link from 'next/link';
 
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
 
-export const HousingTab = { RENT: MyhomeKind.RENT, SALE: MyhomeKind.SALE } as const;
-export type HousingTab = (typeof HousingTab)[keyof typeof HousingTab];
+const HousingTab = { RENT: MyhomeKind.RENT, SALE: MyhomeKind.SALE } as const;
+type HousingTab = (typeof HousingTab)[keyof typeof HousingTab];
 
 type Props = { current: HousingTab };
 

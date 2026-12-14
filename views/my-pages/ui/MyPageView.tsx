@@ -6,7 +6,7 @@ import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButt
 
 import type { HouseholdProfile } from '@/entities/household-profiles/model/types';
 import { ApplicationStatus } from '@/entities/housing-notices/model/applicationStatus';
-import type { SavedHousingNotice } from '@/entities/saved-housing-notices/model/types';
+import type { SavedNoticeRow } from '@/entities/saved-housing-notices/model/savedNoticeRow';
 
 import { cn } from '@/shared/lib/cn';
 import Button from '@/shared/ui/Button';
@@ -18,13 +18,7 @@ export const myPageTitle = '마이페이지';
 
 type MyPageViewProps = {
   draftVersion?: string | null;
-  saved?: (SavedHousingNotice & {
-    status: string;
-    detailHref?: string;
-    correction?: string;
-    /** 저장한 뒤 원문이 바뀌었는지 */
-    changed: boolean;
-  })[];
+  saved?: SavedNoticeRow[];
   household: HouseholdProfile | null | undefined;
 };
 

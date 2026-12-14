@@ -7,7 +7,7 @@ import {
   prospective,
   singleOlder,
   singleYouth,
-} from '../../../entities/household-profiles/lib/testProfiles.mjs';
+} from '../../../entities/household-profiles/lib/testProfiles.fixture.mjs';
 import {
   changedConditionFields,
   conditionGroupsFor,

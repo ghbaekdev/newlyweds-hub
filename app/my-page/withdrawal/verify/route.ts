@@ -22,6 +22,7 @@ import {
 
 import { getWithdrawalSession } from '@/entities/account-withdrawals/api/getWithdrawalSession';
 import { isWithdrawalPending } from '@/entities/account-withdrawals/api/isWithdrawalPending';
+import { isActiveServiceAccount } from '@/entities/accounts/api/isActiveServiceAccount';
 
 export async function POST(request: NextRequest) {
   const config = getKakaoReauthenticationConfig();
@@ -39,8 +40,7 @@ export async function POST(request: NextRequest) {
   const account = await getWithdrawalSession();
   if (!account) return redirect('/login');
   if (await isWithdrawalPending()) return redirect(withdrawalStatusPath);
-  const active = await client()?.rpc('is_active_service_account');
-  if (active?.error || active?.data !== true) return redirect(failure);
+  if (!(await isActiveServiceAccount(client()))) return redirect(failure);
 
   const { url, nonce, state, startedAt } = createKakaoReauthentication(config);
   response.cookies.set(

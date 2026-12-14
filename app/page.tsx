@@ -1,12 +1,13 @@
 import { connection } from 'next/server';
-import { Suspense } from 'react';
+import { cache, Suspense } from 'react';
 
 import BenefitsPreview from '@/views/support-hubs/ui/BenefitsPreview';
-import HighlightsLoading from '@/views/support-hubs/ui/HighlightsLoading';
-import HighlightsPreview from '@/views/support-hubs/ui/HighlightsPreview';
+import HousingMatchCard from '@/views/support-hubs/ui/HousingMatchCard';
 import SupportHubView from '@/views/support-hubs/ui/SupportHubView';
 
-import { pickHomeHighlights } from '@/features/home-highlights/lib/pickHomeHighlights';
+import { pickHomeHighlights } from '@/widgets/home-highlights/lib/pickHomeHighlights';
+import HighlightsLoading from '@/widgets/home-highlights/ui/HighlightsLoading';
+import HighlightsPreview from '@/widgets/home-highlights/ui/HighlightsPreview';
 
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
 import { getBenefits } from '@/entities/benefits/api/getBenefits';
@@ -25,6 +26,11 @@ export const metadata = pageMetadata('/', siteTitle, siteDescription);
 export default function Home() {
   return (
     <SupportHubView
+      housingMatch={
+        <Suspense fallback={<HousingMatchCard />}>
+          <HousingMatch />
+        </Suspense>
+      }
       highlights={
         <Suspense fallback={<HighlightsLoading />}>
           <Highlights />
@@ -39,6 +45,11 @@ export default function Home() {
       }
     />
   );
+}
+
+async function HousingMatch() {
+  const household = await currentHousehold();
+  return <HousingMatchCard hasConditions={Boolean(household)} />;
 }
 
 async function Highlights() {
@@ -74,15 +85,14 @@ async function RecentBenefits() {
   return <BenefitsPreview benefits={previews ?? null} />;
 }
 
-/** 희망 지역 표시에만 쓴다. 조건을 불러오지 못하면 표시하지 않는다. */
-async function currentHousehold() {
+const currentHousehold = cache(async function currentHousehold() {
   try {
     const account = await getCurrentAccount();
     return account ? await getHouseholdProfile(account.id) : null;
   } catch {
     return null;
   }
-}
+});
 
 async function requestTime() {
   await connection();

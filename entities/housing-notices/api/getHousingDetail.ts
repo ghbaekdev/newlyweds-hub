@@ -1,10 +1,10 @@
 import { cacheLife, cacheTag, io } from 'next/cache';
 import 'server-only';
 
+import { missingTable } from '@/shared/lib/supabase/missingTable';
 import { createServerSupabase } from '@/shared/lib/supabase/serverClient';
 
 import { currentHousingDetail } from '../lib/currentHousingDetail';
-import { missingTable } from '../lib/missingTable';
 import { HousingCacheTag } from '../model/cacheTags';
 import type { HousingDetail } from '../model/housingDetail';
 import type { MyhomeCatalogItem } from '../model/myhomeCatalog';

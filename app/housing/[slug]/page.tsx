@@ -9,15 +9,18 @@ import HousingNoticeCatalogView from '@/views/housing-notices/ui/HousingNoticeCa
 
 import HousingBenefitResults from '@/widgets/benefit-results/ui/HousingBenefitResults';
 import LocationPreview from '@/widgets/housing-map-panels/ui/LocationPreview';
+import HousingAssessmentPanel from '@/widgets/housing-notice-details/ui/HousingAssessmentPanel';
 
 import {
   housingConditionPath,
   housingSearchParams,
 } from '@/features/housing-filters/lib/housingSearchParams';
-import HousingAssessmentPanel from '@/features/housing-filters/ui/HousingAssessmentPanel';
-import { mapNoticeKey } from '@/features/housing-map/lib/mapNoticeKey';
-import { toPreviewPlaces } from '@/features/housing-map/lib/toPreviewPlaces';
+import {
+  hasHousingLocations,
+  housingNoticeMapPreview,
+} from '@/features/housing-map/lib/noticeMapPreview';
 import NoticeMapLink from '@/features/housing-map/ui/NoticeMapLink';
+import { toBenefitViewer } from '@/features/personalized-benefits/lib/toBenefitViewer';
 import { saleSearchParams } from '@/features/sale-filters/lib/saleSearchParams';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
@@ -38,8 +41,6 @@ import { assessHousingNotice } from '@/entities/housing-notices/lib/assessHousin
 import { housingApplicationStatus } from '@/entities/housing-notices/lib/housingApplicationPeriod';
 import { housingDocuments } from '@/entities/housing-notices/lib/housingDocuments';
 import { isHousingDetailTarget } from '@/entities/housing-notices/lib/isHousingDetailTarget';
-import { koreanToday } from '@/entities/housing-notices/lib/koreanToday';
-import { HOUSING_DETAIL_SCHEMA } from '@/entities/housing-notices/model/housingDetail';
 import type { HousingFacts } from '@/entities/housing-notices/model/housingDetail';
 import { MyhomePdfStatus } from '@/entities/housing-notices/model/myhomeCatalog';
 import type { MyhomeCatalogItem } from '@/entities/housing-notices/model/myhomeCatalog';
@@ -47,6 +48,7 @@ import { MyhomeKind } from '@/entities/housing-notices/model/types';
 import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
 import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
 
+import { koreanToday } from '@/shared/lib/koreanToday';
 import LoadingSkeleton from '@/shared/ui/LoadingSkeleton';
 import Skeleton from '@/shared/ui/Skeleton';
 
@@ -134,7 +136,7 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
       }
       saveControl={saveControl}
       mapLink={
-        hasLocations(row) && (
+        hasHousingLocations(row) && (
           <Suspense>
             <NoticeMapButton notice={notice} row={row} now={now} />
           </Suspense>
@@ -154,7 +156,7 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
       }
       locationPreview={
         // 규격 2 이전에 정리한 상세에는 locations가 없다.
-        hasLocations(row) && (
+        hasHousingLocations(row) && (
           <Suspense>
             <NoticeLocations notice={notice} row={row} now={now} />
           </Suspense>
@@ -191,9 +193,6 @@ async function NoticeMapButton(props: NoticeLocationsProps) {
   return places && href ? <NoticeMapLink href={href} /> : null;
 }
 
-const hasLocations = (row: HousingDetailRow | null | undefined): row is HousingDetailRow =>
-  Boolean(row && Array.isArray(row.result.locations) && row.result.locations.length > 0);
-
 /** 미리보기에 찍을 주소와, 지도 화면이 이 공고를 보여줄 때의 주소. 읽기는 모두 캐시된다. */
 async function noticeMapState({ notice, row, now }: NoticeLocationsProps) {
   const [geocoded, catalog, snapshot] = await Promise.all([
@@ -201,37 +200,12 @@ async function noticeMapState({ notice, row, now }: NoticeLocationsProps) {
     getMyhomeCatalog().catch(() => null),
     getSaleSnapshot().catch(() => null),
   ]);
-  const places = toPreviewPlaces(row.result.locations, geocoded);
-  if (!places) return { places: null, href: undefined };
-  const key =
-    catalog &&
-    mapNoticeKey(
-      {
-        catalog: catalog.notices,
-        // 지도는 이 공고의 행만 있으면 판단할 수 있다. 위치가 배열이면 규격 2로 정리한 상세다.
-        facts: [
-          {
-            notice_slug: notice.slug,
-            document_version: row.document_version,
-            facts: row.result.facts,
-            organized_at: row.organized_at,
-          },
-        ],
-        locations: [
-          {
-            notice_slug: notice.slug,
-            document_version: row.document_version,
-            schema_version: HOUSING_DETAIL_SCHEMA,
-            locations: row.result.locations,
-          },
-        ],
-        snapshot,
-        geocoded,
-        now,
-      },
-      { slug: notice.slug },
-    );
-  return { places, href: key ? `/map?notice=${encodeURIComponent(key)}` : undefined };
+  return housingNoticeMapPreview(notice.slug, row, {
+    catalog: catalog?.notices ?? null,
+    snapshot,
+    geocoded,
+    now,
+  });
 }
 
 function missingDetail(notice: MyhomeCatalogItem, now: number) {
@@ -323,17 +297,11 @@ async function NoticeBenefits({ notice, facts, verified, now, searchParams }: No
       noticePath={housingNoticePath(slug)}
       slug={slug}
       asOf={benefitDate(now)}
-      viewer={
-        pending
-          ? 'unavailable'
-          : !account
-            ? 'guest'
-            : profile
-              ? 'ready'
-              : profile === undefined
-                ? 'profile-error'
-                : 'needs-profile'
-      }
+      viewer={toBenefitViewer({
+        signedIn: Boolean(account),
+        withdrawalPending: Boolean(pending),
+        profile,
+      })}
     />
   );
 }

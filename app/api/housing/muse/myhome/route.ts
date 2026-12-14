@@ -1,3 +1,4 @@
+import { fetchMyhomeSource } from '@/entities/housing-notices/api/fetchMyhomeSource';
 import { myhomeSourceUrl } from '@/entities/housing-notices/lib/myhomeSourceUrl';
 
 import { museResponse, rejectMuseRequest } from '../_lib/museRequest';
@@ -9,12 +10,7 @@ export async function GET(request: Request) {
   const source = myhomeSourceUrl(new URL(request.url).searchParams.get('url'));
   if (!source) return museResponse({ error: '마이홈 공고 주소만 받을 수 있어요.' }, 400);
   try {
-    const response = await fetch(source, {
-      headers: { 'user-agent': 'Mozilla/5.0' },
-      cache: 'no-store',
-      redirect: 'manual',
-      signal: AbortSignal.timeout(25_000),
-    });
+    const response = await fetchMyhomeSource(source);
     if (!response.ok) {
       await response.body?.cancel();
       return museResponse({ error: `마이홈 HTTP ${response.status}` }, 502);

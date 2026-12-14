@@ -1,8 +1,7 @@
 import { cacheLife, cacheTag, io } from 'next/cache';
 import 'server-only';
 
-import { missingTable } from '@/entities/housing-notices/lib/missingTable';
-
+import { missingTable } from '@/shared/lib/supabase/missingTable';
 import { createServerSupabase } from '@/shared/lib/supabase/serverClient';
 
 import { GEOCODED_ADDRESSES_CACHE_TAG } from '../model/cacheTags';

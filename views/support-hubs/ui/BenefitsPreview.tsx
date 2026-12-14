@@ -6,7 +6,7 @@ type Props = { benefits: Benefit[] | null };
 
 export default function BenefitsPreview({ benefits }: Props) {
   return benefits?.length ? (
-    <ul className="divide-hub-line divide-y">
+    <ul className="divide-hub-line -mx-3 divide-y">
       {benefits.map((benefit) => {
         const area =
           benefit.level === BenefitLevel.NATIONAL
@@ -16,7 +16,7 @@ export default function BenefitsPreview({ benefits }: Props) {
           <li key={benefit.service_id}>
             <Link
               href={`/benefits#benefit-${benefit.service_id}`}
-              className="hover:bg-hub-row-hover block py-4 focus-visible:-outline-offset-2"
+              className="hub-row hover:bg-hub-row-hover block py-4 focus-visible:-outline-offset-2"
             >
               <h3 className="hub-result-title">{benefit.name}</h3>
               <p className="text-hub-muted mt-1 text-sm">

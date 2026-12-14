@@ -9,14 +9,15 @@ import { toMapNotices } from '@/features/housing-map/lib/toMapNotices';
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
 import { getGeocodedAddresses } from '@/entities/geocoded-addresses/api/getGeocodedAddresses';
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
-import { MarriageStatus } from '@/entities/household-profiles/model/types';
+import { hasPartner } from '@/entities/household-profiles/lib/hasPartner';
 import { getHousingDetails } from '@/entities/housing-notices/api/getHousingDetails';
 import { getHousingLocations } from '@/entities/housing-notices/api/getHousingLocations';
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
-import { indexHousingRecruitments } from '@/entities/housing-notices/lib/indexHousingRecruitments';
-import { koreanToday } from '@/entities/housing-notices/lib/koreanToday';
+import { toCurrentSavedSlugs } from '@/entities/housing-notices/lib/toCurrentSavedSlugs';
 import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
 import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
+
+import { koreanToday } from '@/shared/lib/koreanToday';
 
 import { pageMetadata } from '../_lib/seo';
 
@@ -53,8 +54,6 @@ async function HousingMap() {
       ])
     : [[], null];
 
-  // 저장은 모집 공고 slug로 남아 있을 수 있어 목록과 같이 대표 공고 slug로 바꾼다.
-  const recruitments = indexHousingRecruitments(catalog.notices);
   const notices = toMapNotices({
     catalog: catalog.notices,
     facts: details,
@@ -62,9 +61,7 @@ async function HousingMap() {
     snapshot,
     geocoded,
     household: household ?? null,
-    savedSlugs: (saved ?? []).map(
-      ({ notice_slug }) => recruitments.get(notice_slug)?.slug ?? notice_slug,
-    ),
+    savedSlugs: toCurrentSavedSlugs(catalog.notices, saved ?? []),
     now,
   });
 
@@ -77,10 +74,7 @@ async function HousingMap() {
       signedIn={Boolean(account)}
       hasConditions={Boolean(household)}
       conditionsFailed={household === undefined}
-      preferNewlywed={
-        household?.marriage_status === MarriageStatus.PROSPECTIVE ||
-        household?.marriage_status === MarriageStatus.MARRIED
-      }
+      preferNewlywed={hasPartner(household?.marriage_status)}
     />
   );
 }

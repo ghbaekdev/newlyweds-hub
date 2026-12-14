@@ -3,10 +3,9 @@
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 
+import { loginPath } from '@/shared/lib/auth/loginPath';
+import { getReturnPath } from '@/shared/lib/auth/returnPath';
 import Button from '@/shared/ui/Button';
-
-import { loginPath } from '../lib/loginPath';
-import { getReturnPath } from '../lib/returnPath';
 
 type LoginLinkProps = { className: string };
 

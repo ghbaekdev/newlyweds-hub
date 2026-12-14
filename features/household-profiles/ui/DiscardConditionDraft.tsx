@@ -5,6 +5,7 @@ import { useState, useTransition } from 'react';
 
 import Button from '@/shared/ui/Button';
 
+import { ConditionDraftIntent } from '../model/conditionDraftIntent';
 import { updateConditionDraft } from '../model/updateConditionDraft';
 
 type Props = { version: string };
@@ -25,7 +26,7 @@ export default function DiscardConditionDraft({ version }: Props) {
     setRequesting(true);
     try {
       const result = await updateConditionDraft(
-        { intent: 'discard', version, requestId: id, step: 0 },
+        { intent: ConditionDraftIntent.DISCARD, version, requestId: id, step: 0 },
         new FormData(),
       );
       if (result.error !== null) {

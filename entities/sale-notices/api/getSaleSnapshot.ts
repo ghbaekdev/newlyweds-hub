@@ -3,8 +3,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import 'server-only';
 
-import { missingTable } from '@/entities/housing-notices/lib/missingTable';
-
+import { missingTable } from '@/shared/lib/supabase/missingTable';
 import { createServerSupabase } from '@/shared/lib/supabase/serverClient';
 
 import { SALE_NOTICES_CACHE_TAG } from '../model/cacheTags';

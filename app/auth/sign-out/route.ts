@@ -1,8 +1,9 @@
 import type { NextRequest } from 'next/server';
 
-import { AuthIssue, loginPath } from '@/features/account-sessions/lib/loginPath';
 import { createAuthResponse } from '@/features/account-sessions/model/authResponse';
-import { getAuthSiteUrl } from '@/features/account-sessions/model/authSiteUrl';
+
+import { AuthIssue, loginPath } from '@/shared/lib/auth/loginPath';
+import { getAuthSiteUrl } from '@/shared/lib/supabase/authSiteUrl';
 
 export async function POST(request: NextRequest) {
   const site = getAuthSiteUrl();

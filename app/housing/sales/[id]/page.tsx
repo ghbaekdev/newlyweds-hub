@@ -9,8 +9,7 @@ import SaleNoticeView from '@/views/sale-notices/ui/SaleNoticeView';
 
 import LocationPreview from '@/widgets/housing-map-panels/ui/LocationPreview';
 
-import { mapNoticeKey } from '@/features/housing-map/lib/mapNoticeKey';
-import { toPreviewPlaces } from '@/features/housing-map/lib/toPreviewPlaces';
+import { saleNoticeMapPreview } from '@/features/housing-map/lib/noticeMapPreview';
 import NoticeMapLink from '@/features/housing-map/ui/NoticeMapLink';
 import { saleSearchParams } from '@/features/sale-filters/lib/saleSearchParams';
 
@@ -18,13 +17,13 @@ import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
 import { getGeocodedAddresses } from '@/entities/geocoded-addresses/api/getGeocodedAddresses';
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
-import { koreanToday } from '@/entities/housing-notices/lib/koreanToday';
 import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
 import { saleRegionMarks } from '@/entities/sale-notices/lib/saleRegionMarks';
 import { saleStatus } from '@/entities/sale-notices/lib/saleStatus';
 import { SaleRegionMark } from '@/entities/sale-notices/model/types';
 import type { SaleNotice } from '@/entities/sale-notices/model/types';
 
+import { koreanToday } from '@/shared/lib/koreanToday';
 import Badge from '@/shared/ui/Badge';
 
 import { pageMetadata, saleNoticePath } from '../../../_lib/seo';
@@ -103,13 +102,12 @@ async function saleMapState({ notice, now }: SaleMapProps) {
     getMyhomeCatalog().catch(() => null),
     getSaleSnapshot().catch(() => null),
   ]);
-  const places = toPreviewPlaces([{ name: notice.title, address: notice.address }], geocoded);
-  if (!places) return { places: null, href: undefined };
-  const key = mapNoticeKey(
-    { catalog: catalog?.notices ?? [], facts: [], locations: [], snapshot, geocoded, now },
-    { applyhomeId: notice.id },
-  );
-  return { places, href: key ? `/map?notice=${encodeURIComponent(key)}` : undefined };
+  return saleNoticeMapPreview(notice, {
+    catalog: catalog?.notices ?? null,
+    snapshot,
+    geocoded,
+    now,
+  });
 }
 
 async function SaleListReturn({ searchParams }: Pick<Props, 'searchParams'>) {

@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 
@@ -65,7 +64,11 @@ async function ConditionsContent({ searchParams }: Props) {
   const draft = await getHouseholdConditionDraft<ConditionDraft>(account.id).catch(() => undefined);
   const profile = await getHouseholdProfile(account.id).catch(() => undefined);
   if (profile === undefined || draft === undefined) {
-    return <p role="alert">저장한 조건을 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p>;
+    return (
+      <p role="alert" className="py-10">
+        저장한 조건을 불러오지 못했어요. 잠시 후 다시 열어 주세요.
+      </p>
+    );
   }
   const returnSearch = filters.size ? `?${filters}` : '';
   // 목록에서 조건을 입력하러 왔으면 저장한 뒤 바로 내 조건으로 검색한다.
@@ -78,24 +81,16 @@ async function ConditionsContent({ searchParams }: Props) {
       ? item
       : undefined;
   return (
-    <>
-      {fromHousing && (
-        <Link
-          className="text-hub-accent inline-flex min-h-11 items-center text-sm underline"
-          href={`${housingPath}${returnSearch}`}
-        >
-          {notice ? '공고 상세로' : '공고 목록으로'}
-        </Link>
-      )}
-      <HouseholdProfileForm
-        key={`${draft.version}:${editItem}`}
-        applied={profile}
-        initialDraft={draft.draft}
-        initialVersion={draft.version}
-        item={editItem}
-        afterSave={afterSave}
-        editPath={editPath}
-      />
-    </>
+    <HouseholdProfileForm
+      key={`${draft.version}:${editItem}`}
+      applied={profile}
+      initialDraft={draft.draft}
+      initialVersion={draft.version}
+      item={editItem}
+      exitPath={fromHousing ? `${housingPath}${returnSearch}` : '/my-page#household-conditions'}
+      exitLabel={fromHousing ? (notice ? '공고 상세로' : '공고 목록으로') : '마이페이지로'}
+      afterSave={afterSave}
+      editPath={editPath}
+    />
   );
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { ChevronLeft } from 'lucide-react';
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -33,6 +34,9 @@ type Props = {
   initialDraft: ConditionDraft | null;
   initialVersion: string | null;
   item?: number;
+  /** 첫 화면에서 뒤로 가기를 누르면 돌아갈 주소와 그 이름 */
+  exitPath: string;
+  exitLabel: string;
   afterSave: string;
   editPath: string;
 };
@@ -55,6 +59,8 @@ export default function HouseholdProfileForm({
   initialDraft,
   initialVersion,
   item,
+  exitPath,
+  exitLabel,
   afterSave,
   editPath,
 }: Props) {
@@ -174,6 +180,7 @@ export default function HouseholdProfileForm({
   const toHousing = afterSave.startsWith('/housing');
   const stepCount = groups.length + 1;
   const position = step === reviewStep ? stepCount : groupIndex + 1;
+  const canGoBack = item === undefined && (step === reviewStep || groupIndex > 0 || editingReview);
   const fields = (
     <>
       {visibleQuestions.some((question) => sharedSteps.includes(question)) && (
@@ -187,76 +194,81 @@ export default function HouseholdProfileForm({
     </>
   );
   return (
-    <form ref={formRef} onSubmit={submit} noValidate className="mt-4">
+    <form ref={formRef} onSubmit={submit} noValidate className="flex flex-1 flex-col">
       <MotionConfig
         transition={reducedMotion ? { duration: 0 } : { duration: 0.25, ease: 'easeOut' }}
       >
         <FieldSet
           disabled={pending || Boolean(state?.conflict || state?.signedOut)}
-          className="grid gap-5"
+          className="flex flex-1 flex-col gap-6"
         >
-          {item === undefined && (
-            <div className="grid gap-3">
-              <div className="flex flex-wrap items-center justify-between gap-x-3">
-                {(step === reviewStep || groupIndex > 0 || editingReview) && (
-                  <Button
-                    type="button"
-                    variant="reset"
-                    className="min-h-11 justify-self-start px-0"
-                    onClick={() => {
-                      const previous =
-                        step === reviewStep
-                          ? groups.some(({ steps }) => steps[0] === reviewFrom)
-                            ? (reviewFrom ?? 0)
-                            : (groups.at(-1)?.steps[0] ?? 0)
-                          : (groups[groupIndex - 1]?.steps[0] ?? 0);
-                      if (editingReview) move(reviewStep, 1);
-                      else move(previous, -1);
-                      setEditingReview(false);
-                    }}
-                  >
-                    {editingReview ? '‹ 입력 내용 확인' : '‹ 이전'}
-                  </Button>
-                )}
-                {showStepActions && (
-                  <Button
-                    type="button"
-                    variant="reset"
-                    className="ml-auto rounded-md px-2 text-sm"
-                    pending={pendingIntent === 'review'}
-                    onClick={() => void run('review')}
-                  >
-                    입력한 조건 확인
-                  </Button>
-                )}
-              </div>
-              <div className="flex items-center gap-3">
-                <div
-                  role="progressbar"
-                  aria-label="내 조건 입력 진행률"
-                  aria-valuemin={0}
-                  aria-valuenow={position}
-                  aria-valuemax={stepCount}
-                  className="bg-hub-line h-1 flex-1 overflow-hidden rounded-full"
+          <header className="sticky top-0 z-10 -mx-5 bg-white">
+            <div className="flex h-14 items-center justify-between gap-2 px-2">
+              {canGoBack ? (
+                <Button
+                  type="button"
+                  variant="reset"
+                  aria-label={editingReview ? '입력 내용 확인으로' : '이전 단계'}
+                  className="text-hub-ink grid min-w-11 place-items-center rounded-full hover:no-underline"
+                  onClick={() => {
+                    const previous =
+                      step === reviewStep
+                        ? groups.some(({ steps }) => steps[0] === reviewFrom)
+                          ? (reviewFrom ?? 0)
+                          : (groups.at(-1)?.steps[0] ?? 0)
+                        : (groups[groupIndex - 1]?.steps[0] ?? 0);
+                    if (editingReview) move(reviewStep, 1);
+                    else move(previous, -1);
+                    setEditingReview(false);
+                  }}
                 >
-                  <motion.div
-                    className="bg-hub-accent h-full"
-                    initial={false}
-                    animate={{ width: `${(100 * position) / stepCount}%` }}
-                  />
-                </div>
-                <span aria-hidden="true" className="text-hub-muted text-sm tabular-nums">
-                  {position} / {stepCount}
-                </span>
-              </div>
+                  <ChevronLeft aria-hidden="true" className="size-6" />
+                </Button>
+              ) : (
+                <Link
+                  href={exitPath}
+                  aria-label={exitLabel}
+                  className="text-hub-ink hover:bg-hub-row-hover focus-visible:outline-ring grid size-11 place-items-center rounded-full focus-visible:outline-2"
+                >
+                  <ChevronLeft aria-hidden="true" className="size-6" />
+                </Link>
+              )}
+              {showStepActions && (
+                <Button
+                  type="button"
+                  variant="reset"
+                  className="rounded-full px-3 text-sm hover:no-underline"
+                  pending={pendingIntent === 'review'}
+                  onClick={() => void run('review')}
+                >
+                  입력한 조건 확인
+                </Button>
+              )}
             </div>
-          )}
-          <div className="relative -mx-1 overflow-x-clip px-1">
+            {item === undefined && (
+              <div
+                role="progressbar"
+                aria-label="내 조건 입력 진행률"
+                aria-valuemin={0}
+                aria-valuenow={position}
+                aria-valuemax={stepCount}
+                className="bg-hub-soft h-0.5"
+              >
+                <motion.div
+                  className="bg-hub-accent h-full rounded-r-full"
+                  initial={false}
+                  animate={{ width: `${(100 * position) / stepCount}%` }}
+                />
+              </div>
+            )}
+          </header>
+          <div className="relative -mx-1 overflow-x-clip px-1 pt-2">
             {item === undefined ? (
               <AnimatePresence mode="popLayout" initial={false} custom={direction}>
                 <ConditionStepPanel
                   key={step}
                   direction={direction}
+                  eyebrow={`${position} / ${stepCount}`}
                   title={step === reviewStep ? reviewTitle : (group?.title ?? '')}
                 >
                   {step === ConditionStep.REGION && (
@@ -320,7 +332,7 @@ export default function HouseholdProfileForm({
               {state.error}
             </p>
           )}
-          <div className="border-hub-line grid gap-1 border-t bg-white pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div className="border-hub-line sticky bottom-0 z-10 -mx-5 mt-auto grid gap-2 border-t bg-white px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             {preview && (
               <Button
                 type="button"

@@ -34,7 +34,7 @@ export default function RegionFields({
     district && !districts.includes(district) ? [district, ...districts] : districts;
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid grid-cols-2 gap-3">
       <Label className="grid gap-1.5 text-sm font-medium">
         시·도
         <Select

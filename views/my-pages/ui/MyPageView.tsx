@@ -1,9 +1,7 @@
-import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 
 import AppliedConditionGroups from '@/widgets/household-conditions/ui/AppliedConditionGroups';
 
-import { withdrawalPath } from '@/features/account-withdrawals/lib/withdrawalPaths';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
 import type { HouseholdProfile } from '@/entities/household-profiles/model/types';
@@ -64,12 +62,6 @@ export default function MyPageView({ household, saved, draftVersion }: MyPageVie
                         로그아웃
                       </Button>
                     </form>
-                  </li>
-                  <li>
-                    <Link href={withdrawalPath} className={cn(menuRowClass, 'text-hub-muted')}>
-                      회원 탈퇴
-                      <ChevronRight aria-hidden="true" className="text-hub-control/60 size-5" />
-                    </Link>
                   </li>
                 </ul>
               </section>

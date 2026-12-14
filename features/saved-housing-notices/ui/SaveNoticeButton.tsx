@@ -71,7 +71,8 @@ export default function SaveNoticeButton({ slug, saved, signedIn, compact }: Pro
         className={cn(
           controlClass,
           optimisticSaved
-            ? 'bg-hub-soft text-hub-accent'
+            ? // 아이콘만 있는 버튼은 채운 책갈피로 저장 상태를 보여준다.
+              cn('text-hub-accent', compact ? 'hover:bg-hub-row-hover' : 'bg-hub-soft')
             : 'text-hub-muted hover:bg-hub-soft hover:text-hub-accent',
         )}
         type="submit"

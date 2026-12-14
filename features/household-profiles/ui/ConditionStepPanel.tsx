@@ -9,6 +9,8 @@ export type StepDirection = 1 | 0 | -1;
 type Props = {
   direction: StepDirection;
   title: string;
+  /** 제목 위 작은 글자. 예: 단계 위치 */
+  eyebrow?: string;
   hidden?: boolean;
   children: ReactNode;
   ref?: Ref<HTMLFieldSetElement>;
@@ -21,7 +23,14 @@ const variants = {
   exit: (direction: StepDirection) => ({ x: direction * -distance, opacity: 0 }),
 };
 
-export default function ConditionStepPanel({ direction, title, hidden, children, ref }: Props) {
+export default function ConditionStepPanel({
+  direction,
+  title,
+  eyebrow,
+  hidden,
+  children,
+  ref,
+}: Props) {
   const present = useIsPresent();
   const heading = useRef<HTMLHeadingElement>(null);
   const wasHidden = useRef(false);
@@ -47,13 +56,16 @@ export default function ConditionStepPanel({ direction, title, hidden, children,
       exit="exit"
       className="grid w-full min-w-0 gap-5 [&[hidden]]:hidden"
     >
-      <h1
-        ref={heading}
-        tabIndex={-1}
-        className="text-[1.75rem] leading-tight font-bold text-balance outline-none"
-      >
-        {title}
-      </h1>
+      <div className="grid gap-1.5">
+        {eyebrow && <p className="text-hub-accent text-sm font-semibold tabular-nums">{eyebrow}</p>}
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="text-[1.625rem] leading-snug font-bold tracking-tight text-balance outline-none"
+        >
+          {title}
+        </h1>
+      </div>
       {children}
     </motion.fieldset>
   );

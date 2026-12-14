@@ -28,8 +28,8 @@ export default function DesiredRegionFields({ initialRegions }: DesiredRegionFie
   return (
     <FieldSet className="grid gap-3">
       <FieldLegend className="sr-only">희망 지역</FieldLegend>
-      <div className="flex flex-wrap items-end gap-2">
-        <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-2">
+      <div className="grid gap-3">
+        <div className="grid min-w-0 auto-cols-fr grid-flow-col gap-3">
           <Label className="grid gap-1.5 text-sm font-medium">
             시·도
             <Select
@@ -67,7 +67,7 @@ export default function DesiredRegionFields({ initialRegions }: DesiredRegionFie
           onClick={() => setSelected((current) => [...current, region])}
           disabled={!province || selected.includes(region)}
           variant="secondary"
-          className="disabled:text-hub-muted min-h-11 rounded-md px-3 text-sm font-semibold disabled:opacity-60"
+          className="disabled:text-hub-muted min-h-12 w-full rounded-xl px-3 text-sm font-semibold disabled:opacity-60"
         >
           지역 추가
         </Button>

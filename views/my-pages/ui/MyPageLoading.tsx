@@ -1,47 +1,53 @@
-import PageLoading from '@/shared/ui/PageLoading';
 import Skeleton from '@/shared/ui/Skeleton';
 
-import { myPageDescription } from './MyPageView';
+import { myPageTitle } from './MyPageView';
 
-/** MyPageView의 탭과 내 정보 탭 모양 */
+/** MyPageView의 제목, 탭, 내 조건 탭 모양 */
 export default function MyPageLoading() {
   return (
-    <PageLoading
-      title="마이페이지"
-      description={myPageDescription}
-      width="reading"
-      label="계정 정보를 불러오는 중이에요."
-    >
-      <div aria-hidden="true" className="mt-5">
-        <div className="border-hub-line flex gap-2 border-b">
-          <span className="border-hub-accent text-hub-accent flex min-h-12 items-center border-b-2 px-3 text-sm font-semibold">
-            내 정보
-          </span>
-          <span className="text-hub-muted flex min-h-12 items-center px-3 text-sm font-semibold">
-            관심 공고
-          </span>
-        </div>
-        <div className="mt-6 space-y-8">
-          <div className="py-2">
-            <Skeleton className="h-7 w-20" />
-            <Skeleton className="bg-hub-soft mt-3 h-5 w-48" />
-            <Skeleton className="mt-5 h-5 w-32" />
-            <Skeleton className="mt-2 h-11 w-full rounded-md" />
-            <Skeleton className="mt-4 h-11 w-32 rounded-md" />
+    <main className="hub-page" aria-busy="true">
+      <div className="hub-reading hub-page-content">
+        <h1 className="hub-page-heading">{myPageTitle}</h1>
+        <p role="status" className="sr-only">
+          계정 정보를 불러오는 중이에요.
+        </p>
+        <div aria-hidden="true">
+          <div className="mt-3 flex items-center gap-2.5">
+            <Skeleton className="size-7 rounded-lg" />
+            <Skeleton className="bg-hub-soft h-4 w-44" />
           </div>
-          <div className="border-hub-line border-t pt-6">
-            <Skeleton className="h-7 w-20" />
-            <Skeleton className="bg-hub-filter-blue-surface mt-3 h-11 w-36 rounded-md" />
-            {[0, 1].map((group) => (
-              <div key={group} className="border-hub-line mt-6 border-t pt-4">
-                <Skeleton className="h-5 w-24" />
-                <Skeleton className="bg-hub-soft mt-3 h-4 w-28" />
-                <Skeleton className="bg-hub-soft mt-2 h-4 w-56 max-w-full" />
+          <div className="border-hub-line -mx-5 mt-6 flex gap-1 border-b px-5 sm:mx-0 sm:px-0">
+            <span className="border-hub-ink -mb-px flex min-h-12 items-center border-b-2 px-2.5 font-semibold">
+              내 조건
+            </span>
+            <span className="text-hub-muted flex min-h-12 items-center px-2.5 font-semibold">
+              관심 공고
+            </span>
+          </div>
+          <div className="mt-6 grid gap-7">
+            <div className="bg-hub-filter-blue-surface grid gap-3 rounded-2xl p-5">
+              <Skeleton className="h-4 w-24 bg-white/70" />
+              <Skeleton className="h-6 w-3/4 bg-white/70" />
+              <div className="h-1.5 rounded-full bg-white" />
+              <Skeleton className="bg-primary/30 h-12 rounded-xl" />
+            </div>
+            {[2, 3].map((rows) => (
+              <div key={rows}>
+                <Skeleton className="bg-hub-soft mb-3 h-4 w-20" />
+                {Array.from({ length: rows }, (_, row) => (
+                  <div
+                    key={row}
+                    className="border-hub-line grid gap-1.5 border-b py-3 last:border-0"
+                  >
+                    <Skeleton className="h-4 w-28" />
+                    <Skeleton className="bg-hub-soft h-4 w-48 max-w-full" />
+                  </div>
+                ))}
               </div>
             ))}
           </div>
         </div>
       </div>
-    </PageLoading>
+    </main>
   );
 }

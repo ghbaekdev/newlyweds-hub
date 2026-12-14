@@ -1,3 +1,4 @@
+import { HousingTenure } from '../../../entities/housing-notices/model/housingDetail.ts';
 import { MyhomeKind } from '../../../entities/housing-notices/model/types.ts';
 import { MapNoticeStatus } from '../model/types.ts';
 import type { MapNotice } from '../model/types.ts';
@@ -5,14 +6,15 @@ import type { MapNotice } from '../model/types.ts';
 export type MapFilters = {
   /** '시도' 또는 '시도|시군구' */
   regions: string[];
-  kinds: MyhomeKind[];
+  /** 전세·월세·분양 */
+  tenures: HousingTenure[];
   statuses: MapNoticeStatus[];
   /** 전용면적(㎡) */
   areaMin: number | null;
   areaMax: number | null;
-  /** 원 단위 */
-  depositMax: number | null;
-  rentMax: number | null;
+  /** 분양가 구간, 원 단위. 고르면 분양 공고만 남는다. */
+  priceMin: number | null;
+  priceMax: number | null;
   conditions: boolean;
 };
 
@@ -20,17 +22,22 @@ export type MapSelection = { notice: string | null; place: number };
 
 export const emptyMapFilters: MapFilters = {
   regions: [],
-  kinds: [],
+  tenures: [],
   statuses: [],
   areaMin: null,
   areaMax: null,
-  depositMax: null,
-  rentMax: null,
+  priceMin: null,
+  priceMax: null,
   conditions: false,
 };
 
 const REGION = /^[가-힣]{2,30}(?:[|][가-힣]{1,30})?$/;
-const kinds: string[] = Object.values(MyhomeKind);
+const tenures: string[] = Object.values(HousingTenure);
+/** 예전 주소의 `kind`(임대·분양)를 거래 유형으로 읽는다. */
+const legacyKinds: Record<string, HousingTenure[]> = {
+  [MyhomeKind.RENT]: [HousingTenure.JEONSE, HousingTenure.MONTHLY],
+  [MyhomeKind.SALE]: [HousingTenure.SALE],
+};
 const statuses: string[] = Object.values(MapNoticeStatus);
 
 function list<T extends string>(raw: string | null, valid: (value: string) => boolean): T[] {
@@ -49,29 +56,44 @@ function integer(raw: string | null): number | null {
   return Number(raw);
 }
 
+/** 'min-max'. 한쪽은 비워도 되고, 거꾸로면 둘 다 버린다. */
+function range(
+  raw: string | null,
+  parse: (value: string) => number | null,
+): [number | null, number | null] {
+  const [min = '', max = ''] = (raw ?? '').split('-');
+  const low = parse(min);
+  const high = parse(max);
+  return low !== null && high !== null && low > high ? [null, null] : [low, high];
+}
+
 /** 주소의 검색 파라미터에서 필터와 선택을 읽는다. 모르는 값은 버린다. */
 export function mapSearchParams(source: { get(key: string): string | null }): {
   filters: MapFilters;
   selection: MapSelection;
 } {
-  const [min, max] = (source.get('area') ?? '').split('-');
-  let areaMin = number(min);
-  let areaMax = number(max);
-  if (areaMin !== null && areaMax !== null && areaMin > areaMax) {
-    areaMin = null;
-    areaMax = null;
-  }
+  const [areaMin, areaMax] = range(source.get('area'), number);
+  const [priceMin, priceMax] = range(source.get('price'), integer);
   const notice = source.get('notice');
   const place = Number(source.get('place'));
   return {
     filters: {
       regions: list(source.get('region'), (value) => REGION.test(value)),
-      kinds: list<MyhomeKind>(source.get('kind'), (value) => kinds.includes(value)),
+      tenures:
+        source.get('tenure') !== null
+          ? list<HousingTenure>(source.get('tenure'), (value) => tenures.includes(value))
+          : [
+              ...new Set(
+                list(source.get('kind'), (value) => value in legacyKinds).flatMap(
+                  (kind) => legacyKinds[kind],
+                ),
+              ),
+            ],
       statuses: list<MapNoticeStatus>(source.get('status'), (value) => statuses.includes(value)),
       areaMin,
       areaMax,
-      depositMax: integer(source.get('deposit')),
-      rentMax: integer(source.get('rent')),
+      priceMin,
+      priceMax,
       conditions: source.get('conditions') === 'on',
     },
     selection: {
@@ -85,13 +107,14 @@ export function mapSearchParams(source: { get(key: string): string | null }): {
 export function toMapSearch(filters: MapFilters, selection: MapSelection): URLSearchParams {
   const result = new URLSearchParams();
   if (filters.regions.length) result.set('region', filters.regions.join(','));
-  if (filters.kinds.length) result.set('kind', filters.kinds.join(','));
+  if (filters.tenures.length) result.set('tenure', filters.tenures.join(','));
   if (filters.statuses.length) result.set('status', filters.statuses.join(','));
   if (filters.areaMin !== null || filters.areaMax !== null) {
     result.set('area', `${filters.areaMin ?? ''}-${filters.areaMax ?? ''}`);
   }
-  if (filters.depositMax !== null) result.set('deposit', String(filters.depositMax));
-  if (filters.rentMax !== null) result.set('rent', String(filters.rentMax));
+  if (filters.priceMin !== null || filters.priceMax !== null) {
+    result.set('price', `${filters.priceMin ?? ''}-${filters.priceMax ?? ''}`);
+  }
   if (filters.conditions) result.set('conditions', 'on');
   if (selection.notice) {
     result.set('notice', selection.notice);

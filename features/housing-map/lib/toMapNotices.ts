@@ -106,22 +106,15 @@ export function toMapNotices(input: Input): MapNotice[] {
       sourcePage,
     };
   };
-  const catalogPlaces = (notice: MyhomeCatalogItem) => {
-    // 전세는 월세가 없다. 비워 둔 월세를 0으로 읽어 월세 필터에서 빠지지 않게 한다.
-    const jeonse = currentFacts(notice)?.tenure === HousingTenure.JEONSE;
-    return (currentLocations(notice) ?? []).map((location) =>
+  const catalogPlaces = (notice: MyhomeCatalogItem) =>
+    (currentLocations(notice) ?? []).map((location) =>
       place(
         location.name,
         location.address,
-        location.units.map((unit) => ({
-          ...unit,
-          monthlyRentKrw: jeonse ? (unit.monthlyRentKrw ?? 0) : unit.monthlyRentKrw,
-          supplyAreaM2: null,
-        })),
+        location.units.map((unit) => ({ ...unit, supplyAreaM2: null })),
         location.source.page ?? null,
       ),
     );
-  };
 
   const rentals = catalog.flatMap((notice): MapNotice[] => {
     const facts = currentFacts(notice);
@@ -149,6 +142,7 @@ export function toMapNotices(input: Input): MapNotice[] {
         key: notice.slug,
         href: `/housing/${notice.slug}`,
         kind: MyhomeKind.RENT,
+        tenure: facts?.tenure ?? null,
         title: notice.title,
         supplier: notice.supplier,
         status,
@@ -179,6 +173,7 @@ export function toMapNotices(input: Input): MapNotice[] {
     const shared = {
       href: item.href,
       kind: MyhomeKind.SALE,
+      tenure: HousingTenure.SALE,
       title: item.title,
       status,
       closesOn: item.closesOn,

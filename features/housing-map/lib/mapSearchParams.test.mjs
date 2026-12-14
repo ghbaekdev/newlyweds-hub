@@ -15,12 +15,12 @@ test('round trip keeps every filter and the selection', () => {
   const state = {
     filters: {
       regions: ['서울특별시|서초구'],
-      kinds: ['임대'],
+      tenures: ['전세', '분양'],
       statuses: ['접수 중'],
       areaMin: 20,
       areaMax: 60,
-      depositMax: 100000000,
-      rentMax: 500000,
+      priceMin: 500000000,
+      priceMax: 700000000,
       conditions: true,
     },
     selection: { notice: 'rent-1', place: 1 },
@@ -34,6 +34,31 @@ test('defaults write no params and garbage is ignored', () => {
     filters: emptyMapFilters,
     selection: { notice: null, place: 0 },
   });
+});
+
+test('old kind links read as tenures, and tenure wins over kind', () => {
+  const read = (search) => mapSearchParams(new URLSearchParams(search)).filters.tenures;
+  assert.deepEqual(read('kind=임대'), ['전세', '월세']);
+  assert.deepEqual(read('kind=분양,임대'), ['분양', '전세', '월세']);
+  assert.deepEqual(read('kind=임대&tenure=분양'), ['분양']);
+  assert.deepEqual(read('tenure=매매'), []);
+});
+
+test('old deposit and rent params are dropped', () => {
+  assert.deepEqual(
+    mapSearchParams(new URLSearchParams('deposit=100000000&rent=300000')).filters,
+    emptyMapFilters,
+  );
+});
+
+test('one-sided and reversed price ranges', () => {
+  const read = (search) => {
+    const { priceMin, priceMax } = mapSearchParams(new URLSearchParams(search)).filters;
+    return [priceMin, priceMax];
+  };
+  assert.deepEqual(read('price=1500000000-'), [1500000000, null]);
+  assert.deepEqual(read('price=-500000000'), [null, 500000000]);
+  assert.deepEqual(read('price=700000000-500000000'), [null, null]);
 });
 
 test('one-sided area survives a round trip', () => {

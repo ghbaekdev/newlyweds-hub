@@ -27,6 +27,7 @@ const place = (lat, lng, units = [unit()]) => ({
 const notice = (key, over = {}) => ({
   key,
   kind: '임대',
+  tenure: '월세',
   status: '접수 중',
   regions: ['서울특별시|서초구'],
   matchesConditions: false,
@@ -62,20 +63,23 @@ test('unparsed area never matches an area filter', () => {
   assert.deepEqual(run([n], { areaMax: 999 }), []);
 });
 
-test('deposit and rent filters apply per unit and drop sales', () => {
-  const rent = notice('r', {
+test('sale price filter applies per address and keeps sales only', () => {
+  const sale = notice('s', {
+    kind: '분양',
+    tenure: '분양',
     places: [
-      place(37.5, 127, [unit({ depositKrw: 50000000, monthlyRentKrw: 300000 })]),
-      place(37.6, 127, [unit({ depositKrw: 150000000, monthlyRentKrw: 300000 })]),
+      place(37.5, 127, [unit({ salePriceKrw: 400000000 })]),
+      place(37.6, 127, [unit({ salePriceKrw: 800000000 })]),
+      place(37.7, 127, [unit({ salePriceKrw: null })]),
     ],
   });
-  const sale = notice('s', { kind: '분양', places: [place(37.5, 127, [unit({ depositKrw: 1 })])] });
-  const result = run([rent, sale], { depositMax: 100000000 });
+  const rent = notice('r', { places: [place(37.5, 127, [unit({ salePriceKrw: 1 })])] });
   assert.deepEqual(
-    result.map((r) => [r.notice.key, r.places]),
-    [['r', [0]]],
+    run([rent, sale], { priceMax: 500000000 }).map((r) => [r.notice.key, r.places]),
+    [['s', [0]]],
   );
-  assert.deepEqual(run([rent, sale], { rentMax: 200000 }), []);
+  assert.deepEqual(run([rent, sale], { priceMin: 700000000 })[0].places, [1]);
+  assert.deepEqual(run([rent, sale], { priceMin: 500000000, priceMax: 700000000 }), []);
 });
 
 test('conditions keep matchesConditions only', () => {
@@ -86,15 +90,24 @@ test('conditions keep matchesConditions only', () => {
   );
 });
 
-test('kind and status filters', () => {
-  const list = [notice('a'), notice('b', { kind: '분양', status: '접수 예정' })];
+test('tenure and status filters', () => {
+  const list = [
+    notice('a'),
+    notice('b', { kind: '분양', tenure: '분양', status: '접수 예정' }),
+    notice('c', { tenure: '전세' }),
+    notice('d', { tenure: null }),
+  ];
   assert.deepEqual(
-    run(list, { kinds: ['분양'] }).map((r) => r.notice.key),
+    run(list, { tenures: ['분양'] }).map((r) => r.notice.key),
     ['b'],
   );
   assert.deepEqual(
+    run(list, { tenures: ['전세', '월세'] }).map((r) => r.notice.key),
+    ['a', 'c'],
+  );
+  assert.deepEqual(
     run(list, { statuses: ['접수 중'] }).map((r) => r.notice.key),
-    ['a'],
+    ['a', 'c', 'd'],
   );
 });
 

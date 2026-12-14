@@ -1,3 +1,4 @@
+import type { HousingTenure } from '@/entities/housing-notices/model/housingDetail';
 import type { MyhomeKind } from '@/entities/housing-notices/model/types';
 
 export const MapNoticeStatus = {
@@ -43,6 +44,8 @@ export type MapNotice = {
   key: string;
   href: string;
   kind: MyhomeKind;
+  /** 분양은 '분양', 임대는 상세의 전세·월세. 상세가 없으면 null */
+  tenure: HousingTenure | null;
   title: string;
   supplier: string | null;
   status: MapNoticeStatus;

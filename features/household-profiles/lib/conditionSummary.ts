@@ -96,3 +96,16 @@ function format(value: string | number | boolean | null | undefined, key: string
   }
   return key.endsWith('_since') ? value.slice(0, 7) : (choices[key]?.[value] ?? value);
 }
+
+/**
+ * 한 질문의 답을 목록 한 줄로 줄인다. 답이 하나면 값만, 여럿이면 "이름 값"을 잇는다.
+ * 입력한 답이 없으면 null이다.
+ */
+export function conditionLine(profile: ConditionPatch | HouseholdProfile | null, step: number) {
+  const answers = conditionSummary(profile, step).filter(
+    ({ value }) => value !== unenteredCondition,
+  );
+  if (!answers.length) return null;
+  if (answers.length === 1) return answers[0].value;
+  return answers.map(({ label, value }) => `${label} ${value}`).join(' · ');
+}

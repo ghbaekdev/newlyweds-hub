@@ -1,18 +1,22 @@
+import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 
 import AppliedConditionGroups from '@/widgets/household-conditions/ui/AppliedConditionGroups';
 
+import { withdrawalPath } from '@/features/account-withdrawals/lib/withdrawalPaths';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
 import type { HouseholdProfile } from '@/entities/household-profiles/model/types';
+import { ApplicationStatus } from '@/entities/housing-notices/model/applicationStatus';
 import type { SavedHousingNotice } from '@/entities/saved-housing-notices/model/types';
 
+import { cn } from '@/shared/lib/cn';
 import Button from '@/shared/ui/Button';
-import PageHeading from '@/shared/ui/PageHeading';
+import KakaoSymbol from '@/shared/ui/KakaoSymbol';
 
 import MyPageTabs from './MyPageTabs';
 
-export const myPageDescription = '가구 조건과 희망 지역을 관리하고 저장한 공고를 확인하세요.';
+export const myPageTitle = '마이페이지';
 
 type MyPageViewProps = {
   draftVersion?: string | null;
@@ -26,52 +30,66 @@ type MyPageViewProps = {
   household: HouseholdProfile | null | undefined;
 };
 
+const menuRowClass =
+  'hover:bg-hub-row-hover focus-visible:outline-ring -mx-2 flex min-h-14 w-[calc(100%+1rem)] cursor-pointer items-center justify-between gap-3 rounded-lg px-2 text-left font-medium focus-visible:outline-2';
+const chipClass = 'rounded-md px-2 py-0.5 text-xs font-medium';
+
 export default function MyPageView({ household, saved, draftVersion }: MyPageViewProps) {
   return (
     <main className="hub-page">
       <div className="hub-reading hub-page-content">
-        <PageHeading title="마이페이지" description={myPageDescription} />
+        <h1 className="hub-page-heading">{myPageTitle}</h1>
+        <p className="text-hub-muted mt-3 flex items-center gap-2.5 text-sm">
+          <span className="grid size-7 place-items-center rounded-lg bg-[#fee500] text-black/85">
+            <KakaoSymbol />
+          </span>
+          카카오 계정으로 로그인했어요
+        </p>
         <MyPageTabs
           savedCount={saved?.length}
           account={
             <>
-              <section className="py-2">
-                <h2 className="text-xl font-semibold">내 정보</h2>
-                <dl className="mt-3 flex gap-4 text-sm">
-                  <dt className="text-hub-muted">연결된 로그인 수단</dt>
-                  <dd className="font-semibold">카카오</dd>
-                </dl>
-              </section>
-              <section
-                id="household-conditions"
-                className="border-hub-line scroll-mt-6 border-t pt-6"
-              >
-                <h2 className="text-xl font-semibold">내 조건</h2>
+              <section id="household-conditions" className="scroll-mt-6">
+                <h2 className="sr-only">내 조건</h2>
                 <AppliedConditionGroups household={household} draftVersion={draftVersion} />
               </section>
-              <section className="border-hub-line border-t pt-6">
-                <h2 className="text-xl font-semibold">계정 관리</h2>
-                <form method="post" action="/auth/sign-out" className="mt-4">
-                  <Button
-                    type="submit"
-                    className="border-hub-line hover:bg-hub-soft min-h-11 cursor-pointer rounded-md border px-4 text-sm font-semibold"
-                  >
-                    로그아웃
-                  </Button>
-                </form>
+              <section aria-labelledby="account-menu">
+                <h2 id="account-menu" className="text-hub-muted mb-1 text-sm font-semibold">
+                  계정
+                </h2>
+                <ul className="divide-hub-line divide-y">
+                  <li>
+                    <form method="post" action="/auth/sign-out">
+                      <Button type="submit" className={menuRowClass}>
+                        로그아웃
+                      </Button>
+                    </form>
+                  </li>
+                  <li>
+                    <Link href={withdrawalPath} className={cn(menuRowClass, 'text-hub-muted')}>
+                      회원 탈퇴
+                      <ChevronRight aria-hidden="true" className="text-hub-control/60 size-5" />
+                    </Link>
+                  </li>
+                </ul>
               </section>
             </>
           }
           savedNotices={
-            <section className="py-2">
+            <section aria-label="관심 공고">
               {saved === undefined ? (
-                <p role="status">관심 공고를 불러오지 못했어요.</p>
+                <p role="status" className="py-6">
+                  관심 공고를 불러오지 못했어요.
+                </p>
               ) : saved.length === 0 ? (
-                <div className="grid justify-items-center gap-2 py-9 text-center">
+                <div className="grid justify-items-center gap-2 py-12 text-center">
                   <h2 className="text-base font-semibold">저장한 공고가 없어요</h2>
+                  <p className="text-hub-muted text-sm">
+                    공고 화면에서 책갈피를 누르면 여기에 모여요.
+                  </p>
                   <Link
                     href="/housing"
-                    className="hub-source-link mt-3 inline-flex min-h-11 items-center font-semibold"
+                    className="bg-hub-filter-blue-surface text-hub-filter-blue hover:bg-hub-filter-blue-hover mt-3 inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold"
                   >
                     주택 공고 둘러보기
                   </Link>
@@ -79,40 +97,78 @@ export default function MyPageView({ household, saved, draftVersion }: MyPageVie
               ) : (
                 <ul className="divide-hub-line divide-y">
                   {saved.map((notice) => {
+                    const closed = notice.status === ApplicationStatus.CLOSED;
+                    const officialUrl =
+                      notice.official_url &&
+                      URL.canParse(notice.official_url) &&
+                      new URL(notice.official_url).protocol === 'https:'
+                        ? notice.official_url
+                        : undefined;
                     return (
                       <li
                         key={notice.notice_slug}
-                        className="flex items-center justify-between gap-3 py-4 first:pt-0 last:pb-0"
+                        className="relative grid grid-cols-[1fr_auto] gap-2 py-4"
                       >
-                        <div className="min-w-0 space-y-1">
-                          {notice.detailHref ? (
-                            <Link className="font-semibold underline" href={notice.detailHref}>
-                              {notice.title}
-                            </Link>
-                          ) : (
-                            <p className="font-semibold">{notice.title}</p>
-                          )}
-                          <p className="text-hub-muted text-sm">
-                            공공{notice.kind} · {notice.location} · {notice.status}
-                            {notice.correction && ` · ${notice.correction}`}
-                          </p>
-                          {notice.changed && (
-                            <p className="text-sm font-semibold">저장한 뒤 공고문이 바뀌었어요</p>
-                          )}
-                          {notice.official_url &&
-                            URL.canParse(notice.official_url) &&
-                            new URL(notice.official_url).protocol === 'https:' && (
-                              <a
-                                className="hub-source-link text-sm"
-                                href={notice.official_url}
-                                target="_blank"
-                                rel="noreferrer"
-                              >
-                                공식 공고 보기
-                              </a>
+                        <div className="min-w-0">
+                          <p className="flex flex-wrap gap-1.5">
+                            <span
+                              className={cn(
+                                chipClass,
+                                notice.status === ApplicationStatus.OPEN
+                                  ? 'bg-hub-filter-blue-surface text-hub-filter-blue'
+                                  : 'bg-hub-soft text-hub-muted',
+                              )}
+                            >
+                              {notice.status}
+                            </span>
+                            <span className={cn(chipClass, 'bg-hub-soft text-hub-muted')}>
+                              공공{notice.kind}
+                            </span>
+                            {notice.correction && (
+                              <span className={cn(chipClass, 'bg-hub-soft text-hub-muted')}>
+                                {notice.correction}
+                              </span>
                             )}
+                          </p>
+                          <h2
+                            className={cn(
+                              'mt-2 leading-snug font-semibold',
+                              closed && 'text-hub-muted',
+                            )}
+                          >
+                            {notice.detailHref ? (
+                              // 카드 전체를 누를 수 있게 링크 영역을 li 크기로 넓힌다.
+                              <Link
+                                href={notice.detailHref}
+                                className="focus-visible:outline-ring rounded-sm after:absolute after:inset-0 focus-visible:outline-2"
+                              >
+                                {notice.title}
+                              </Link>
+                            ) : (
+                              notice.title
+                            )}
+                          </h2>
+                          <p className="text-hub-muted mt-1 text-sm">{notice.location}</p>
+                          {notice.changed && (
+                            <p className="text-hub-urgent mt-2 text-sm font-medium">
+                              저장한 뒤 공고문이 바뀌었어요
+                            </p>
+                          )}
+                          {/* 상세 화면이 없는 공고만 원문으로 바로 보낸다. */}
+                          {!notice.detailHref && officialUrl && (
+                            <a
+                              className="hub-source-link mt-2 inline-flex min-h-11 items-center text-sm"
+                              href={officialUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              공식 공고 보기
+                            </a>
+                          )}
                         </div>
-                        <SaveNoticeButton slug={notice.notice_slug} saved signedIn compact />
+                        <div className="text-hub-accent relative z-10">
+                          <SaveNoticeButton slug={notice.notice_slug} saved signedIn compact />
+                        </div>
                       </li>
                     );
                   })}

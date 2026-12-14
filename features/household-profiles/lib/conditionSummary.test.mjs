@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { conditionSummary } from './conditionSummary.ts';
+import { conditionLine, conditionSummary } from './conditionSummary.ts';
 
 const value = (step, key, profile) =>
   conditionSummary(profile, step).find((answer) => answer.key === key)?.value;
@@ -29,4 +29,17 @@ test('labels each answer by its own question', () => {
   const values = (profile, step) => conditionSummary(profile, step).map(({ value }) => value);
   assert.deepEqual(values({ marriage_status: 'other' }, 1), ['미혼']);
   assert.deepEqual(values({ marriage_status: 'married' }, 1), ['혼인신고 함']);
+});
+
+test('a condition line shows a lone answer bare and joins several with their names', () => {
+  assert.equal(
+    conditionLine({ desired_regions: ['서울특별시', '경기도|성남시'] }, 0),
+    '서울특별시, 경기도 성남시',
+  );
+  assert.equal(conditionLine({}, 0), null);
+  const line = conditionLine(
+    { household_size: 2, housing_conditions: { applicantBirthYear: 1994 } },
+    3,
+  );
+  assert.equal(line, '가구원 수 2명 · 본인 출생 연도 1994년');
 });

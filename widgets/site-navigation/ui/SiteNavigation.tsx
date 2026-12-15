@@ -14,11 +14,12 @@ const links = [
   { href: '/', label: '홈' },
   { href: '/housing', label: '주택 공고' },
   { href: '/map', label: '주택 지도' },
+  { href: '/calendar', label: '캘린더' },
   { href: '/benefits', label: '지원 혜택' },
 ] as const;
 
 const linkClass =
-  'text-hub-muted hover:bg-hub-row-hover aria-[current]:text-hub-accent relative flex min-h-11 items-center px-2.5 text-sm font-semibold sm:min-h-16 sm:px-4';
+  'text-hub-muted hover:bg-hub-row-hover aria-[current]:text-hub-accent relative flex min-h-11 items-center px-1.5 text-sm whitespace-nowrap font-semibold sm:min-h-16 sm:px-4';
 
 export default function SiteNavigation() {
   return (

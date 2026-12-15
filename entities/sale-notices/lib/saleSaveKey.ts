@@ -13,8 +13,8 @@ export function parseSaleSaveKey(key: string): string | null {
 }
 
 /**
- * 이 분양이 저장됐다고 볼 모든 키: 청약홈 키와, 청약홈 공고에 묶인 카탈로그 slug.
- * `links`는 `applyhomeLinks`의 결과(카탈로그 slug → 청약홈 id)다.
+ * 이 분양이 저장됐다고 볼 모든 키: 청약홈 키와, 청약홈 공고에 묶인 slug.
+ * `links`는 `saleSaveLinks`의 결과다. 저장을 이미 대표 공고 slug로 바꿨으면 `applyhomeLinks`로도 충분하다.
  */
 export function savedSaleKeys(id: string, links: ReadonlyMap<string, string>): string[] {
   const keys = [saleSaveKey(id)];

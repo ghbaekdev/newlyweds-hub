@@ -49,8 +49,8 @@ import { MyhomePdfStatus } from '@/entities/housing-notices/model/myhomeCatalog'
 import type { MyhomeCatalogItem } from '@/entities/housing-notices/model/myhomeCatalog';
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
 import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
-import { applyhomeLinks } from '@/entities/sale-notices/lib/applyhomeLinks';
 import { catalogSaveKeys } from '@/entities/sale-notices/lib/saleSaveKey';
+import { saleSaveLinks } from '@/entities/sale-notices/lib/saleSaveLinks';
 import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
 
 import { koreanToday } from '@/shared/lib/koreanToday';
@@ -365,7 +365,7 @@ async function NoticeSaveControl({ slug, relatedSlugs }: NoticeSaveControlProps)
     : [null, null];
   const keys = catalogSaveKeys(
     relatedSlugs,
-    snapshot && catalog ? applyhomeLinks(snapshot.notices, catalog.notices) : new Map(),
+    saleSaveLinks(snapshot?.notices ?? [], catalog?.notices ?? []),
   );
   return (
     <SaveNoticeButton

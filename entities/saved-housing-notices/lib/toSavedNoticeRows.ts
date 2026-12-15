@@ -5,8 +5,8 @@ import { indexHousingRecruitments } from '../../housing-notices/lib/indexHousing
 import type { HousingFacts } from '../../housing-notices/model/housingDetail';
 import type { MyhomeCatalog } from '../../housing-notices/model/myhomeCatalog';
 import { MyhomePdfStatus } from '../../housing-notices/model/myhomeCatalog.ts';
-import { applyhomeLinks } from '../../sale-notices/lib/applyhomeLinks.ts';
 import { parseSaleSaveKey, saleSaveKey } from '../../sale-notices/lib/saleSaveKey.ts';
+import { saleSaveLinks } from '../../sale-notices/lib/saleSaveLinks.ts';
 import { saleStatus } from '../../sale-notices/lib/saleStatus.ts';
 import type { SaleSnapshot } from '../../sale-notices/model/types';
 import type { SavedNoticeRow } from '../model/savedNoticeRow';
@@ -33,14 +33,11 @@ export function toSavedNoticeRows(
   sales?: SaleSnapshot | null,
 ): SavedNoticeRow[] {
   const recruitments = indexHousingRecruitments(catalog?.notices ?? []);
-  const links = sales
-    ? applyhomeLinks(sales.notices, catalog?.notices ?? [])
-    : new Map<string, string>();
+  const links = saleSaveLinks(sales?.notices ?? [], catalog?.notices ?? []);
   const groups = new Map<string, SavedHousingNotice[]>();
   for (const notice of savedNotices) {
     const current = recruitments.get(notice.notice_slug);
-    const linkedId =
-      links.get(current?.slug ?? notice.notice_slug) ?? links.get(notice.notice_slug);
+    const linkedId = links.get(notice.notice_slug);
     const key =
       linkedId === undefined
         ? (current?.recruitmentId ?? current?.slug ?? notice.notice_slug)

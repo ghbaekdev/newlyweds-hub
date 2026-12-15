@@ -103,7 +103,7 @@ app → views → widgets → features → entities → shared
 | 임대 목록 공고·저장 slug 변환    | `entities/housing-notices/lib/listRentalNotices.ts`, `toCurrentSavedSlugs.ts`        |
 | 캘린더 날짜별 공고·주소 파라미터 | `features/notice-calendar/lib/toCalendarNotices.ts`, `lib/calendarSearchParams.ts`   |
 | 상세 화면의 캘린더 링크 경로     | `features/notice-calendar/lib/housingCalendarPath.ts`                                |
-| 분양 공고 저장 키                | `entities/sale-notices/lib/saleSaveKey.ts`                                           |
+| 분양 공고 저장 키                | `entities/sale-notices/lib/saleSaveKey.ts`, `saleSaveLinks.ts`                       |
 | 마이페이지 저장 공고 줄          | `entities/saved-housing-notices/lib/toSavedNoticeRows.ts`                            |
 | Muse 대기 목록 입력·지시문       | `entities/housing-notices/api/getHousingQueueInput.ts`, `getMuseTaskInstructions.ts` |
 | Muse 주소 좌표 저장              | `entities/geocoded-addresses/api/geocodeAndSaveAddresses.ts`                         |

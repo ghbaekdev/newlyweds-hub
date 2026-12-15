@@ -21,9 +21,9 @@ import { getGeocodedAddresses } from '@/entities/geocoded-addresses/api/getGeoco
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
 import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
-import { applyhomeLinks } from '@/entities/sale-notices/lib/applyhomeLinks';
 import { saleRegionMarks } from '@/entities/sale-notices/lib/saleRegionMarks';
 import { saleSaveKey, savedSaleKeys } from '@/entities/sale-notices/lib/saleSaveKey';
+import { saleSaveLinks } from '@/entities/sale-notices/lib/saleSaveLinks';
 import { saleStatus } from '@/entities/sale-notices/lib/saleStatus';
 import { SaleRegionMark } from '@/entities/sale-notices/model/types';
 import type { SaleNotice } from '@/entities/sale-notices/model/types';
@@ -178,10 +178,7 @@ async function SaleSaveControl({ notice }: { notice: SaleNotice }) {
   const [catalog, snapshot] = account
     ? await Promise.all([getMyhomeCatalog().catch(() => null), getSaleSnapshot().catch(() => null)])
     : [null, null];
-  const links =
-    snapshot && catalog
-      ? applyhomeLinks(snapshot.notices, catalog.notices)
-      : new Map<string, string>();
+  const links = saleSaveLinks(snapshot?.notices ?? [], catalog?.notices ?? []);
   const keys = savedSaleKeys(notice.id, links);
   return (
     <SaveNoticeButton

@@ -7,17 +7,12 @@ import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalo
 import { getMyhomeNotice } from '@/entities/housing-notices/api/getMyhomeNotice';
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
 import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
-import { applyhomeLinks } from '@/entities/sale-notices/lib/applyhomeLinks';
-import {
-  catalogSaveKeys,
-  parseSaleSaveKey,
-  saleSaveKey,
-  savedSaleKeys,
-} from '@/entities/sale-notices/lib/saleSaveKey';
+import { parseSaleSaveKey, saleSaveKey } from '@/entities/sale-notices/lib/saleSaveKey';
 import { removeSavedHousingNotice } from '@/entities/saved-housing-notices/api/removeSavedHousingNotice';
 import { saveHousingNotice } from '@/entities/saved-housing-notices/api/saveHousingNotice';
 import { housingNoticeSnapshot } from '@/entities/saved-housing-notices/lib/housingNoticeSnapshot';
 
+import { noticeRemovalKeys } from '../lib/noticeRemovalKeys';
 import { NoticeSaveIntent } from './noticeSaveIntent';
 
 export async function setNoticeSaved(_: string, form: FormData): Promise<string> {
@@ -39,18 +34,10 @@ export async function setNoticeSaved(_: string, form: FormData): Promise<string>
           getSaleSnapshot().catch(() => null),
           getMyhomeCatalog().catch(() => null),
         ]);
-        const links =
-          snapshot && catalog
-            ? applyhomeLinks(snapshot.notices, catalog.notices)
-            : new Map<string, string>();
-        if (applyhomeId !== null) {
-          await removeSavedHousingNotice(account.id, savedSaleKeys(applyhomeId, links));
-          break;
-        }
-        const result = await getMyhomeNotice(slug).catch(() => null);
-        const slugs = result?.relatedSlugs ?? [slug];
-        // 청약홈 공고에 묶인 카탈로그 공고면 청약홈 쪽 저장도 함께 푼다.
-        await removeSavedHousingNotice(account.id, catalogSaveKeys(slugs, links));
+        await removeSavedHousingNotice(
+          account.id,
+          noticeRemovalKeys(slug, snapshot?.notices ?? [], catalog?.notices ?? []),
+        );
         break;
       }
       case NoticeSaveIntent.SAVE: {

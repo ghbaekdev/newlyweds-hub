@@ -14,6 +14,7 @@
 | `CACHE_REVALIDATE_TOKEN`                                           | 적재 뒤 운영 화면 캐시 비우기 (`/api/revalidate`)                       |
 | `AUTH_SITE_URL`                                                    | 로그인·탈퇴 재인증 콜백 origin (운영 `https://zipalim.app`)             |
 | `KAKAO_REAUTH_CLIENT_ID`, `KAKAO_REAUTH_CLIENT_SECRET`             | 회원 탈퇴 재인증                                                        |
+| `NAVER_REAUTH_CLIENT_ID`, `NAVER_REAUTH_CLIENT_SECRET`             | 네이버 회원 탈퇴 재인증 (Supabase `custom:naver`와 같은 앱)             |
 | `SUPABASE_WITHDRAWAL_SECRET_KEY`                                   | 탈퇴 접수·상태 조회 (서버 전용)                                         |
 | `KAKAO_RESTAPI_KEY`                                                | 주소 좌표·가까운 역 조회 (서버·스크립트 전용)                           |
 | `KAKAO_JAVASCRIPT_KEY`                                             | 지도 표시 (카카오 콘솔에 사이트 도메인 등록)                            |

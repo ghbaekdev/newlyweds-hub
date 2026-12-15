@@ -14,9 +14,9 @@ import {
   withdrawalTokenLifetime,
 } from '@/features/account-withdrawals/lib/withdrawalToken';
 import {
-  getKakaoReauthenticationConfig,
-  verifyKakaoReauthentication,
-} from '@/features/account-withdrawals/model/kakaoReauthentication';
+  getReauthenticationConfig,
+  verifyReauthentication,
+} from '@/features/account-withdrawals/model/reauthentication';
 import {
   withdrawalCookieOptions,
   withdrawalFlowCookie,
@@ -26,16 +26,19 @@ import {
 
 import { getWithdrawalSession } from '@/entities/account-withdrawals/api/getWithdrawalSession';
 
+import { getAuthSiteUrl } from '@/shared/lib/supabase/authSiteUrl';
+
 export async function GET(request: NextRequest) {
   await connection();
-  const config = getKakaoReauthenticationConfig();
-  const secure = config?.site.protocol === 'https:';
+  const site = getAuthSiteUrl();
+  const secure = site?.protocol === 'https:';
   const { response, redirect } = createAuthResponse(request, secure);
   const failure = withdrawalIssuePath(WithdrawalIssue.VERIFICATION_FAILED);
-  if (!config) return redirect(failure);
-
   const account = await getWithdrawalSession();
   if (!account) return redirect('/login');
+
+  const config = getReauthenticationConfig(account.provider);
+  if (!config) return redirect(failure);
 
   const params = request.nextUrl.searchParams;
   const challenge = await verifyWithdrawalToken(
@@ -59,9 +62,9 @@ export async function GET(request: NextRequest) {
   if (!code || params.has('error')) return redirect(failure);
 
   try {
-    const kakaoId = await verifyKakaoReauthentication(config, code, challenge);
-    if (!kakaoId) return redirect(failure);
-    if (kakaoId !== account.kakaoId) {
+    const providerId = await verifyReauthentication(config, code, challenge);
+    if (!providerId) return redirect(failure);
+    if (providerId !== account.providerId) {
       return redirect(withdrawalIssuePath(WithdrawalIssue.ACCOUNT_MISMATCH));
     }
 

@@ -44,6 +44,7 @@ export default async function AccountPage() {
 
   return (
     <MyPageView
+      provider={account.provider}
       draftVersion={
         draft.status === 'fulfilled' ? draft.value.draft && draft.value.version : undefined
       }

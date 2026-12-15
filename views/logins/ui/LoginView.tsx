@@ -6,10 +6,11 @@ import { accountPath } from '@/shared/lib/auth/returnPath';
 import AppScreen from '@/shared/ui/AppScreen';
 import Button from '@/shared/ui/Button';
 import KakaoSymbol from '@/shared/ui/KakaoSymbol';
+import NaverSymbol from '@/shared/ui/NaverSymbol';
 
 const messages = {
-  [AuthIssue.CANCELLED]: '카카오 로그인을 취소했어요. 언제든 다시 시도할 수 있어요.',
-  [AuthIssue.LOGIN_FAILED]: '카카오 로그인에 실패했어요. 잠시 후 다시 시도해 주세요.',
+  [AuthIssue.CANCELLED]: '로그인을 취소했어요. 언제든 다시 시도할 수 있어요.',
+  [AuthIssue.LOGIN_FAILED]: '로그인에 실패했어요. 잠시 후 다시 시도해 주세요.',
   [AuthIssue.SIGN_OUT_FAILED]:
     '서버에서 로그아웃을 확인하지 못했어요. 마이페이지가 열리면 로그아웃을 다시 시도해 주세요.',
 };
@@ -99,6 +100,16 @@ export default function LoginView({ next, issue }: LoginViewProps) {
             카카오 로그인
           </Button>
         </form>
+        <form method="post" action="/auth/naver">
+          <input type="hidden" name="next" value={next} />
+          <Button
+            type="submit"
+            className="flex min-h-[3.375rem] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#03c75a] px-4 font-semibold text-white hover:bg-[#02b350]"
+          >
+            <NaverSymbol className="size-4" />
+            네이버 로그인
+          </Button>
+        </form>
         <Link
           href={backPath}
           className="text-hub-muted hover:text-hub-ink flex min-h-11 items-center justify-center text-sm font-medium"
@@ -106,7 +117,7 @@ export default function LoginView({ next, issue }: LoginViewProps) {
           로그인 없이 둘러보기
         </Link>
         <p className="text-hub-muted text-center text-xs leading-relaxed">
-          카카오로 로그인하면{' '}
+          로그인하면{' '}
           <Link href="/terms" className="hub-source-link">
             이용약관
           </Link>

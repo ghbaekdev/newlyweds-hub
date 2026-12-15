@@ -10,7 +10,7 @@ import {
   verifyWithdrawalToken,
   WithdrawalTokenKind,
 } from '@/features/account-withdrawals/lib/withdrawalToken';
-import { getKakaoReauthenticationConfig } from '@/features/account-withdrawals/model/kakaoReauthentication';
+import { getReauthenticationConfig } from '@/features/account-withdrawals/model/reauthentication';
 import { withdrawalFlowCookie } from '@/features/account-withdrawals/model/withdrawalCookies';
 
 import { getWithdrawalSession } from '@/entities/account-withdrawals/api/getWithdrawalSession';
@@ -33,7 +33,7 @@ async function WithdrawalContent({
   if (!account) redirect(loginPath());
   if (await isWithdrawalPending()) redirect(withdrawalStatusPath);
 
-  const config = getKakaoReauthenticationConfig();
+  const config = getReauthenticationConfig(account.provider);
   const store = await cookies();
   const token = config
     ? await verifyWithdrawalToken(
@@ -45,6 +45,7 @@ async function WithdrawalContent({
   const { error } = await searchParams;
   return (
     <WithdrawalView
+      provider={account.provider}
       available={Boolean(config && process.env.SUPABASE_WITHDRAWAL_SECRET_KEY)}
       verified={token?.kind === WithdrawalTokenKind.PROOF}
       issue={typeof error === 'string' ? error : undefined}

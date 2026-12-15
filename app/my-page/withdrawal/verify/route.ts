@@ -12,9 +12,9 @@ import {
   withdrawalTokenLifetime,
 } from '@/features/account-withdrawals/lib/withdrawalToken';
 import {
-  createKakaoReauthentication,
-  getKakaoReauthenticationConfig,
-} from '@/features/account-withdrawals/model/kakaoReauthentication';
+  createReauthentication,
+  getReauthenticationConfig,
+} from '@/features/account-withdrawals/model/reauthentication';
 import {
   withdrawalCookieOptions,
   withdrawalFlowCookie,
@@ -24,25 +24,24 @@ import { getWithdrawalSession } from '@/entities/account-withdrawals/api/getWith
 import { isWithdrawalPending } from '@/entities/account-withdrawals/api/isWithdrawalPending';
 import { isActiveServiceAccount } from '@/entities/accounts/api/isActiveServiceAccount';
 
+import { getAuthSiteUrl } from '@/shared/lib/supabase/authSiteUrl';
+
 export async function POST(request: NextRequest) {
-  const config = getKakaoReauthenticationConfig();
-  const secure = config?.site.protocol === 'https:';
+  const site = getAuthSiteUrl();
+  const secure = site?.protocol === 'https:';
   const { response, redirect, client } = createAuthResponse(request, secure);
   const failure = withdrawalIssuePath(WithdrawalIssue.VERIFICATION_FAILED);
-  if (
-    !config ||
-    !process.env.SUPABASE_WITHDRAWAL_SECRET_KEY ||
-    request.headers.get('origin') !== config.site.origin
-  ) {
-    return redirect(failure);
-  }
+  if (!site || request.headers.get('origin') !== site.origin) return redirect(failure);
 
   const account = await getWithdrawalSession();
   if (!account) return redirect('/login');
+
+  const config = getReauthenticationConfig(account.provider);
+  if (!config || !process.env.SUPABASE_WITHDRAWAL_SECRET_KEY) return redirect(failure);
   if (await isWithdrawalPending()) return redirect(withdrawalStatusPath);
   if (!(await isActiveServiceAccount(client()))) return redirect(failure);
 
-  const { url, nonce, state, startedAt } = createKakaoReauthentication(config);
+  const { url, nonce, state, startedAt } = createReauthentication(config);
   response.cookies.set(
     withdrawalFlowCookie,
     await signWithdrawalToken(

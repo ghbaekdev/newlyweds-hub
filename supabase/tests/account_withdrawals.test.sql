@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(34);
+select plan(38);
 
 insert into auth.users (id, aud, role) values
   ('af010000-0000-4000-8000-000000000001', 'authenticated', 'authenticated'),
@@ -142,6 +142,34 @@ select ok(public.get_account_withdrawal_status(repeat('a', 64)) is null,
 
 select is((select count(*) from public.saved_housing_notices
   where user_id = 'af010000-0000-4000-8000-000000000001'), 0::bigint, 'withdrawal deletes saved notices');
+
+insert into auth.users (id, aud, role) values
+  ('af010000-0000-4000-8000-000000000004', 'authenticated', 'authenticated');
+insert into auth.identities (provider_id, user_id, identity_data, provider) values
+  ('withdrawal-test-naver', 'af010000-0000-4000-8000-000000000004', '{"sub":"withdrawal-test-naver"}', 'custom:naver');
+insert into auth.sessions (id, user_id) values
+  ('af020000-0000-4000-8000-000000000005', 'af010000-0000-4000-8000-000000000004');
+
+set local role authenticated;
+set local "request.jwt.claims" = '{"sub":"af010000-0000-4000-8000-000000000004","session_id":"af020000-0000-4000-8000-000000000005"}';
+select ok(public.is_active_service_account(), 'verified Naver session is active');
+reset role;
+
+insert into auth.identities (provider_id, user_id, identity_data, provider) values
+  ('withdrawal-test-linked', 'af010000-0000-4000-8000-000000000004', '{"sub":"withdrawal-test-linked"}', 'kakao');
+set local role authenticated;
+select ok(not public.is_active_service_account(), 'an account linked to two providers is not active');
+reset role;
+delete from auth.identities where provider_id = 'withdrawal-test-linked';
+
+set local role service_role;
+select ok(public.request_account_withdrawal('af010000-0000-4000-8000-000000000004',
+  'af020000-0000-4000-8000-000000000005', 'withdrawal-test-1', repeat('d', 64)) is null,
+  'another provider identity cannot withdraw a Naver account');
+select ok(public.request_account_withdrawal('af010000-0000-4000-8000-000000000004',
+  'af020000-0000-4000-8000-000000000005', 'withdrawal-test-naver', repeat('d', 64)) = 'pending',
+  'a Naver account can queue its own withdrawal');
+reset role;
 
 select * from finish();
 rollback;

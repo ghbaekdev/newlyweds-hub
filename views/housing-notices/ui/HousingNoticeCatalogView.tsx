@@ -30,6 +30,8 @@ type Props = {
   saveControl: ReactNode;
   /** 머리의 "지도에서 보기". 지도에 없는 공고면 비운다. */
   mapLink?: ReactNode;
+  /** 머리의 "캘린더에서 보기". 캘린더에 없는 공고면 비운다. */
+  calendarLink?: ReactNode;
   comparison?: ReactNode;
   /** 상세의 "단지 개요" 아래에 넣을 주택 위치 미리보기 */
   locationPreview?: ReactNode;
@@ -44,6 +46,7 @@ export default function HousingNoticeCatalogView({
   backLink,
   saveControl,
   mapLink,
+  calendarLink,
   comparison,
   locationPreview,
   benefitControl,
@@ -75,6 +78,7 @@ export default function HousingNoticeCatalogView({
             backLink={backLink}
             saveControl={saveControl}
             mapLink={mapLink}
+            calendarLink={calendarLink}
             title={notice.title}
             metadata={[
               notice.supplier,

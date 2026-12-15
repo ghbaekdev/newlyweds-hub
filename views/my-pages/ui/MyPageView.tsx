@@ -4,19 +4,23 @@ import AppliedConditionGroups from '@/widgets/household-conditions/ui/AppliedCon
 
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
+import { AuthProvider, AuthProviderLabel } from '@/entities/accounts/model/types';
 import type { HouseholdProfile } from '@/entities/household-profiles/model/types';
 import { ApplicationStatus } from '@/entities/housing-notices/model/applicationStatus';
+import { SaleStatus } from '@/entities/sale-notices/model/types';
 import type { SavedNoticeRow } from '@/entities/saved-housing-notices/model/savedNoticeRow';
 
 import { cn } from '@/shared/lib/cn';
 import Button from '@/shared/ui/Button';
 import KakaoSymbol from '@/shared/ui/KakaoSymbol';
+import NaverSymbol from '@/shared/ui/NaverSymbol';
 
 import MyPageTabs from './MyPageTabs';
 
 export const myPageTitle = '마이페이지';
 
 type MyPageViewProps = {
+  provider: AuthProvider;
   draftVersion?: string | null;
   saved?: SavedNoticeRow[];
   household: HouseholdProfile | null | undefined;
@@ -26,16 +30,22 @@ const menuRowClass =
   'hover:bg-hub-row-hover focus-visible:outline-ring -mx-2 flex min-h-14 w-[calc(100%+1rem)] cursor-pointer items-center justify-between gap-3 rounded-lg px-2 text-left font-medium focus-visible:outline-2';
 const chipClass = 'rounded-md px-2 py-0.5 text-xs font-medium';
 
-export default function MyPageView({ household, saved, draftVersion }: MyPageViewProps) {
+export default function MyPageView({ provider, household, saved, draftVersion }: MyPageViewProps) {
   return (
     <main className="hub-page">
       <div className="hub-reading hub-page-content">
         <h1 className="hub-page-heading">{myPageTitle}</h1>
         <p className="text-hub-muted mt-3 flex items-center gap-2.5 text-sm">
-          <span className="grid size-7 place-items-center rounded-lg bg-[#fee500] text-black/85">
-            <KakaoSymbol />
-          </span>
-          카카오 계정으로 로그인했어요
+          {provider === AuthProvider.NAVER ? (
+            <span className="grid size-7 place-items-center rounded-lg bg-[#03c75a] text-white">
+              <NaverSymbol className="size-3.5" />
+            </span>
+          ) : (
+            <span className="grid size-7 place-items-center rounded-lg bg-[#fee500] text-black/85">
+              <KakaoSymbol />
+            </span>
+          )}
+          {AuthProviderLabel[provider]} 계정으로 로그인했어요
         </p>
         <MyPageTabs
           savedCount={saved?.length}
@@ -83,7 +93,9 @@ export default function MyPageView({ household, saved, draftVersion }: MyPageVie
               ) : (
                 <ul className="divide-hub-line divide-y">
                   {saved.map((notice) => {
-                    const closed = notice.status === ApplicationStatus.CLOSED;
+                    const closed =
+                      notice.status === ApplicationStatus.CLOSED ||
+                      notice.status === SaleStatus.CLOSED;
                     const officialUrl =
                       notice.official_url &&
                       URL.canParse(notice.official_url) &&
@@ -108,7 +120,7 @@ export default function MyPageView({ household, saved, draftVersion }: MyPageVie
                               {notice.status}
                             </span>
                             <span className={cn(chipClass, 'bg-hub-soft text-hub-muted')}>
-                              공공{notice.kind}
+                              {notice.kindLabel}
                             </span>
                             {notice.correction && (
                               <span className={cn(chipClass, 'bg-hub-soft text-hub-muted')}>

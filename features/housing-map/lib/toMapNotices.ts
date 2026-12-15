@@ -23,11 +23,13 @@ import {
 import { AssessmentStatus } from '../../../entities/housing-notices/model/housingNotice.ts';
 import { MyhomePdfStatus } from '../../../entities/housing-notices/model/myhomeCatalog.ts';
 import { MyhomeKind } from '../../../entities/housing-notices/model/types.ts';
+import { applyhomeLinks } from '../../../entities/sale-notices/lib/applyhomeLinks.ts';
 import { listSales } from '../../../entities/sale-notices/lib/listSales.ts';
+import { saleSaveKey, savedSaleKeys } from '../../../entities/sale-notices/lib/saleSaveKey.ts';
 import { SaleStatus } from '../../../entities/sale-notices/model/types.ts';
 import { koreanToday } from '../../../shared/lib/koreanToday.ts';
 import type { MapNotice, MapPlace, MapUnit } from '../model/types';
-import { APPLYHOME_KEY_PREFIX, MapNoticeStatus } from '../model/types.ts';
+import { MapNoticeStatus } from '../model/types.ts';
 
 type Input = {
   catalog: MyhomeCatalogItem[];
@@ -72,6 +74,7 @@ export function toMapNotices(input: Input): MapNotice[] {
   );
   const saved = new Set(input.savedSlugs);
   const catalogBySlug = new Map(catalog.map((notice) => [notice.slug, notice]));
+  const links = applyhomeLinks(input.snapshot?.notices ?? [], catalog);
   const applyhomeById = new Map(input.snapshot?.notices.map((notice) => [notice.id, notice]));
 
   const currentFacts = (notice: MyhomeCatalogItem) =>
@@ -180,8 +183,7 @@ export function toMapNotices(input: Input): MapNotice[] {
       regions: item.regions,
       conditionLabel: item.marks.length ? item.marks.join(' · ') : null,
       matchesConditions: item.marks.length > 0,
-      savable: false,
-      saved: false,
+      savable: true,
     };
     if ('applyhomeId' in item.source) {
       const notice = applyhomeById.get(item.source.applyhomeId);
@@ -189,7 +191,8 @@ export function toMapNotices(input: Input): MapNotice[] {
       return [
         {
           ...shared,
-          key: `${APPLYHOME_KEY_PREFIX}${notice.id}`,
+          key: saleSaveKey(notice.id),
+          saved: savedSaleKeys(notice.id, links).some((key) => saved.has(key)),
           supplier: notice.developer || null,
           opensOn: notice.application.startsOn,
           recruitUnits: notice.totalUnits,
@@ -205,6 +208,7 @@ export function toMapNotices(input: Input): MapNotice[] {
       {
         ...shared,
         key: notice.slug,
+        saved: saved.has(notice.slug),
         supplier: notice.supplier,
         opensOn: toDate(summary.opensAt),
         recruitUnits: currentFacts(notice)?.recruitUnits ?? null,

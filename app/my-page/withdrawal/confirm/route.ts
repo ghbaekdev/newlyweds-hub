@@ -11,7 +11,7 @@ import {
   withdrawalSecretPattern,
   WithdrawalTokenKind,
 } from '@/features/account-withdrawals/lib/withdrawalToken';
-import { getKakaoReauthenticationConfig } from '@/features/account-withdrawals/model/kakaoReauthentication';
+import { getReauthenticationConfig } from '@/features/account-withdrawals/model/reauthentication';
 import {
   withdrawalCookieOptions,
   withdrawalFlowCookie,
@@ -22,12 +22,14 @@ import {
 import { getWithdrawalSession } from '@/entities/account-withdrawals/api/getWithdrawalSession';
 import { requestAccountWithdrawal } from '@/entities/account-withdrawals/api/requestAccountWithdrawal';
 
+import { getAuthSiteUrl } from '@/shared/lib/supabase/authSiteUrl';
+
 export async function POST(request: NextRequest) {
-  const config = getKakaoReauthenticationConfig();
-  const secure = config?.site.protocol === 'https:';
+  const site = getAuthSiteUrl();
+  const secure = site?.protocol === 'https:';
   const { response, redirect, client } = createAuthResponse(request, secure);
   const failure = withdrawalIssuePath(WithdrawalIssue.REQUEST_FAILED);
-  if (!config || request.headers.get('origin') !== config.site.origin) return redirect(failure);
+  if (!site || request.headers.get('origin') !== site.origin) return redirect(failure);
 
   const form = await request.formData().catch(() => null);
   const intent = form?.get('intent');
@@ -42,6 +44,9 @@ export async function POST(request: NextRequest) {
     const receipt = request.cookies.get(withdrawalReceiptCookie)?.value ?? '';
     return redirect(withdrawalSecretPattern.test(receipt) ? withdrawalStatusPath : '/login');
   }
+
+  const config = getReauthenticationConfig(account.provider);
+  if (!config) return redirect(failure);
 
   const proof = await verifyWithdrawalToken(
     request.cookies.get(withdrawalFlowCookie)?.value,

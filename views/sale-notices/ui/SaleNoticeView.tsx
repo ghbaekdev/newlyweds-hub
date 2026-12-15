@@ -20,6 +20,10 @@ type Props = {
   locationPreview?: ReactNode;
   /** 머리의 "지도에서 보기". 지도에 없는 공고면 비운다. */
   mapLink?: ReactNode;
+  /** 머리의 "캘린더에서 보기". 캘린더에 없는 공고면 비운다. */
+  calendarLink?: ReactNode;
+  /** 머리의 "관심 공고" 저장 버튼. */
+  saveControl?: ReactNode;
 };
 
 export default function SaleNoticeView({
@@ -29,6 +33,8 @@ export default function SaleNoticeView({
   regionMarks,
   locationPreview,
   mapLink,
+  calendarLink,
+  saveControl,
 }: Props) {
   const prices = notice.houseTypes.flatMap(({ topPriceManwon }) => topPriceManwon ?? []);
   return (
@@ -39,6 +45,8 @@ export default function SaleNoticeView({
           <HousingNoticeHeader
             backLink={backLink}
             mapLink={mapLink}
+            calendarLink={calendarLink}
+            saveControl={saveControl}
             title={notice.title}
             status={status}
             metadata={[notice.kind, notice.location].join(' · ')}

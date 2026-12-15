@@ -35,6 +35,7 @@ export default function LoginLoading() {
         </p>
         <div className="mx-auto mt-auto grid w-full max-w-md gap-1.5 px-1 pt-8 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <Skeleton className="h-[3.375rem] w-full rounded-xl" />
+          <Skeleton className="h-[3.375rem] w-full rounded-xl" />
           <div className="flex min-h-11 items-center justify-center">
             <Skeleton className="bg-hub-soft h-4 w-32" />
           </div>

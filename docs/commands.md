@@ -14,6 +14,7 @@
 | `CACHE_REVALIDATE_TOKEN`                                           | 적재 뒤 운영 화면 캐시 비우기 (`/api/revalidate`)                       |
 | `AUTH_SITE_URL`                                                    | 로그인·탈퇴 재인증 콜백 origin (운영 `https://zipalim.app`)             |
 | `KAKAO_REAUTH_CLIENT_ID`, `KAKAO_REAUTH_CLIENT_SECRET`             | 회원 탈퇴 재인증                                                        |
+| `NAVER_REAUTH_CLIENT_ID`, `NAVER_REAUTH_CLIENT_SECRET`             | 네이버 회원 탈퇴 재인증 (Supabase `custom:naver`와 같은 앱)             |
 | `SUPABASE_WITHDRAWAL_SECRET_KEY`                                   | 탈퇴 접수·상태 조회 (서버 전용)                                         |
 | `KAKAO_RESTAPI_KEY`                                                | 주소 좌표·가까운 역 조회 (서버·스크립트 전용)                           |
 | `KAKAO_JAVASCRIPT_KEY`                                             | 지도 표시 (카카오 콘솔에 사이트 도메인 등록)                            |
@@ -138,6 +139,10 @@ node --env-file=.env.local scripts/geocode/sync.mjs --dry-run  # 조회만 하�
 5. `node --env-file=.env.local scripts/geocode/sync.mjs`를 한 번 실행해 청약홈 분양과 이미 게시된 주소를 사전에 채운다(먼저 `--dry-run`으로 확인해도 된다). 이후에는 **Sync Myhome notices**가 매일 실행한다.
 6. Muse 재정리를 지켜본다. `housing_detail_submissions`의 게시·거절과 실행 요약의 대조 결과를 보고, 카카오 쿼터 사용량을 확인한다. 재정리가 끝나면 `HOUSING_DAILY_LIMIT`을 원래 값으로 돌린다.
 
+## 분양 공고 저장·캘린더 배포 순서
+
+분양 공고(`applyhome-<id>`)를 관심 공고로 저장하려면 `saved_housing_notices`의 `notice_slug` 제약이 넓어져야 한다. 순서가 바뀌면 분양 저장이 제약 조건에 걸려 실패한다. Supabase 대시보드의 SQL Editor에서 `supabase/migrations/20261215000300_saved_sale_notices.sql`을 적용한 뒤 배포한다. `supabase db push`는 쓰지 않는다. 분양 공고가 저장된 뒤 코드를 이전 버전으로 되돌리면 그 공고는 마이페이지에 `확인 필요`로 남고, 새 코드를 다시 배포할 때까지 해제할 수 없다.
+
 ## Muse 예약으로 공고 상세 정리
 
 GitHub Actions가 원문 주소와 해시를 카탈로그에 올리면, Muse 예약이 사이트의 대기 목록을 읽고 공고를 정리해 다시 보낸다. 사이트는 형식과 상식만 검사해 바로 게시한다.
@@ -172,6 +177,13 @@ GitHub Actions의 예약 실행은 몇 시간씩 늦게 시작한다(2026년 12�
 - 예약이 끝났는지는 Supabase의 `housing_detail_submissions`에서 본다. 게시·거절, 오류, 제출 시각이 남는다.
 - 새 상세의 검색용 숫자와 본문 표의 금액을 원문과 대조한 결과와 세 번 거절된 공고는 다음 날 **Sync Myhome notices** 실행 요약에 나온다. 바로 보려면 `node --env-file=.env.local scripts/myhome/quality-report.mjs`를 실행한다(결과를 운영 DB에 기록한다).
 - 토큰이 새면 `HOUSING_MUSE_TOKEN`을 바꿔 배포하고 Muse 커넥터의 토큰도 바꾼다. 잘못 올라간 상세는 `housing_notice_details`에서 해당 행을 지운다. 공고가 아직 접수 중이면 다음 대기 목록에 다시 들어간다.
+
+## 문의하기
+
+`/contact`로 들어온 문의는 `inquiries` 테이블에 저장만 한다. 알림은 없으므로 Supabase 대시보드의 Table Editor에서 확인하고, 답변한 문의는 `handled_at`을 채운다.
+
+- 배포하기 전에 운영 DB에 `20261215000200_inquiries.sql`을 SQL Editor로 적용한다. 적용 전이면 화면은 열리지만 문의를 보낼 수 없다. Vercel에 `SUPABASE_SECRET_KEY`가 있어야 한다.
+- 같은 이메일은 1시간에 5건, 전체는 1시간에 60건까지 받는다. 접수 1년이 지난 문의는 `pg_cron` 작업 `zipalim-inquiry-retention`이 매일 지운다.
 
 ## 저장한 주택 매칭 조건
 

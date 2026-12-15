@@ -20,6 +20,8 @@ import {
   housingNoticeMapPreview,
 } from '@/features/housing-map/lib/noticeMapPreview';
 import NoticeMapLink from '@/features/housing-map/ui/NoticeMapLink';
+import { housingCalendarPath } from '@/features/notice-calendar/lib/housingCalendarPath';
+import NoticeCalendarLink from '@/features/notice-calendar/ui/NoticeCalendarLink';
 import { toBenefitViewer } from '@/features/personalized-benefits/lib/toBenefitViewer';
 import { saleSearchParams } from '@/features/sale-filters/lib/saleSearchParams';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
@@ -35,6 +37,7 @@ import {
 import { getGeocodedAddresses } from '@/entities/geocoded-addresses/api/getGeocodedAddresses';
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
 import { getHousingDetail } from '@/entities/housing-notices/api/getHousingDetail';
+import { getHousingDetails } from '@/entities/housing-notices/api/getHousingDetails';
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
 import { getMyhomeNotice } from '@/entities/housing-notices/api/getMyhomeNotice';
 import { assessHousingNotice } from '@/entities/housing-notices/lib/assessHousingNotice';
@@ -46,6 +49,8 @@ import { MyhomePdfStatus } from '@/entities/housing-notices/model/myhomeCatalog'
 import type { MyhomeCatalogItem } from '@/entities/housing-notices/model/myhomeCatalog';
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
 import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
+import { catalogSaveKeys } from '@/entities/sale-notices/lib/saleSaveKey';
+import { saleSaveLinks } from '@/entities/sale-notices/lib/saleSaveLinks';
 import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
 
 import { koreanToday } from '@/shared/lib/koreanToday';
@@ -142,6 +147,11 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
           </Suspense>
         )
       }
+      calendarLink={
+        <Suspense>
+          <NoticeCalendarButton slug={notice.slug} now={now} />
+        </Suspense>
+      }
       comparison={
         (detail || isHousingDetailTarget(notice, null, now)) && (
           <Suspense fallback={<AssessmentLoading />}>
@@ -206,6 +216,20 @@ async function noticeMapState({ notice, row, now }: NoticeLocationsProps) {
     geocoded,
     now,
   });
+}
+
+/** 캘린더와 같은 자료로 판단한다. 하나라도 읽지 못하면 날짜가 어긋날 수 있어 링크를 뺀다. */
+async function NoticeCalendarButton({ slug, now }: { slug: string; now: number }) {
+  const sources = await Promise.all([
+    getMyhomeCatalog(),
+    getHousingDetails(),
+    getSaleSnapshot(),
+  ]).catch(() => null);
+  if (!sources) return null;
+  const [catalog, facts, snapshot] = sources;
+  const href =
+    catalog && housingCalendarPath({ catalog: catalog.notices, facts, snapshot, now }, slug);
+  return href ? <NoticeCalendarLink href={href} /> : null;
 }
 
 function missingDetail(notice: MyhomeCatalogItem, now: number) {
@@ -335,10 +359,18 @@ async function NoticeSaveControl({ slug, relatedSlugs }: NoticeSaveControlProps)
   const account = await getCurrentAccount();
   const saved = account ? await getSavedHousingNotices(account.id).catch(() => null) : [];
   if (!saved) return <p role="status">관심 공고를 불러오지 못했어요.</p>;
+  // 같은 분양을 청약홈 공고로 저장했어도 저장된 것으로 본다. 목록을 못 읽으면 관련 slug만 본다.
+  const [snapshot, catalog] = account
+    ? await Promise.all([getSaleSnapshot().catch(() => null), getMyhomeCatalog().catch(() => null)])
+    : [null, null];
+  const keys = catalogSaveKeys(
+    relatedSlugs,
+    saleSaveLinks(snapshot?.notices ?? [], catalog?.notices ?? []),
+  );
   return (
     <SaveNoticeButton
       slug={slug}
-      saved={saved.some((notice) => relatedSlugs.includes(notice.notice_slug))}
+      saved={saved.some((notice) => keys.includes(notice.notice_slug))}
       signedIn={Boolean(account)}
     />
   );

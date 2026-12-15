@@ -8,6 +8,7 @@ import {
   isValidElement,
   type ReactElement,
   type ReactNode,
+  type Ref,
 } from 'react';
 
 import { cn } from '@/shared/lib/cn';
@@ -23,6 +24,12 @@ type SelectProps = {
   triggerLabel?: string;
   highlighted?: boolean;
   'aria-label': string;
+  /** 폼 라이브러리와 오류 문구를 잇는 속성. 여는 버튼에 그대로 넘긴다. */
+  id?: string;
+  ref?: Ref<HTMLButtonElement>;
+  onBlur?: () => void;
+  'aria-invalid'?: boolean;
+  'aria-describedby'?: string;
 };
 
 // Radix reserves the empty string for its placeholder. Prefix item values so an empty filter stays selectable.
@@ -37,6 +44,7 @@ export default function Select({
   triggerLabel,
   highlighted,
   'aria-label': accessibleName,
+  ...triggerProps
 }: SelectProps) {
   const selected = Children.toArray(children).find(
     (child): child is ReactElement<SelectItemProps> =>
@@ -53,6 +61,7 @@ export default function Select({
     >
       {name && <input type="hidden" name={name} value={value} disabled={disabled} />}
       <SelectPrimitive.Trigger
+        {...triggerProps}
         data-slot="select-trigger"
         aria-label={accessibleName}
         title={

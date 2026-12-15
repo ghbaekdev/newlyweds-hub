@@ -107,8 +107,8 @@ export default function ServiceIntroView() {
               언제 신청하는지 캘린더에서
             </h2>
             <p className={bodyClass}>
-              접수를 시작하고 마감하는 날을 달력에 표시해요. 관심 공고로 저장한 공고의 일정은 별로
-              따로 보여드려요.
+              공고마다 언제 접수를 시작하고 마감하는지 달력에 표시해요. 관심 공고로 저장한 공고에는
+              별을 붙여 드려요.
             </p>
             <Link
               href="/calendar"

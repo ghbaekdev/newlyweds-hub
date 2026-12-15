@@ -148,8 +148,11 @@ export default function UsageGuideView() {
             summary="접수 시작일과 마감일을 달력에서 한눈에 볼 때 써요."
             steps={[
               <>
-                <GuideLink href="/calendar">캘린더</GuideLink>를 열고 보고 싶은 달로 옮겨요. 숫자는
-                그날 접수를 시작하거나 마감하는 공고 수예요.
+                <GuideLink href="/calendar">캘린더</GuideLink>를 열고 보고 싶은 달로 옮겨요.
+              </>,
+              <>
+                PC에서는 접수 기간이 공고 유형별 색 막대로, 휴대폰에서는 그날 접수를 시작하고
+                마감하는 공고 수로 보여요.
               </>,
               <>날짜를 누르면 그날의 공고 목록이 나와요.</>,
               <>

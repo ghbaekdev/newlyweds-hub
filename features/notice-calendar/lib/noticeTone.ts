@@ -9,7 +9,7 @@ export const NoticeTone = {
   PUBLIC_SALE: '공공분양',
   NEWLYWED_TOWN: '신혼희망타운',
   PRIVATE_SALE: '민영',
-  OTHER: '그 밖의 유형',
+  OTHER: '기타',
 } as const;
 export type NoticeTone = (typeof NoticeTone)[keyof typeof NoticeTone];
 

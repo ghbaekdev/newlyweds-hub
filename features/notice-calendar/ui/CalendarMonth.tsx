@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { createContext, useContext, useState } from 'react';
-import type { CSSProperties } from 'react';
+import type { MouseEvent } from 'react';
 import { Day, DayButton, DayPicker, Week } from 'react-day-picker';
 import type { DayButtonProps, DayProps, WeekProps } from 'react-day-picker';
 import { ko } from 'react-day-picker/locale/ko';
@@ -113,7 +113,7 @@ export default function CalendarMonth({
             오늘
           </Button>
         </div>
-        <ul className="text-hub-muted my-1.5 hidden flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] lg:flex">
+        <ul className="text-hub-muted my-1.5 hidden flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.8125rem] lg:flex">
           {savedVisible && (
             <li className="inline-flex items-center gap-1">
               <Star aria-hidden="true" className="text-hub-accent size-3 fill-current" />
@@ -131,7 +131,7 @@ export default function CalendarMonth({
           ))}
           <li className="inline-flex items-center gap-1.5">
             <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-[#b4bcc6]" />
-            끝난 접수
+            종료
           </li>
         </ul>
       </div>
@@ -162,12 +162,12 @@ export default function CalendarMonth({
           components={components}
           classNames={{
             month_caption: 'hidden',
-            month_grid: 'border-hub-line block overflow-hidden rounded-lg border [&>thead]:block',
+            month_grid: 'border-hub-line block overflow-clip rounded-lg border [&>thead]:block',
             weekdays: 'bg-hub-filter-surface grid grid-cols-7',
             weekday:
               'text-hub-muted py-1 text-center text-[0.8125rem] font-semibold lg:px-2 lg:py-1.5 lg:text-left',
             weeks: 'block',
-            week: 'border-hub-line grid grid-cols-7 border-t lg:min-h-26 lg:grid-rows-(--week-rows)',
+            week: 'border-hub-line grid grid-cols-7 border-t lg:min-h-26 lg:grid-rows-[2.5rem_minmax(0.5rem,1fr)]',
             day: 'border-hub-line row-[1/-1] flex min-w-0 border-l first:border-l-0',
           }}
         />
@@ -186,52 +186,72 @@ function CalendarWeek({ children, className, ...props }: WeekProps) {
   const { spans, today, month, openWeeks, onToggleWeek } = useContext(CellContext);
   const dates = props.week.days.map(({ isoDate }) => isoDate);
   const { bars, lanes } = weekBars(spans, dates);
-  const foldable = isFoldableWeek(dates, month, today);
+  const past = isFoldableWeek(dates, month, today);
+  const foldable = past && lanes > 0;
   const folded = foldable && !openWeeks.includes(dates[0]);
   const count = new Set(bars.map(({ notice }) => notice.key)).size;
-  const rows = [
-    '2.5rem',
-    !folded && lanes > 0 && `repeat(${lanes}, 2rem)`,
-    foldable && count > 0 ? '2.25rem' : 'minmax(0.5rem, 1fr)',
-  ];
+
+  function toggle(event: MouseEvent<HTMLButtonElement>) {
+    const week = event.currentTarget.closest('tr');
+    // 길게 내려간 채 접으면 보던 자리가 사라지므로 접은 주로 돌아간다.
+    if (!folded && week && week.getBoundingClientRect().top < 0) {
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      week.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
+    }
+    onToggleWeek(dates[0]);
+  }
 
   return (
-    <Week
-      role="row"
-      {...props}
-      className={cn(className, foldable && 'lg:min-h-0')}
-      style={{ '--week-rows': rows.filter(Boolean).join(' ') } as CSSProperties}
-    >
+    <Week role="row" {...props} className={cn(className, past && 'lg:min-h-0')}>
       {children}
-      {/* 같은 내용이 날짜 칸의 이름과 선택한 날 목록에 있어 보조 기술에는 숨긴다 */}
-      {!folded && (
-        <td aria-hidden="true" className="hidden lg:contents">
+      {/* 막대 사이의 빈 곳을 누르면 아래 날짜 칸이 눌리게 한다 */}
+      <td
+        colSpan={7}
+        aria-hidden={!foldable}
+        style={{ height: folded ? '4rem' : `${lanes * 2 + (foldable ? 3 : 0.5)}rem` }}
+        className="pointer-events-none relative col-span-full row-start-2 hidden overflow-clip transition-[height] duration-500 ease-[cubic-bezier(0.4,0,0.1,1)] motion-reduce:transition-none lg:block"
+      >
+        {/* 같은 내용이 날짜 칸의 이름과 선택한 날 목록에 있어 보조 기술에는 숨긴다 */}
+        <div aria-hidden="true" className="grid auto-rows-[2rem] grid-cols-7">
           {bars.map((bar) => (
             <CalendarBar
               key={`${bar.notice.key}-${bar.label}-${bar.from}`}
               bar={bar}
               past={bar.to < today}
+              folded={folded}
             />
           ))}
-        </td>
-      )}
-      {foldable && count > 0 && (
-        <td
-          colSpan={7}
-          style={{ gridColumn: '1 / -1', gridRow: folded ? 2 : lanes + 2 }}
-          className="relative hidden lg:flex"
-        >
-          <Button
-            type="button"
-            aria-expanded={!folded}
-            onClick={() => onToggleWeek(dates[0])}
-            className="bg-hub-filter-surface text-hub-muted hover:bg-hub-filter-hover focus-visible:outline-ring flex w-full cursor-pointer items-center justify-center gap-1 text-[0.8125rem] font-semibold tabular-nums focus-visible:outline-2 focus-visible:-outline-offset-2"
-          >
-            {folded ? `지난 공고 ${count}건 보기` : '지난 공고 접기'}
-            <ChevronDown aria-hidden="true" className={cn('size-4', !folded && 'rotate-180')} />
-          </Button>
-        </td>
-      )}
+        </div>
+        {foldable && (
+          <>
+            <div
+              aria-hidden="true"
+              className={cn(
+                'absolute inset-x-0 bottom-0 h-16 bg-linear-to-b from-white/20 to-white to-85% transition-opacity duration-300 motion-reduce:transition-none',
+                !folded && 'opacity-0',
+              )}
+            />
+            <div className="absolute inset-0 flex items-end justify-center pb-2">
+              <Button
+                type="button"
+                aria-expanded={!folded}
+                aria-label={folded ? `지난 공고 ${count}건 보기` : '지난 공고 접기'}
+                onClick={toggle}
+                className="border-hub-line text-hub-muted hover:text-hub-ink hover:border-hub-control focus-visible:outline-ring pointer-events-auto sticky bottom-4 flex h-8 cursor-pointer items-center gap-1 rounded-full border bg-white pr-2.5 pl-3.5 text-[0.8125rem] font-semibold tabular-nums shadow-[0_2px_8px_rgb(25_31_40/0.08)] transition-[color,border-color,scale] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-96 motion-reduce:transition-none"
+              >
+                {folded ? `지난 공고 ${count}건` : '접기'}
+                <ChevronDown
+                  aria-hidden="true"
+                  className={cn(
+                    'size-4 transition-transform duration-500 ease-[cubic-bezier(0.4,0,0.1,1)] motion-reduce:transition-none',
+                    !folded && 'rotate-180',
+                  )}
+                />
+              </Button>
+            </div>
+          </>
+        )}
+      </td>
     </Week>
   );
 }

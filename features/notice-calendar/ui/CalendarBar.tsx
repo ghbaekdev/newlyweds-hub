@@ -12,6 +12,8 @@ type Props = {
   bar: WeekBar;
   /** 이미 끝난 일정인지 */
   past: boolean;
+  /** 접힌 주에 있는지 */
+  folded: boolean;
 };
 
 /** surface는 막대 바탕, mark는 유형을 알리는 진한 네모 */
@@ -30,7 +32,7 @@ export const toneClass: Record<NoticeTone, { surface: string; mark: string }> = 
 const PLACE_MIN_DAYS = 3;
 
 /** 접수 기간 막대. 키보드로는 선택한 날 목록의 같은 링크를 쓴다. */
-export default function CalendarBar({ bar, past }: Props) {
+export default function CalendarBar({ bar, past, folded }: Props) {
   const { notice, label, start, end, lane, continued, continues } = bar;
   const { surface, mark } = toneClass[noticeTone(notice)];
   const highlighted = notice.saved && !past;
@@ -41,12 +43,19 @@ export default function CalendarBar({ bar, past }: Props) {
       prefetch={false}
       tabIndex={-1}
       title={`${notice.title}\n${noticeMeta(notice)}`}
-      style={{ gridColumn: `${start + 1} / ${end + 2}`, gridRow: lane + 2 }}
+      style={{
+        gridColumn: `${start + 1} / ${end + 2}`,
+        gridRow: lane + 1,
+        // 펼칠 때만 위에서부터 차례로 나타나고, 접을 때는 한꺼번에 사라진다.
+        transitionDelay: folded ? '0ms' : `${Math.min(lane * 14, 220)}ms`,
+      }}
       className={cn(
-        'text-hub-ink relative mx-1 mb-1 flex min-w-0 items-center gap-1.5 rounded-md px-1.5 text-[0.8125rem] font-semibold tracking-[-0.01em] hover:brightness-95',
+        'text-hub-ink relative mx-1 mb-1 flex min-w-0 items-center gap-1.5 rounded-md px-1.5 text-[0.8125rem] font-semibold tracking-[-0.01em] transition-[opacity,translate] duration-300 ease-out hover:brightness-95 motion-reduce:transition-none',
         surface,
         highlighted && 'bg-hub-accent text-white',
         past && 'bg-hub-filter-surface text-hub-muted font-medium',
+        folded ? 'pointer-events-none' : 'pointer-events-auto',
+        folded && lane > 1 && '-translate-y-2 opacity-0',
         continued && 'ml-0 rounded-l-none',
         continues && 'mr-0 rounded-r-none',
       )}

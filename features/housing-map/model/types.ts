@@ -9,7 +9,7 @@ export const MapNoticeStatus = {
 export type MapNoticeStatus = (typeof MapNoticeStatus)[keyof typeof MapNoticeStatus];
 
 /** 청약홈 분양 공고의 `MapNotice.key` 앞에 붙인다. 임대·카탈로그 분양은 slug 그대로다. */
-export const APPLYHOME_KEY_PREFIX = 'applyhome-';
+export { APPLYHOME_KEY_PREFIX } from '../../../entities/sale-notices/lib/saleSaveKey.ts';
 
 /** 주소 한 곳의 공급 유형·주택형 한 줄. 금액은 원 단위 */
 export type MapUnit = {

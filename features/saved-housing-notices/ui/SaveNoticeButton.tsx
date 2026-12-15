@@ -17,9 +17,11 @@ type Props = {
   saved: boolean;
   signedIn: boolean;
   compact?: boolean;
+  /** 로그인 뒤 돌아올 경로. 기본값은 공고 상세다. */
+  loginNext?: string;
 };
 
-export default function SaveNoticeButton({ slug, saved, signedIn, compact }: Props) {
+export default function SaveNoticeButton({ slug, saved, signedIn, compact, loginNext }: Props) {
   const controlClass = cn(
     'inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
     !compact && 'border-hub-line border px-3',
@@ -52,7 +54,7 @@ export default function SaveNoticeButton({ slug, saved, signedIn, compact }: Pro
     return (
       <Link
         className={cn(controlClass, 'text-hub-muted hover:bg-hub-soft hover:text-hub-accent')}
-        href={loginPath(`/housing/${slug}`)}
+        href={loginPath(loginNext ?? `/housing/${slug}`)}
         aria-label="로그인하고 관심 공고 저장"
         title="로그인하고 저장"
       >

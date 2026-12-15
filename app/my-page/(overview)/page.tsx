@@ -12,6 +12,7 @@ import { getHouseholdConditionDraft } from '@/entities/household-profiles/api/ge
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
 import { getHousingDetails } from '@/entities/housing-notices/api/getHousingDetails';
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
+import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
 import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
 import { toSavedNoticeRows } from '@/entities/saved-housing-notices/lib/toSavedNoticeRows';
 
@@ -22,12 +23,13 @@ export default async function AccountPage() {
   if (!account) redirect(loginPath());
   if (await isWithdrawalPending()) redirect(withdrawalStatusPath);
 
-  const [household, saved, catalog, draft, details] = await Promise.allSettled([
+  const [household, saved, catalog, draft, details, sales] = await Promise.allSettled([
     getHouseholdProfile(account.id),
     getSavedHousingNotices(account.id),
     getMyhomeCatalog(),
     getHouseholdConditionDraft<ConditionDraft>(account.id),
     getHousingDetails(),
+    getSaleSnapshot(),
   ]);
 
   const snapshot = catalog.status === 'fulfilled' ? catalog.value : undefined;
@@ -40,6 +42,7 @@ export default async function AccountPage() {
       snapshot,
       details.status === 'fulfilled' ? details.value : [],
       now,
+      sales.status === 'fulfilled' ? sales.value : undefined,
     );
 
   return (

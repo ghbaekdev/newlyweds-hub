@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import { ApplicationStatus } from '../../housing-notices/model/applicationStatus.ts';
 import { MyhomePdfStatus } from '../../housing-notices/model/myhomeCatalog.ts';
+import { SaleStatus } from '../../sale-notices/model/types.ts';
 import { SavedNoticeCorrection, SavedNoticeStatus } from '../model/savedNoticeRow.ts';
 import { toSavedNoticeRows } from './toSavedNoticeRows.ts';
 
@@ -88,4 +89,120 @@ test('cancelled, correcting, unverified and unknown notices', () => {
   assert.equal(unknown.location, '저장 지역');
   assert.equal(unknown.status, SavedNoticeStatus.NEEDS_CHECK);
   assert.equal(unknown.detailHref, undefined);
+});
+
+const now = Date.parse('2026-12-15T12:00:00+09:00');
+const savedSale = {
+  notice_slug: 'applyhome-100',
+  title: '저장할 때 제목',
+  kind: '분양',
+  location: '서울 서초구',
+};
+const sale = {
+  id: '100',
+  title: '서초 롯데캐슬 아트팰리스',
+  kind: '민영',
+  location: '서울 서초구 서초동',
+  application: { startsOn: '2026-12-14', endsOn: '2026-12-16' },
+  url: 'https://www.applyhome.co.kr/x',
+  catalogSlugs: ['sale-7'],
+};
+const catalog = {
+  notices: [
+    item('sale-7', {
+      kind: '분양',
+      supplier: 'LH',
+      announceDate: '2026-12-01',
+      title: '서초 분양',
+    }),
+  ],
+};
+
+test('저장한 청약홈 분양은 지금 공고로 한 줄을 만든다', () => {
+  const [row] = toSavedNoticeRows([savedSale], catalog, [], now, {
+    fetchedAt: '',
+    notices: [sale],
+  });
+  assert.equal(row.notice_slug, 'applyhome-100');
+  assert.equal(row.title, '서초 롯데캐슬 아트팰리스');
+  assert.equal(row.location, '서울 서초구 서초동');
+  assert.equal(row.status, SaleStatus.OPEN);
+  assert.equal(row.detailHref, '/housing/sales/100');
+  assert.equal(row.official_url, 'https://www.applyhome.co.kr/x');
+  assert.equal(row.kindLabel, '민영');
+  assert.equal(row.changed, false);
+});
+
+test('청약홈 분양의 접수 예정과 마감 상태를 읽는다', () => {
+  const read = (application) =>
+    toSavedNoticeRows([savedSale], catalog, [], now, {
+      fetchedAt: '',
+      notices: [{ ...sale, application }],
+    })[0].status;
+  assert.equal(read({ startsOn: '2026-12-16', endsOn: '2026-12-18' }), SaleStatus.UPCOMING);
+  assert.equal(read({ startsOn: '2026-12-01', endsOn: '2026-12-14' }), SaleStatus.CLOSED);
+});
+
+test('스냅숏에 없는 청약홈 분양은 확인 필요로 남는다', () => {
+  for (const sales of [{ fetchedAt: '', notices: [] }, null, undefined]) {
+    const [row] = toSavedNoticeRows([savedSale], catalog, [], now, sales);
+    assert.equal(row.status, SavedNoticeStatus.NEEDS_CHECK);
+    assert.equal(row.title, '저장할 때 제목');
+    assert.equal(row.location, '서울 서초구');
+    assert.equal(row.detailHref, undefined);
+    assert.equal(row.notice_slug, 'applyhome-100');
+  }
+});
+
+test('청약홈 키와 묶인 카탈로그 slug를 둘 다 저장했으면 한 줄이다', () => {
+  const rows = toSavedNoticeRows([savedSale, saved('sale-7', { kind: '분양' })], catalog, [], now, {
+    fetchedAt: '',
+    notices: [sale],
+  });
+  assert.equal(rows.length, 1);
+  // 해제하면 묶인 키가 모두 풀리도록 청약홈 키를 대표로 쓴다.
+  assert.equal(rows[0].notice_slug, 'applyhome-100');
+  assert.equal(rows[0].detailHref, '/housing/sales/100');
+});
+
+test('카탈로그 별칭에 옛 원문 스냅숏이 있어도 분양 줄은 바뀜으로 보지 않는다', () => {
+  const [row] = toSavedNoticeRows(
+    [
+      savedSale,
+      saved('sale-7', {
+        kind: '분양',
+        official_snapshot: { recruitment: 'old-recruitment', version: 'old-version' },
+      }),
+    ],
+    catalog,
+    [],
+    now,
+    { fetchedAt: '', notices: [sale] },
+  );
+  assert.equal(row.changed, false);
+});
+
+test('묶인 카탈로그 slug로만 저장했으면 스냅숏이 있을 때 청약홈 줄이 된다', () => {
+  const [row] = toSavedNoticeRows([saved('sale-7', { kind: '분양' })], catalog, [], now, {
+    fetchedAt: '',
+    notices: [sale],
+  });
+  assert.equal(row.notice_slug, 'applyhome-100');
+  assert.equal(row.title, '서초 롯데캐슬 아트팰리스');
+  assert.equal(row.detailHref, '/housing/sales/100');
+  assert.equal(row.kindLabel, '민영');
+});
+
+test('묶인 카탈로그 slug로만 저장했고 스냅숏을 못 읽었으면 카탈로그 줄로 남는다', () => {
+  for (const sales of [null, undefined]) {
+    const [row] = toSavedNoticeRows([saved('sale-7', { kind: '분양' })], catalog, [], now, sales);
+    assert.equal(row.notice_slug, 'sale-7');
+    assert.equal(row.detailHref, '/housing/sale-7');
+    assert.equal(row.kindLabel, '공공분양');
+  }
+});
+
+test('임대 줄의 kindLabel은 공공임대다', () => {
+  const [row] = toSavedNoticeRows([saved('a')], { notices: [item('a')] }, [], NOW);
+  assert.equal(row.kindLabel, '공공임대');
 });

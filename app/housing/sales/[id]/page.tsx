@@ -11,6 +11,8 @@ import LocationPreview from '@/widgets/housing-map-panels/ui/LocationPreview';
 
 import { saleNoticeMapPreview } from '@/features/housing-map/lib/noticeMapPreview';
 import NoticeMapLink from '@/features/housing-map/ui/NoticeMapLink';
+import { noticeCalendarPath } from '@/features/notice-calendar/lib/noticeCalendarPath';
+import NoticeCalendarLink from '@/features/notice-calendar/ui/NoticeCalendarLink';
 import { saleSearchParams } from '@/features/sale-filters/lib/saleSearchParams';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
@@ -53,10 +55,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params, searchParams }: Props) {
   const [notice, now] = await Promise.all([findSale((await params).id), requestTime()]);
+  const today = koreanToday(now);
+  // 청약홈 공고는 모두 캘린더에 있다.
+  const calendarHref = noticeCalendarPath(
+    { opensOn: notice.application.startsOn, closesOn: notice.application.endsOn },
+    today,
+  );
   return (
     <SaleNoticeView
       notice={notice}
-      status={saleStatus(notice.application, koreanToday(now))}
+      status={saleStatus(notice.application, today)}
       backLink={
         <Suspense fallback={<SaleListLink href="/housing/sales" />}>
           <SaleListReturn searchParams={searchParams} />
@@ -77,6 +85,7 @@ export default async function Page({ params, searchParams }: Props) {
           <SaleMapButton notice={notice} now={now} />
         </Suspense>
       }
+      calendarLink={calendarHref && <NoticeCalendarLink href={calendarHref} />}
       locationPreview={
         <Suspense fallback={<p>{notice.address}</p>}>
           <SaleLocation notice={notice} now={now} />

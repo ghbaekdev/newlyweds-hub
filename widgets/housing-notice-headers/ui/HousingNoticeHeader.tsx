@@ -13,6 +13,8 @@ type Props = {
   saveControl?: ReactNode;
   /** 지도 화면이 이 공고를 보여줄 때 "지도에서 보기" */
   mapLink?: ReactNode;
+  /** 캘린더에 이 공고가 있을 때 "캘린더에서 보기" */
+  calendarLink?: ReactNode;
   official?: { url: string; label: string };
   pdfUrl?: string | null;
   /** 기관이 HWP로만 올려 우리가 PDF로 바꾼 사본이면 true */
@@ -30,6 +32,7 @@ export default function HousingNoticeHeader({
   backLink,
   saveControl,
   mapLink,
+  calendarLink,
   official,
   pdfUrl,
   pdfConverted,
@@ -59,6 +62,7 @@ export default function HousingNoticeHeader({
           </Button>
         )}
         {mapLink}
+        {calendarLink}
         {pdfUrl && (
           <a
             href={pdfUrl}

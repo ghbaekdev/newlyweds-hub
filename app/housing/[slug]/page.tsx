@@ -20,6 +20,8 @@ import {
   housingNoticeMapPreview,
 } from '@/features/housing-map/lib/noticeMapPreview';
 import NoticeMapLink from '@/features/housing-map/ui/NoticeMapLink';
+import { housingCalendarPath } from '@/features/notice-calendar/lib/housingCalendarPath';
+import NoticeCalendarLink from '@/features/notice-calendar/ui/NoticeCalendarLink';
 import { toBenefitViewer } from '@/features/personalized-benefits/lib/toBenefitViewer';
 import { saleSearchParams } from '@/features/sale-filters/lib/saleSearchParams';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
@@ -35,6 +37,7 @@ import {
 import { getGeocodedAddresses } from '@/entities/geocoded-addresses/api/getGeocodedAddresses';
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
 import { getHousingDetail } from '@/entities/housing-notices/api/getHousingDetail';
+import { getHousingDetails } from '@/entities/housing-notices/api/getHousingDetails';
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
 import { getMyhomeNotice } from '@/entities/housing-notices/api/getMyhomeNotice';
 import { assessHousingNotice } from '@/entities/housing-notices/lib/assessHousingNotice';
@@ -144,6 +147,11 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
           </Suspense>
         )
       }
+      calendarLink={
+        <Suspense>
+          <NoticeCalendarButton slug={notice.slug} now={now} />
+        </Suspense>
+      }
       comparison={
         (detail || isHousingDetailTarget(notice, null, now)) && (
           <Suspense fallback={<AssessmentLoading />}>
@@ -208,6 +216,20 @@ async function noticeMapState({ notice, row, now }: NoticeLocationsProps) {
     geocoded,
     now,
   });
+}
+
+/** 캘린더와 같은 자료로 판단한다. 하나라도 읽지 못하면 날짜가 어긋날 수 있어 링크를 뺀다. */
+async function NoticeCalendarButton({ slug, now }: { slug: string; now: number }) {
+  const sources = await Promise.all([
+    getMyhomeCatalog(),
+    getHousingDetails(),
+    getSaleSnapshot(),
+  ]).catch(() => null);
+  if (!sources) return null;
+  const [catalog, facts, snapshot] = sources;
+  const href =
+    catalog && housingCalendarPath({ catalog: catalog.notices, facts, snapshot, now }, slug);
+  return href ? <NoticeCalendarLink href={href} /> : null;
 }
 
 function missingDetail(notice: MyhomeCatalogItem, now: number) {

@@ -78,6 +78,7 @@ app → views → widgets → features → entities → shared
 | `account-withdrawals` (탈퇴)                            | ✓        | ✓        | —       | ✓     | `/my-page/withdrawal/*`                              |
 | `legal-documents`·`site-footers` (약관·방침, 공통 푸터) | —        | —        | ✓       | ✓     | `/terms`, `/privacy`                                 |
 | `inquiries` (문의하기)                                  | ✓        | ✓        | —       | ✓     | `/contact`                                           |
+| `service-guides`·`feature-samples` (소개·이용 가이드)   | —        | —        | ✓       | ✓     | `/about`, `/guide`                                   |
 
 ## Important Paths
 

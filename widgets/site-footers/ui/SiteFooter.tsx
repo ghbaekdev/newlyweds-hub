@@ -5,14 +5,20 @@ import { brand } from '@/shared/lib/brand';
 const linkClass = 'hover:text-hub-ink flex min-h-11 items-center';
 
 /**
- * 모든 화면 아래에 놓이는 운영 정보와 약관 링크.
+ * 모든 화면 아래에 놓이는 서비스 안내·약관 링크와 운영 정보.
  * 자체 틀을 쓰는 앱 화면(data-app-screen)과 화면을 꽉 채우는 지도(data-map-screen)에서는 빠진다.
  */
 export default function SiteFooter() {
   return (
     <footer className="bg-hub-filter-surface text-hub-muted text-sm [body:has([data-app-screen],[data-map-screen])_&]:hidden">
       <div className="hub-container pt-6 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:pt-8">
-        <nav aria-label="약관과 문의" className="flex flex-wrap gap-x-6">
+        <nav aria-label="서비스 안내" className="flex flex-wrap gap-x-6">
+          <Link href="/about" className={linkClass}>
+            서비스 소개
+          </Link>
+          <Link href="/guide" className={linkClass}>
+            이용 가이드
+          </Link>
           <Link href="/terms" className={linkClass}>
             이용약관
           </Link>

@@ -1,0 +1,218 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+
+import ConditionMatchSample from '@/widgets/feature-samples/ui/ConditionMatchSample';
+import MapSample from '@/widgets/feature-samples/ui/MapSample';
+import NoticeListSample from '@/widgets/feature-samples/ui/NoticeListSample';
+
+import { AssessmentStatus } from '@/entities/housing-notices/model/housingNotice';
+
+import { brand } from '@/shared/lib/brand';
+import PageToc from '@/shared/ui/PageToc';
+
+const toc = [
+  { id: 'guide-notices', label: '공고 찾기' },
+  { id: 'guide-conditions', label: '내 조건 등록하기' },
+  { id: 'guide-map', label: '지도로 보기' },
+  { id: 'guide-saved', label: '관심 공고 저장하기' },
+  { id: 'guide-faq', label: '자주 묻는 질문' },
+];
+
+const questions = [
+  {
+    question: `${brand.name}에서 바로 청약을 신청할 수 있나요?`,
+    answer:
+      '아니요. 공고를 모아 보여주는 서비스라 신청은 받지 않아요. 공고에 안내된 공식 접수처에서 신청해 주세요.',
+  },
+  {
+    question: '이용료가 있나요?',
+    answer: '없어요. 모든 기능을 무료로 쓸 수 있고, 화면에 광고가 표시될 수 있어요.',
+  },
+  {
+    question: '‘적합’이 나오면 신청 자격이 확정된 건가요?',
+    answer:
+      '아니요. 입력한 조건과 공고에 적힌 요건을 미리 비교한 참고 결과예요. 최종 자격은 공급기관이 심사해 결정해요.',
+  },
+  {
+    question: '어느 지역 공고를 볼 수 있나요?',
+    answer: '임대 공고는 서울·경기·인천, 분양 공고는 전국을 다뤄요.',
+  },
+  {
+    question: '입력한 조건은 어떻게 보관되나요?',
+    answer:
+      '공고·혜택과 비교하는 데 쓰고 제3자에게 제공하지 않아요. 마이페이지에서 언제든 고칠 수 있고, 탈퇴하면 함께 삭제돼요.',
+  },
+  {
+    question: '공고 내용이 원문과 다르면 어떻게 하나요?',
+    answer: '공고 원문이 우선해요. 다른 부분을 발견하면 문의하기로 알려 주세요.',
+  },
+] as const;
+
+export default function UsageGuideView() {
+  return (
+    <main className="hub-page">
+      <div className="hub-detail hub-page-content">
+        <PageToc title="이용 가이드" items={toc} />
+        <article className="min-w-0">
+          <header>
+            <h1 className="hub-page-heading">이용 가이드</h1>
+            <p className="text-hub-muted mt-3 leading-relaxed">
+              공고를 찾고 내 조건과 비교하는 방법을 순서대로 정리했어요. 공고는 로그인 없이 볼 수
+              있고, 조건 비교와 관심 공고 저장에만 로그인이 필요해요.
+            </p>
+          </header>
+
+          <GuideSection
+            id="guide-notices"
+            title="공고 찾기"
+            summary="수도권 공공임대와 전국 분양 공고를 각각 목록으로 볼 수 있어요."
+            steps={[
+              <>
+                <GuideLink href="/housing">주택 공고</GuideLink>에서 <b>임대</b>와 <b>분양</b>{' '}
+                가운데 보고 싶은 탭을 골라요.
+              </>,
+              <>지역, 접수 상태 같은 필터로 좁히거나 공고명으로 검색해요.</>,
+              <>
+                마감이 가까운 공고부터 보려면 정렬을 <b>마감임박순</b>으로 바꿔요.
+              </>,
+              <>공고를 열어 자격과 일정을 확인하고, 공식 공고로 이동해 신청해요.</>,
+            ]}
+          >
+            <NoticeListSample />
+          </GuideSection>
+
+          <GuideSection
+            id="guide-conditions"
+            title="내 조건 등록하기"
+            summary="공고마다 다른 소득·자산·무주택 요건을 우리 집 조건과 미리 비교해 볼 수 있어요."
+            steps={[
+              <>카카오나 네이버로 로그인해요.</>,
+              <>
+                마이페이지의 <b>내 조건</b>에서 희망 지역, 혼인·자녀, 주택 소유, 소득, 자산을
+                입력해요. 아는 것만 먼저 입력해도 돼요.
+              </>,
+              <>
+                임대 목록에서 <b>내 조건에 맞는 공고만</b>을 켜면 요건이 맞지 않는 공고를 숨겨요.
+              </>,
+              <>
+                공고 상세의 <b>내 조건과 비교</b>에서 요건별 결과와 이유를 확인해요.
+              </>,
+            ]}
+          >
+            <ConditionMatchSample stacked />
+            <dl className="[&_dd]:text-hub-muted mt-6 grid gap-2 leading-relaxed [&_dt]:font-semibold [&>div]:grid [&>div]:grid-cols-[5rem_1fr] [&>div]:gap-3">
+              <div>
+                <dt>{AssessmentStatus.ELIGIBLE}</dt>
+                <dd>입력한 조건이 공고에 적힌 요건과 맞아요.</dd>
+              </div>
+              <div>
+                <dt>{AssessmentStatus.UNKNOWN}</dt>
+                <dd>입력하지 않은 조건이 있거나 공고 원문을 직접 봐야 해요.</dd>
+              </div>
+              <div>
+                <dt>{AssessmentStatus.INELIGIBLE}</dt>
+                <dd>맞지 않는 요건이 하나 이상 있어요.</dd>
+              </div>
+            </dl>
+            <p className="text-hub-muted mt-4 leading-relaxed">
+              분양 공고는 자격을 비교하지 않고, 희망 지역과 거주 지역에 해당하는 공고인지만
+              표시해요.
+            </p>
+          </GuideSection>
+
+          <GuideSection
+            id="guide-map"
+            title="지도로 보기"
+            summary="살고 싶은 동네를 중심으로 공고를 찾을 때 써요."
+            steps={[
+              <>
+                <GuideLink href="/map">주택 지도</GuideLink>를 열고 찾는 동네로 지도를 옮겨요.
+              </>,
+              <>숫자는 그 근처에 모인 주소 수예요. 지도를 확대하면 하나씩 나뉘어 보여요.</>,
+              <>공고를 누르면 주소, 가까운 역, 주택형별 금액을 볼 수 있어요.</>,
+              <>지역, 거래 유형, 면적, 분양가로 좁힐 수 있어요.</>,
+            ]}
+          >
+            <MapSample />
+            <p className="text-hub-muted mt-4 leading-relaxed">
+              주소를 확인하지 못한 공고는 지도에 나오지 않아요. 전체 공고는 주택 공고 목록에서
+              확인해 주세요.
+            </p>
+          </GuideSection>
+
+          <GuideSection
+            id="guide-saved"
+            title="관심 공고 저장하기"
+            summary="다시 볼 임대 공고를 저장해 두면 마이페이지에서 모아 볼 수 있어요."
+            steps={[
+              <>임대 목록이나 공고 상세에서 책갈피 버튼을 눌러요.</>,
+              <>
+                마이페이지의 <b>관심 공고</b>에서 접수 상태와 공고문이 바뀌었는지 확인해요.
+              </>,
+            ]}
+          />
+
+          <section
+            id="guide-faq"
+            aria-labelledby="guide-faq-heading"
+            className="scroll-mt-6 pt-12 sm:pt-16"
+          >
+            <h2 id="guide-faq-heading" className="text-2xl font-bold tracking-tight">
+              자주 묻는 질문
+            </h2>
+            <dl className="divide-hub-line border-hub-line mt-5 divide-y border-y">
+              {questions.map(({ question, answer }) => (
+                <div key={question} className="py-5">
+                  <dt className="text-[1.0625rem] font-semibold">{question}</dt>
+                  <dd className="text-hub-muted mt-2 leading-relaxed">{answer}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-hub-muted mt-5 leading-relaxed">
+              더 궁금한 점은 <GuideLink href="/contact">문의하기</GuideLink>로 보내 주세요. 개인정보
+              처리 내용은 <GuideLink href="/privacy">개인정보처리방침</GuideLink>에 있어요.
+            </p>
+          </section>
+        </article>
+      </div>
+    </main>
+  );
+}
+
+type GuideSectionProps = {
+  id: string;
+  title: string;
+  summary: string;
+  steps: ReactNode[];
+  children?: ReactNode;
+};
+
+function GuideSection({ id, title, summary, steps, children }: GuideSectionProps) {
+  return (
+    <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-6 pt-12 sm:pt-16">
+      <h2 id={`${id}-heading`} className="text-2xl font-bold tracking-tight">
+        {title}
+      </h2>
+      <p className="text-hub-muted mt-2 leading-relaxed">{summary}</p>
+      <ol className="divide-hub-line border-hub-line mt-5 divide-y border-y">
+        {steps.map((step, index) => (
+          <li key={index} className="grid grid-cols-[1.5rem_1fr] gap-2 py-3.5 leading-relaxed">
+            <span className="text-hub-accent font-bold tabular-nums">{index + 1}</span>
+            <span>{step}</span>
+          </li>
+        ))}
+      </ol>
+      {children && <div className="mt-6">{children}</div>}
+    </section>
+  );
+}
+
+type GuideLinkProps = { href: string; children: ReactNode };
+
+function GuideLink({ href, children }: GuideLinkProps) {
+  return (
+    <Link href={href} className="hub-source-link font-semibold">
+      {children}
+    </Link>
+  );
+}

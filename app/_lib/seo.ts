@@ -12,6 +12,8 @@ export const publicPaths = [
   '/housing',
   '/housing/sales',
   '/map',
+  '/about',
+  '/guide',
   '/contact',
   '/terms',
   '/privacy',

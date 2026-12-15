@@ -1,0 +1,186 @@
+import { ArrowRight, Check } from 'lucide-react';
+import Link from 'next/link';
+
+import ConditionMatchSample from '@/widgets/feature-samples/ui/ConditionMatchSample';
+import MapSample from '@/widgets/feature-samples/ui/MapSample';
+import NoticeListSample from '@/widgets/feature-samples/ui/NoticeListSample';
+
+import { brand } from '@/shared/lib/brand';
+
+const noticePoints = [
+  '수도권 공공임대와 전국 민영·공공분양을 한곳에서',
+  '이번 주에 마감하거나 접수를 시작하는 공고는 첫 화면에',
+  '자격, 일정, 임대 조건을 공고마다 같은 순서로',
+] as const;
+
+const steps = [
+  {
+    title: '공고 둘러보기',
+    description: '로그인하지 않아도 임대·분양 공고를 모두 볼 수 있어요.',
+  },
+  {
+    title: '내 조건 등록하기',
+    description: '카카오나 네이버로 로그인하고 희망 지역과 가구 조건을 입력해요.',
+  },
+  {
+    title: '비교하고 신청하기',
+    description: '요건을 비교해 본 뒤, 공고에 안내된 공식 접수처에서 신청해요.',
+  },
+] as const;
+
+const headingClass = 'text-[1.625rem] leading-tight font-bold tracking-[-0.03em] sm:text-4xl';
+const bodyClass = 'text-hub-muted mt-4 leading-relaxed sm:text-[1.0625rem]';
+const splitClass = 'grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16';
+
+export default function ServiceIntroView() {
+  return (
+    <main className="hub-page">
+      <div className="hub-container grid gap-20 pt-10 pb-16 sm:gap-28 sm:pt-18 sm:pb-24">
+        <section aria-labelledby="about-heading">
+          <div className="sm:text-center">
+            <h1
+              id="about-heading"
+              className="text-[2.125rem] leading-[1.18] font-bold tracking-[-0.04em] sm:text-[3.5rem]"
+            >
+              <span className="block">나에게 맞는 집,</span>
+              <span className="text-hub-accent block">놓치지 않도록.</span>
+            </h1>
+            <p className="text-hub-muted mt-5 text-[1.0625rem] leading-relaxed sm:text-xl">
+              임대·분양 공고를 한곳에 모으고, 우리 집 조건과 맞는지 비교해 드려요.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 sm:justify-center">
+              <NoticesLink />
+              <Link href="/guide" className="hub-source-link inline-flex min-h-11 items-center">
+                이용 가이드 보기
+              </Link>
+            </div>
+          </div>
+          <div className="mt-9 sm:mt-12">
+            <ConditionMatchSample />
+          </div>
+        </section>
+
+        <section aria-labelledby="about-notices" className={splitClass}>
+          <div>
+            <h2 id="about-notices" className={headingClass}>
+              흩어진 공고를 한 목록에서
+            </h2>
+            <p className={bodyClass}>
+              임대 공고는 마이홈과 SH·GH·LH, 분양 공고는 청약홈에 따로 올라와요. {brand.name}은 이
+              공고들을 모아 읽기 쉽게 정리해요.
+            </p>
+            <ul className="mt-5 grid gap-2.5">
+              {noticePoints.map((point) => (
+                <li key={point} className="grid grid-cols-[1.25rem_1fr] gap-2.5 leading-relaxed">
+                  <Check aria-hidden="true" className="text-hub-accent mt-1 size-4.5" />
+                  {point}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <NoticeListSample />
+        </section>
+
+        <section aria-labelledby="about-map" className={splitClass}>
+          <div className="lg:order-last">
+            <h2 id="about-map" className={headingClass}>
+              어디에 있는 집인지 지도에서
+            </h2>
+            <p className={bodyClass}>
+              공고에 나온 주소를 지도에 표시해요. 살고 싶은 동네를 중심으로 공고를 찾고, 가까운 역도
+              함께 확인할 수 있어요.
+            </p>
+            <Link
+              href="/map"
+              className="hub-source-link mt-3 inline-flex min-h-11 items-center font-semibold"
+            >
+              주택 지도 열기
+            </Link>
+          </div>
+          <MapSample />
+        </section>
+
+        <section aria-labelledby="about-start">
+          <h2 id="about-start" className={headingClass}>
+            이렇게 시작해요
+          </h2>
+          <ol className="border-hub-line max-md:divide-hub-line mt-6 grid border-t max-md:divide-y md:mt-8 md:grid-cols-3 md:gap-10">
+            {steps.map(({ title, description }, index) => (
+              <li key={title} className="py-5">
+                <span className="text-hub-accent text-3xl font-bold tabular-nums">{index + 1}</span>
+                <h3 className="mt-2 text-lg font-bold tracking-tight">{title}</h3>
+                <p className="text-hub-muted mt-1.5 leading-relaxed">{description}</p>
+              </li>
+            ))}
+          </ol>
+          <Link
+            href="/guide"
+            className="hub-source-link inline-flex min-h-11 items-center font-semibold"
+          >
+            이용 가이드에서 자세히 보기
+          </Link>
+        </section>
+
+        <section
+          aria-labelledby="about-operator"
+          className="grid gap-5 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-16"
+        >
+          <h2 id="about-operator" className="text-2xl font-bold tracking-tight">
+            운영 정보
+          </h2>
+          <dl className="[&_dd]:text-hub-muted [&>div]:border-hub-line leading-relaxed [&_dt]:font-semibold [&>div]:grid [&>div]:gap-x-4 [&>div]:gap-y-1 [&>div]:border-t [&>div]:py-4 sm:[&>div]:grid-cols-[7rem_1fr]">
+            <div>
+              <dt>운영</dt>
+              <dd>
+                개인이 운영하는 독립 서비스예요. 주택 공급기관이나 청약 접수기관이 아니에요. 운영에
+                필요한 비용을 위해 광고가 표시될 수 있어요.
+              </dd>
+            </div>
+            <div>
+              <dt>정보 출처</dt>
+              <dd>
+                임대 공고는 마이홈과 SH·GH·LH, 분양 공고는 청약홈과 공급기관, 지원 혜택은 보조금24의
+                공개 자료를 정리해요. 내용이 다를 때는 공고 원문이 우선해요.
+              </dd>
+            </div>
+            <div>
+              <dt>문의</dt>
+              <dd>
+                공고 정보 오류나 제안은{' '}
+                <Link href="/contact" className="hub-source-link">
+                  문의하기
+                </Link>
+                로 보내 주세요.
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <section
+          aria-labelledby="about-closing"
+          className="bg-hub-filter-blue-surface flex flex-wrap items-center justify-between gap-x-8 gap-y-5 rounded-2xl p-6 sm:p-8"
+        >
+          <h2
+            id="about-closing"
+            className="text-xl leading-snug font-bold tracking-tight sm:text-2xl"
+          >
+            지금 접수 중인 공고부터 확인해 보세요
+          </h2>
+          <NoticesLink />
+        </section>
+      </div>
+    </main>
+  );
+}
+
+function NoticesLink() {
+  return (
+    <Link
+      href="/housing"
+      className="bg-hub-accent inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 font-semibold text-white hover:bg-blue-800 motion-safe:transition-colors"
+    >
+      주택 공고 보기
+      <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+    </Link>
+  );
+}

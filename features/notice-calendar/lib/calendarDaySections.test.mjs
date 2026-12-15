@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { cellStages, daySections } from './calendarDaySections.ts';
+
+const notice = (key, title = key) => ({ key, title });
+const a = notice('a');
+const b = notice('b');
+const c = notice('c');
+
+const summary = (day) =>
+  daySections(day).map(({ title, rows }) => [
+    title,
+    rows.map(({ notice: { key }, stage }) => (stage ? `${key}:${stage}` : key)),
+  ]);
+
+test('관심 공고, 그 밖의 접수 마감, 접수 시작 순이고 뒤 구역에서 관심 공고를 뺀다', () => {
+  assert.deepEqual(
+    summary({
+      opens: [a, c],
+      closes: [a, b],
+      mine: [{ notice: a, label: '1순위' }],
+    }),
+    [
+      ['내 관심 공고', ['a:1순위']],
+      ['그 밖의 접수 마감', ['b']],
+      ['접수 시작', ['c']],
+    ],
+  );
+});
+
+test('관심 공고가 없는 날은 접수 마감', () => {
+  assert.deepEqual(summary({ opens: [], closes: [b], mine: [] }), [['접수 마감', ['b']]]);
+});
+
+test('빈 구역은 만들지 않는다', () => {
+  assert.deepEqual(summary(undefined), []);
+  assert.deepEqual(summary({ opens: [], closes: [a], mine: [{ notice: a, label: '접수 마감' }] }), [
+    ['내 관심 공고', ['a:접수 마감']],
+  ]);
+});
+
+test('같은 공고의 단계가 하루에 둘이면 둘 다 보인다', () => {
+  assert.deepEqual(
+    summary({
+      opens: [],
+      closes: [],
+      mine: [
+        { notice: a, label: '1순위 마감' },
+        { notice: a, label: '2순위' },
+      ],
+    }),
+    [['내 관심 공고', ['a:1순위 마감', 'a:2순위']]],
+  );
+});
+
+test('칸에는 관심 공고 일정을 두 개까지 두고 나머지는 센다', () => {
+  const mine = (count) =>
+    [a, b, c, a].slice(0, count).map((item) => ({ notice: item, label: '1순위' }));
+  assert.deepEqual(cellStages([]), { shown: [], more: 0 });
+  assert.equal(cellStages(mine(2)).shown.length, 2);
+  assert.equal(cellStages(mine(2)).more, 0);
+  assert.deepEqual(
+    cellStages(mine(4)).shown.map(({ title }) => title),
+    ['a', 'b'],
+  );
+  assert.equal(cellStages(mine(4)).more, 2);
+});
+
+test('칸의 단계와 공고 이름은 짧게 쓴다', () => {
+  const short = (label, title) => {
+    const { shown } = cellStages([{ notice: notice('a', title), label }]);
+    return [shown[0].label, shown[0].title];
+  };
+  assert.deepEqual(short('접수 마감', '[정정공고] (고양)대곡역 두산위브'), [
+    '마감',
+    '대곡역 두산위브',
+  ]);
+  assert.deepEqual(short('당첨자 발표', '서초 롯데캐슬(본청약)'), [
+    '발표',
+    '서초 롯데캐슬(본청약)',
+  ]);
+  assert.deepEqual(short('1순위(기타지역) 시작', '[인천]26년 5차 청년 매입임대주택'), [
+    '1순위 시작',
+    '5차 청년 매입임대주택',
+  ]);
+  assert.deepEqual(short('2순위', '2026년 하반기 금천구 신혼부부주택'), [
+    '2순위',
+    '하반기 금천구 신혼부부주택',
+  ]);
+  assert.deepEqual(short('특별공급 시작', '[공고]'), ['특별공급 시작', '[공고]']);
+});

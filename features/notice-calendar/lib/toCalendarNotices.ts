@@ -5,6 +5,7 @@ import type { SaleSnapshot } from '@/entities/sale-notices/model/types';
 
 import { assessHousingNotice } from '../../../entities/housing-notices/lib/assessHousingNotice.ts';
 import { currentHousingDetail } from '../../../entities/housing-notices/lib/currentHousingDetail.ts';
+import { formatHousingLocations } from '../../../entities/housing-notices/lib/formatHousingLocations.ts';
 import { isCapitalArea } from '../../../entities/housing-notices/lib/isHousingDetailTarget.ts';
 import { toHousingNoticeSummary } from '../../../entities/housing-notices/lib/toHousingNoticeSummary.ts';
 import { AssessmentStatus } from '../../../entities/housing-notices/model/housingNotice.ts';
@@ -72,7 +73,7 @@ export function toCalendarNotices(input: Input): CalendarNotice[] {
         kind: MyhomeKind.RENT,
         title: notice.title,
         typeLabel: notice.supplyType || null,
-        location: summary.regions.map((region) => region.replace('|', ' ')).join(', '),
+        location: formatHousingLocations(summary.regions).summary,
         regions: summary.regions,
         opensOn: toDate(summary.opensAt),
         closesOn: toDate(summary.closesAt),

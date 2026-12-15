@@ -178,6 +178,13 @@ test('임대는 카탈로그의 supplyType과 지역을 쓴다', () => {
   assert.equal(n.location, '서울특별시 서초구');
 });
 
+test('임대 지역이 여러 곳이면 첫 지역과 나머지 개수만 쓴다', () => {
+  const regions = ['경기도 수원시', '경기도 안산시', '경기도 시흥시'];
+  const [n] = toCalendarNotices(input({ catalog: [{ ...rental, regions }] }));
+  assert.equal(n.location, '경기도 수원시 외 2곳');
+  assert.equal(n.regions.length, 3);
+});
+
 test('청약홈 분양은 applyhome 키, 접수 기간, SaleKind를 갖는다', () => {
   const [n] = toCalendarNotices(input({ sales: [applyhome] }));
   assert.equal(n.key, 'applyhome-100');

@@ -19,7 +19,7 @@ const links = [
 ] as const;
 
 const linkClass =
-  'text-hub-muted hover:bg-hub-row-hover aria-[current]:text-hub-accent relative flex min-h-11 items-center px-1.5 text-sm whitespace-nowrap font-semibold sm:min-h-16 sm:px-4';
+  'text-hub-muted hover:bg-hub-row-hover aria-[current]:text-hub-accent relative flex min-h-11 items-center px-1 text-sm whitespace-nowrap font-semibold min-[390px]:px-1.5 sm:min-h-16 sm:px-4';
 
 export default function SiteNavigation() {
   return (

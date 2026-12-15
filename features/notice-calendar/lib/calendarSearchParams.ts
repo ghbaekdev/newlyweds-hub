@@ -73,6 +73,55 @@ export function toCalendarSearch(view: CalendarView, today: string): URLSearchPa
   return result;
 }
 
+export function calendarHref(view: CalendarView, today: string) {
+  const search = toCalendarSearch(view, today).toString();
+  return search ? `${CALENDAR_PATH}?${search}` : CALENDAR_PATH;
+}
+
+/** YYYY-MM에 달을 더한다 */
+export function shiftMonth(month: string, amount: number) {
+  const [year, number] = month.split('-').map(Number);
+  return new Date(Date.UTC(year, number - 1 + amount, 1)).toISOString().slice(0, 7);
+}
+
+export function moveToMonth(view: CalendarView, month: string, today: string): CalendarView {
+  return { ...view, month, date: defaultDate(month, today) };
+}
+
+export function hasCalendarFilter({ kind, region, saved, conditions }: CalendarView) {
+  return Boolean(kind || region || saved || conditions);
+}
+
+export function clearCalendarFilters(view: CalendarView): CalendarView {
+  return { ...view, kind: null, region: null, saved: false, conditions: false };
+}
+
+type Availability = {
+  /** 일정이 있는 달의 범위 */
+  range: { from: string; to: string };
+  today: string;
+  /** 관심 공고를 아는지 */
+  canFilterSaved: boolean;
+  /** 맞춤 조건을 아는지 */
+  canFilterConditions: boolean;
+};
+
+/**
+ * 주소의 값 가운데 지금 쓸 수 있는 것만 남긴다. 관심 공고나 조건을 모를 때 그 필터를 켜 두면
+ * 공고가 이유 없이 모두 사라지므로 끈 것으로 본다. 일정이 없는 달은 이번 달로 바꾼다.
+ */
+export function usableCalendarView(
+  view: CalendarView,
+  { range, today, canFilterSaved, canFilterConditions }: Availability,
+): CalendarView {
+  const inRange = view.month >= range.from && view.month <= range.to;
+  return {
+    ...(inRange ? view : moveToMonth(view, today.slice(0, 7), today)),
+    saved: view.saved && canFilterSaved,
+    conditions: view.conditions && canFilterConditions,
+  };
+}
+
 export function filterCalendarNotices(
   notices: CalendarNotice[],
   view: Pick<CalendarView, 'kind' | 'region' | 'saved' | 'conditions'>,

@@ -1,4 +1,5 @@
 import type { CalendarNotice } from '@/features/notice-calendar/model/types';
+import NoticeCalendar from '@/features/notice-calendar/ui/NoticeCalendar';
 
 import PageHeading from '@/shared/ui/PageHeading';
 
@@ -17,7 +18,7 @@ type Props = {
   applyhomeMissing: boolean;
 };
 
-export default function NoticeCalendarView({ notices, fetchedAt, applyhomeMissing }: Props) {
+export default function NoticeCalendarView({ fetchedAt, applyhomeMissing, ...calendar }: Props) {
   return (
     <main className="hub-page">
       <div className="hub-container hub-page-content">
@@ -37,7 +38,7 @@ export default function NoticeCalendarView({ notices, fetchedAt, applyhomeMissin
             청약홈 공고를 불러오지 못했어요. 공급기관 공고만 보여드려요.
           </p>
         )}
-        <p>공고 {notices.length}건</p>
+        <NoticeCalendar {...calendar} />
       </div>
     </main>
   );

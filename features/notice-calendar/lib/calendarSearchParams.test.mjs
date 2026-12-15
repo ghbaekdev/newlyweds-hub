@@ -2,9 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  calendarHref,
   calendarSearchParams,
+  clearCalendarFilters,
   filterCalendarNotices,
+  hasCalendarFilter,
+  moveToMonth,
+  shiftMonth,
   toCalendarSearch,
+  usableCalendarView,
 } from './calendarSearchParams.ts';
 
 const today = '2026-12-15';
@@ -82,6 +88,103 @@ test('기본값은 주소에 쓰지 않는다', () => {
     toCalendarSearch({ ...defaults, conditions: true }, today).toString(),
     'conditions=on',
   );
+});
+
+test('주소로 쓰고 다시 읽으면 같은 화면이다', () => {
+  const views = [
+    defaults,
+    { ...defaults, date: '2026-12-20' },
+    { ...defaults, month: '2027-01', date: '2027-01-01' },
+    { ...defaults, month: '2027-01', date: '2027-01-15' },
+    { ...defaults, month: '2026-11', date: '2026-11-30', kind: '임대' },
+    {
+      month: '2027-02',
+      date: '2027-02-28',
+      kind: '분양',
+      region: '경기도',
+      saved: true,
+      conditions: true,
+    },
+  ];
+  for (const view of views) {
+    assert.deepEqual(calendarSearchParams(toCalendarSearch(view, today), today), view);
+  }
+});
+
+test('캘린더 주소: 기본 화면이면 경로만', () => {
+  assert.equal(calendarHref(defaults, today), '/calendar');
+  assert.equal(
+    calendarHref({ ...defaults, date: '2026-12-20', saved: true }, today),
+    '/calendar?date=2026-12-20&saved=on',
+  );
+});
+
+test('달 더하기는 해를 넘긴다', () => {
+  assert.equal(shiftMonth('2026-12', 1), '2027-01');
+  assert.equal(shiftMonth('2027-01', -1), '2026-12');
+  assert.equal(shiftMonth('2026-05', 1), '2026-06');
+});
+
+test('달을 옮기면 이번 달은 오늘, 다른 달은 1일을 고르고 필터는 남긴다', () => {
+  const view = { ...defaults, date: '2026-12-20', kind: '임대', saved: true };
+  assert.deepEqual(moveToMonth(view, '2027-01', today), {
+    ...view,
+    month: '2027-01',
+    date: '2027-01-01',
+  });
+  assert.equal(
+    moveToMonth({ ...view, month: '2027-01', date: '2027-01-09' }, '2026-12', today).date,
+    today,
+  );
+});
+
+test('필터 초기화는 달과 날짜를 남긴다', () => {
+  const view = {
+    month: '2027-01',
+    date: '2027-01-09',
+    kind: '분양',
+    region: '경기도',
+    saved: true,
+    conditions: true,
+  };
+  const cleared = clearCalendarFilters(view);
+  assert.deepEqual(cleared, { ...defaults, month: '2027-01', date: '2027-01-09' });
+  assert.equal(hasCalendarFilter(cleared), false);
+  for (const key of ['kind', 'region', 'saved', 'conditions']) {
+    assert.equal(hasCalendarFilter({ ...cleared, [key]: view[key] }), true, key);
+  }
+});
+
+test('쓸 수 없는 필터는 끈다', () => {
+  const view = { ...defaults, kind: '임대', saved: true, conditions: true };
+  const range = { from: '2026-10', to: '2027-03' };
+  const usable = (options) => usableCalendarView(view, { range, today, ...options });
+  assert.deepEqual(usable({ canFilterSaved: true, canFilterConditions: true }), view);
+  assert.deepEqual(usable({ canFilterSaved: false, canFilterConditions: true }), {
+    ...view,
+    saved: false,
+  });
+  assert.deepEqual(usable({ canFilterSaved: true, canFilterConditions: false }), {
+    ...view,
+    conditions: false,
+  });
+});
+
+test('일정이 있는 범위 밖의 달은 이번 달로 바꾼다', () => {
+  const usable = (month) =>
+    usableCalendarView(
+      { ...defaults, month, date: `${month}-07`, region: '경기도' },
+      {
+        range: { from: '2026-10', to: '2027-03' },
+        today,
+        canFilterSaved: true,
+        canFilterConditions: true,
+      },
+    );
+  assert.deepEqual(usable('2030-01'), { ...defaults, region: '경기도' });
+  assert.deepEqual(usable('2026-09'), { ...defaults, region: '경기도' });
+  assert.equal(usable('2026-10').date, '2026-10-07');
+  assert.equal(usable('2027-03').date, '2027-03-07');
 });
 
 const notice = (key, kind, regions, saved, matchesConditions) => ({

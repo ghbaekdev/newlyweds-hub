@@ -9,7 +9,7 @@ export type CalendarNotice = {
   href: string;
   kind: MyhomeKind;
   title: string;
-  /** 임대는 카탈로그의 supplyType, 청약홈 분양은 SaleKind. 없으면 null */
+  /** 임대는 카탈로그의 supplyType, 분양(청약홈·카탈로그)은 SaleKind. 없으면 null */
   typeLabel: string | null;
   location: string;
   /** '시도|시군구' 또는 '시도' */

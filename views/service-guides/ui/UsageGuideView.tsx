@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
+import CalendarSample from '@/widgets/feature-samples/ui/CalendarSample';
 import ConditionMatchSample from '@/widgets/feature-samples/ui/ConditionMatchSample';
 import MapSample from '@/widgets/feature-samples/ui/MapSample';
 import NoticeListSample from '@/widgets/feature-samples/ui/NoticeListSample';
@@ -14,6 +15,7 @@ const toc = [
   { id: 'guide-notices', label: '공고 찾기' },
   { id: 'guide-conditions', label: '내 조건 등록하기' },
   { id: 'guide-map', label: '지도로 보기' },
+  { id: 'guide-calendar', label: '캘린더로 보기' },
   { id: 'guide-saved', label: '관심 공고 저장하기' },
   { id: 'guide-faq', label: '자주 묻는 질문' },
 ];
@@ -141,11 +143,29 @@ export default function UsageGuideView() {
           </GuideSection>
 
           <GuideSection
+            id="guide-calendar"
+            title="캘린더로 보기"
+            summary="접수 시작일과 마감일을 달력에서 한눈에 볼 때 써요."
+            steps={[
+              <>
+                <GuideLink href="/calendar">캘린더</GuideLink>를 열고 보고 싶은 달로 옮겨요. 숫자는
+                그날 접수를 시작하거나 마감하는 공고 수예요.
+              </>,
+              <>날짜를 누르면 그날의 공고 목록이 나와요.</>,
+              <>
+                <b>관심 공고만</b>이나 <b>내 조건에 맞는 공고만</b>을 켜서 필요한 일정만 남겨요.
+              </>,
+            ]}
+          >
+            <CalendarSample />
+          </GuideSection>
+
+          <GuideSection
             id="guide-saved"
             title="관심 공고 저장하기"
-            summary="다시 볼 임대 공고를 저장해 두면 마이페이지에서 모아 볼 수 있어요."
+            summary="다시 볼 공고를 저장해 두면 마이페이지에서 모아 볼 수 있어요."
             steps={[
-              <>임대 목록이나 공고 상세에서 책갈피 버튼을 눌러요.</>,
+              <>임대 목록이나 임대·분양 공고 상세에서 책갈피 버튼을 눌러요.</>,
               <>
                 마이페이지의 <b>관심 공고</b>에서 접수 상태와 공고문이 바뀌었는지 확인해요.
               </>,

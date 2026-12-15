@@ -1,6 +1,7 @@
 import { ArrowRight, Check } from 'lucide-react';
 import Link from 'next/link';
 
+import CalendarSample from '@/widgets/feature-samples/ui/CalendarSample';
 import ConditionMatchSample from '@/widgets/feature-samples/ui/ConditionMatchSample';
 import MapSample from '@/widgets/feature-samples/ui/MapSample';
 import NoticeListSample from '@/widgets/feature-samples/ui/NoticeListSample';
@@ -98,6 +99,25 @@ export default function ServiceIntroView() {
             </Link>
           </div>
           <MapSample />
+        </section>
+
+        <section aria-labelledby="about-calendar" className={splitClass}>
+          <div>
+            <h2 id="about-calendar" className={headingClass}>
+              언제 신청하는지 캘린더에서
+            </h2>
+            <p className={bodyClass}>
+              접수를 시작하고 마감하는 날을 달력에 표시해요. 관심 공고로 저장한 공고의 일정은 별로
+              따로 보여드려요.
+            </p>
+            <Link
+              href="/calendar"
+              className="hub-source-link mt-3 inline-flex min-h-11 items-center font-semibold"
+            >
+              캘린더 열기
+            </Link>
+          </div>
+          <CalendarSample />
         </section>
 
         <section aria-labelledby="about-start">

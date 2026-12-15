@@ -155,7 +155,7 @@ function CalendarCell({ className, children, ...props }: DayButtonProps) {
       className={cn(
         'hover:bg-hub-row-hover focus-visible:outline-ring flex min-h-14 w-full min-w-0 cursor-pointer flex-col items-center gap-0.5 rounded-lg py-1 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 sm:min-h-26 sm:items-stretch sm:gap-1 sm:px-1.5 sm:pt-1.5 sm:pb-2',
         modifiers.selected && 'bg-hub-filter-blue-surface hover:bg-hub-filter-blue-surface',
-        modifiers.outside && 'text-[#6b7684]',
+        modifiers.outside && 'hover:text-hub-muted text-[#6b7684]',
         className,
       )}
     >

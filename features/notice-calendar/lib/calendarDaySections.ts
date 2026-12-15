@@ -25,8 +25,11 @@ export function daySections(day: CalendarDay | undefined): Section[] {
   ].filter(({ rows }) => rows.length > 0);
 }
 
-/** 제목 앞의 [정정공고]·(지역) 같은 머리말과 연도 */
-const TITLE_PREFIX = /^(?:\s*(?:\[[^\]]*\]|\([^)]*\)))*\s*(?:(?:20)?\d{2}년도?\s+)?/;
+/**
+ * 제목 앞의 [정정공고]·(지역) 같은 머리말과 연도.
+ * 두 자리는 21~29년만 연도로 본다. 10년·20년·30년·50년은 임대 기간이라 남긴다.
+ */
+const TITLE_PREFIX = /^(?:\s*(?:\[[^\]]*\]|\([^)]*\)))*\s*(?:(?:20\d{2}|2[1-9])년도?\s+)?/;
 
 /** 칸이 좁아 공고를 구별해 주지 않는 앞부분은 뺀다. 남는 글자가 없으면 그대로 둔다 */
 function shortTitle(title: string) {

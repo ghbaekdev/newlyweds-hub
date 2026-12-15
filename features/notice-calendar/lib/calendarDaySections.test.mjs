@@ -90,3 +90,16 @@ test('칸의 단계와 공고 이름은 짧게 쓴다', () => {
   ]);
   assert.deepEqual(short('특별공급 시작', '[공고]'), ['특별공급 시작', '[공고]']);
 });
+
+test('칸의 공고 이름에서 연도만 빼고 임대 기간은 남긴다', () => {
+  const title = (value) =>
+    cellStages([{ notice: notice('a', value), label: '1순위' }]).shown[0].title;
+  for (const term of ['10년', '20년', '30년', '50년']) {
+    const name = `${term} 공공임대주택 예비입주자 모집`;
+    assert.equal(title(name), name);
+    assert.equal(title(`[정정공고] 2026년 ${name}`), name);
+  }
+  for (const year of ['2026년', '2026년도', '26년', '26년도', '2030년']) {
+    assert.equal(title(`${year} 행복주택 입주자 모집`), '행복주택 입주자 모집', year);
+  }
+});

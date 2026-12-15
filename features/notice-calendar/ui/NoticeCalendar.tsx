@@ -5,13 +5,12 @@ import { startTransition, useOptimistic } from 'react';
 
 import { loginPath } from '@/shared/lib/auth/loginPath';
 
-import { calendarDays, calendarMonthRange } from '../lib/calendarDays';
+import { calendarDays, calendarMonthRange, isMonthFilteredOut } from '../lib/calendarDays';
 import {
   calendarHref,
   calendarSearchParams,
   clearCalendarFilters,
   filterCalendarNotices,
-  hasCalendarFilter,
   moveToMonth,
   usableCalendarView,
 } from '../lib/calendarSearchParams';
@@ -53,8 +52,7 @@ export default function NoticeCalendar({
   // 주소가 바뀌기를 기다리지 않고 먼저 그린다. 방향키로 달을 넘길 때 초점이 새 달의 날짜로 이어진다.
   const [view, setView] = useOptimistic(urlView);
   const days = calendarDays(filterCalendarNotices(notices, view));
-  const monthFilteredOut =
-    hasCalendarFilter(view) && ![...days.keys()].some((date) => date.startsWith(view.month));
+  const monthFilteredOut = isMonthFilteredOut(calendarDays(notices), days, view.month);
 
   function changeView(next: CalendarView) {
     startTransition(() => {

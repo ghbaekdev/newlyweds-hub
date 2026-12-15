@@ -7,6 +7,7 @@ import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButt
 import { AuthProvider, AuthProviderLabel } from '@/entities/accounts/model/types';
 import type { HouseholdProfile } from '@/entities/household-profiles/model/types';
 import { ApplicationStatus } from '@/entities/housing-notices/model/applicationStatus';
+import { SaleStatus } from '@/entities/sale-notices/model/types';
 import type { SavedNoticeRow } from '@/entities/saved-housing-notices/model/savedNoticeRow';
 
 import { cn } from '@/shared/lib/cn';
@@ -92,7 +93,9 @@ export default function MyPageView({ provider, household, saved, draftVersion }:
               ) : (
                 <ul className="divide-hub-line divide-y">
                   {saved.map((notice) => {
-                    const closed = notice.status === ApplicationStatus.CLOSED;
+                    const closed =
+                      notice.status === ApplicationStatus.CLOSED ||
+                      notice.status === SaleStatus.CLOSED;
                     const officialUrl =
                       notice.official_url &&
                       URL.canParse(notice.official_url) &&
@@ -117,7 +120,7 @@ export default function MyPageView({ provider, household, saved, draftVersion }:
                               {notice.status}
                             </span>
                             <span className={cn(chipClass, 'bg-hub-soft text-hub-muted')}>
-                              공공{notice.kind}
+                              {notice.kindLabel}
                             </span>
                             {notice.correction && (
                               <span className={cn(chipClass, 'bg-hub-soft text-hub-muted')}>

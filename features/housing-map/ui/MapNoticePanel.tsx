@@ -28,6 +28,8 @@ type Props = {
   onBack: () => void;
   /** 저장 버튼 자리. 저장할 수 없는 공고면 비운다. */
   saveAction?: ReactNode;
+  /** "캘린더에서 보기" 자리. 날짜를 모르는 공고면 비운다. */
+  calendarLink?: ReactNode;
   /** 내 조건이 신혼부부면 임대의 공급 유형을 '신혼'이 든 유형으로 먼저 고른다. */
   preferNewlywed: boolean;
   /** 한국 날짜 YYYY-MM-DD */
@@ -61,6 +63,7 @@ export default function MapNoticePanel({
   onPlaceChange,
   onBack,
   saveAction,
+  calendarLink,
   preferNewlywed,
   today,
 }: Props) {
@@ -270,7 +273,8 @@ export default function MapNoticePanel({
         )}
       </div>
 
-      <div className="border-hub-line flex shrink-0 gap-2 border-t px-5 py-3">
+      {/* 세 버튼이 한 줄에 들어가지 않으면 공고 상세 보기가 아랫줄을 채운다. */}
+      <div className="border-hub-line flex shrink-0 flex-wrap gap-2 border-t px-5 py-3 whitespace-nowrap *:grow *:rounded-lg">
         {current.position && (
           <Button
             asChild
@@ -286,6 +290,7 @@ export default function MapNoticePanel({
             </a>
           </Button>
         )}
+        {calendarLink}
         <Button
           asChild
           variant="primary"

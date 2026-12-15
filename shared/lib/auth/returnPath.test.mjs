@@ -41,3 +41,11 @@ test('falls back for external, ambiguous, and unlisted destinations', () => {
     assert.equal(getReturnPath(path), '/my-page');
   }
 });
+
+test('캘린더로 돌아갈 수 있다', () => {
+  assert.equal(
+    getReturnPath('/calendar?month=2027-01&saved=on'),
+    '/calendar?month=2027-01&saved=on',
+  );
+  assert.equal(getReturnPath('/calendar/x'), '/my-page');
+});

@@ -1,0 +1,100 @@
+import { connection } from 'next/server';
+import { Suspense } from 'react';
+
+import NoticeCalendarLoading from '@/views/notice-calendars/ui/NoticeCalendarLoading';
+import NoticeCalendarView from '@/views/notice-calendars/ui/NoticeCalendarView';
+
+import { emptyMapFilters, toMapSearch } from '@/features/housing-map/lib/mapSearchParams';
+import { toMapNotices } from '@/features/housing-map/lib/toMapNotices';
+import { toCalendarNotices } from '@/features/notice-calendar/lib/toCalendarNotices';
+
+import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
+import { getGeocodedAddresses } from '@/entities/geocoded-addresses/api/getGeocodedAddresses';
+import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
+import { getHousingDetails } from '@/entities/housing-notices/api/getHousingDetails';
+import { getHousingLocations } from '@/entities/housing-notices/api/getHousingLocations';
+import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
+import { toCurrentSavedSlugs } from '@/entities/housing-notices/lib/toCurrentSavedSlugs';
+import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
+import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
+
+import { koreanToday } from '@/shared/lib/koreanToday';
+
+import { pageMetadata } from '../_lib/seo';
+
+export const metadata = pageMetadata(
+  '/calendar',
+  '공고 캘린더',
+  '임대·분양 공고의 접수 시작일과 마감일을 달력에서 확인하세요.',
+);
+
+export default function Page() {
+  return (
+    <Suspense fallback={<NoticeCalendarLoading />}>
+      <NoticeCalendar />
+    </Suspense>
+  );
+}
+
+async function NoticeCalendar() {
+  // 상세·위치·분양·주소 사전을 못 불러와도 카탈로그만으로 화면은 연다.
+  const [now, catalog, details, locations, snapshot, geocoded, account] = await Promise.all([
+    requestTime(),
+    getMyhomeCatalog(),
+    getHousingDetails().catch(() => []),
+    getHousingLocations().catch(() => []),
+    getSaleSnapshot().catch(() => null),
+    getGeocodedAddresses().catch(() => []),
+    getCurrentAccount(),
+  ]);
+  if (!catalog) throw new Error('주택 공고 목록이 없어요.');
+  const [saved, household] = account
+    ? await Promise.all([
+        getSavedHousingNotices(account.id).catch(() => undefined),
+        getHouseholdProfile(account.id).catch(() => undefined),
+      ])
+    : [[], null];
+
+  const savedSlugs = toCurrentSavedSlugs(catalog.notices, saved ?? []);
+  // 지도에 올라가는 공고만 지도 링크를 갖는다.
+  const mapHrefs = new Map(
+    toMapNotices({
+      catalog: catalog.notices,
+      facts: details,
+      locations,
+      snapshot,
+      geocoded,
+      household: null,
+      savedSlugs: [],
+      now,
+    }).map(({ key }) => [key, `/map?${toMapSearch(emptyMapFilters, { notice: key, place: 0 })}`]),
+  );
+
+  const notices = toCalendarNotices({
+    catalog: catalog.notices,
+    facts: details,
+    snapshot,
+    household: household ?? null,
+    savedSlugs,
+    mapHrefs,
+    now,
+  });
+
+  return (
+    <NoticeCalendarView
+      notices={notices}
+      today={koreanToday(now)}
+      fetchedAt={snapshot?.fetchedAt ?? catalog.fetchedAt}
+      signedIn={Boolean(account)}
+      hasConditions={Boolean(household)}
+      conditionsFailed={household === undefined}
+      savedFailed={saved === undefined}
+      applyhomeMissing={!snapshot}
+    />
+  );
+}
+
+async function requestTime() {
+  await connection();
+  return Date.now();
+}

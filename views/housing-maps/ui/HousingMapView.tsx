@@ -17,6 +17,8 @@ import MapFilterBar from '@/features/housing-map/ui/MapFilterBar';
 import MapNoticeList from '@/features/housing-map/ui/MapNoticeList';
 import MapNoticePanel, { MAP_NOTICE_TITLE_ID } from '@/features/housing-map/ui/MapNoticePanel';
 import MapSheet from '@/features/housing-map/ui/MapSheet';
+import { noticeCalendarPath } from '@/features/notice-calendar/lib/noticeCalendarPath';
+import NoticeCalendarLink from '@/features/notice-calendar/ui/NoticeCalendarLink';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
@@ -89,6 +91,7 @@ export default function HousingMapView({
   const [expanded, setExpanded] = useState(false);
   const [focusTarget, setFocusTarget] = useState<FocusTarget>(null);
   const { selected } = map;
+  const calendarHref = selected && noticeCalendarPath(selected.notice, today);
 
   useEffect(() => {
     if (!focusTarget) return;
@@ -235,10 +238,12 @@ export default function HousingMapView({
                     slug={selected.notice.key}
                     saved={selected.notice.saved}
                     signedIn={signedIn}
+                    loginNext={selected.notice.href}
                     compact
                   />
                 )
               }
+              calendarLink={calendarHref && <NoticeCalendarLink href={calendarHref} />}
               preferNewlywed={preferNewlywed}
               today={today}
             />

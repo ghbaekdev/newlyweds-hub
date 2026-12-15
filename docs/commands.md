@@ -139,6 +139,10 @@ node --env-file=.env.local scripts/geocode/sync.mjs --dry-run  # 조회만 하�
 5. `node --env-file=.env.local scripts/geocode/sync.mjs`를 한 번 실행해 청약홈 분양과 이미 게시된 주소를 사전에 채운다(먼저 `--dry-run`으로 확인해도 된다). 이후에는 **Sync Myhome notices**가 매일 실행한다.
 6. Muse 재정리를 지켜본다. `housing_detail_submissions`의 게시·거절과 실행 요약의 대조 결과를 보고, 카카오 쿼터 사용량을 확인한다. 재정리가 끝나면 `HOUSING_DAILY_LIMIT`을 원래 값으로 돌린다.
 
+## 분양 공고 저장·캘린더 배포 순서
+
+분양 공고(`applyhome-<id>`)를 관심 공고로 저장하려면 `saved_housing_notices`의 `notice_slug` 제약이 넓어져야 한다. 순서가 바뀌면 분양 저장이 제약 조건에 걸려 실패한다. Supabase 대시보드의 SQL Editor에서 `supabase/migrations/20261215000300_saved_sale_notices.sql`을 적용한 뒤 배포한다. `supabase db push`는 쓰지 않는다. 분양 공고가 저장된 뒤 코드를 이전 버전으로 되돌리면 그 공고는 마이페이지에 `확인 필요`로 남고, 새 코드를 다시 배포할 때까지 해제할 수 없다.
+
 ## Muse 예약으로 공고 상세 정리
 
 GitHub Actions가 원문 주소와 해시를 카탈로그에 올리면, Muse 예약이 사이트의 대기 목록을 읽고 공고를 정리해 다시 보낸다. 사이트는 형식과 상식만 검사해 바로 게시한다.

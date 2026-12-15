@@ -400,20 +400,60 @@ test('conditions: rental by assessment, sale by region marks', () => {
   }
 });
 
-test('only rentals are savable and saved follows savedSlugs', () => {
-  const notices = toMapNotices(
-    placed({
-      sales: [applyhome],
-      geocoded: [found(브릭스.address), found(applyhome.address)],
-      savedSlugs: [rental.slug, 'applyhome-1', '1'],
+test('임대의 저장 여부는 savedSlugs를 따른다', () => {
+  const [saved] = toMapNotices(placed({ savedSlugs: [rental.slug] }));
+  assert.equal(saved.savable, true);
+  assert.equal(saved.saved, true);
+  assert.equal(toMapNotices(placed({}))[0].saved, false);
+});
+
+const saleOf = (fields) => toMapNotices(input({ geocoded: [found(applyhome.address)], ...fields }));
+
+test('청약홈 분양은 저장할 수 있고 청약홈 키로 저장 여부를 안다', () => {
+  const [notice] = saleOf({ sales: [applyhome], savedSlugs: ['applyhome-1'] });
+  assert.equal(notice.key, 'applyhome-1');
+  assert.equal(notice.savable, true);
+  assert.equal(notice.saved, true);
+});
+
+test('묶인 카탈로그 slug로 저장한 청약홈 분양도 저장된 것으로 본다', () => {
+  const linked = { ...applyhome, catalogSlugs: [catalogSale.slug] };
+  const [notice] = saleOf({
+    catalog: [catalogSale],
+    sales: [linked],
+    savedSlugs: [catalogSale.slug],
+  });
+  assert.equal(notice.key, 'applyhome-1');
+  assert.equal(notice.savable, true);
+  assert.equal(notice.saved, true);
+});
+
+test('청약홈에 없는 카탈로그 분양은 자기 slug로 저장 여부를 안다', () => {
+  const [notice] = toMapNotices(
+    input({
+      catalog: [catalogSale],
+      locations: [row(catalogSale, 2, [브릭스])],
+      geocoded: [found(브릭스.address)],
+      savedSlugs: [catalogSale.slug],
     }),
   );
-  const byKind = Object.fromEntries(notices.map((n) => [n.kind, n]));
-  assert.equal(byKind['임대'].savable, true);
-  assert.equal(byKind['임대'].saved, true);
-  assert.equal(byKind['분양'].savable, false);
-  assert.equal(byKind['분양'].saved, false);
-  assert.equal(toMapNotices(placed({}))[0].saved, false);
+  assert.equal(notice.key, 'lh-1');
+  assert.equal(notice.savable, true);
+  assert.equal(notice.saved, true);
+});
+
+test('저장하지 않은 분양은 saved가 false다', () => {
+  const [notice] = saleOf({ sales: [applyhome], savedSlugs: [rental.slug, '1'] });
+  assert.equal(notice.savable, true);
+  assert.equal(notice.saved, false);
+  const [catalogNotice] = toMapNotices(
+    input({
+      catalog: [catalogSale],
+      locations: [row(catalogSale, 2, [브릭스])],
+      geocoded: [found(브릭스.address)],
+    }),
+  );
+  assert.equal(catalogNotice.saved, false);
 });
 
 test('a rental takes its tenure from the details, a sale is 분양', () => {

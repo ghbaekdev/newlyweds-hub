@@ -35,7 +35,10 @@ export default function CalendarDayPanel({
   const sections = daySections(day);
 
   return (
-    <section aria-labelledby="calendar-day-heading" className="min-w-0">
+    <section
+      aria-labelledby="calendar-day-heading"
+      className="min-w-0 lg:sticky lg:top-0 lg:-mx-3 lg:max-h-dvh lg:self-start lg:overflow-y-auto lg:px-3 lg:pb-6"
+    >
       <div aria-live="polite" className="mb-4 lg:mt-2">
         <h2
           id="calendar-day-heading"

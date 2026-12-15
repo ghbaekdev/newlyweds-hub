@@ -22,14 +22,14 @@ export default function NoticeCalendarLoading() {
                 <Skeleton className="h-6 w-32" />
               </div>
               <div className="border-hub-line grid grid-cols-7 overflow-hidden rounded-lg border">
-                <div className="bg-hub-filter-surface col-span-7 h-7 sm:h-8" />
+                <div className="bg-hub-filter-surface col-span-7 h-7 lg:h-8" />
                 {days.map((day) => (
                   <div
                     key={day}
-                    className="border-hub-line flex min-h-14 flex-col items-center gap-2 border-t border-l py-1 nth-[7n+2]:border-l-0 sm:min-h-33 sm:items-start sm:px-1.5 sm:pt-1.5 sm:pb-2"
+                    className="border-hub-line flex min-h-18 flex-col items-center gap-2 border-t border-l py-1 nth-[7n+2]:border-l-0 lg:min-h-64 lg:items-start lg:px-1 lg:pt-1.5"
                   >
                     <Skeleton className="size-7 rounded-full" />
-                    <Skeleton className="h-3 w-5 sm:w-3/4" />
+                    <Skeleton className="h-3 w-8 lg:w-3/4" />
                   </div>
                 ))}
               </div>

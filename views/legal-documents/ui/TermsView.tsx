@@ -196,7 +196,7 @@ export default function TermsView() {
       <LegalSection title="제13조 문의와 분쟁 해결">
         <ol>
           <li>
-            서비스에 관한 문의와 오류 제보는{' '}
+            서비스에 관한 문의와 오류 제보는 <Link href="/contact">문의하기</Link> 화면이나{' '}
             <a href={`mailto:${brand.contactEmail}`}>{brand.contactEmail}</a>로 받습니다.
           </li>
           <li>

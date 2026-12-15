@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
     return [{ source: '/housing/map', destination: '/map', permanent: true }];
   },
   logging: {
+    // 개발 서버가 서버 액션 인자(문의 이메일·내용 등)를 로그에 찍지 않게 한다.
+    serverFunctions: false,
     incomingRequests: {
       ignore: [/\/auth\/callback(?:[/?]|$)/, /\/my-page\/withdrawal\/verify\/callback(?:[/?]|$)/],
     },

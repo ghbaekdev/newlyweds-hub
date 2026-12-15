@@ -42,6 +42,11 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           }}
         />
         <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-M27S2BFL" />
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1790049072585669"
+          crossOrigin="anonymous"
+        />
       </head>
       <body className="flex min-h-full flex-col">
         <a

@@ -54,10 +54,7 @@ export default function CalendarMonth({
     <section aria-label="월간 달력" className="min-w-0">
       <div className="mb-1 flex flex-wrap items-center justify-between gap-x-4">
         <div className="flex items-center">
-          <h2
-            className="mr-1 min-w-30 text-xl font-bold tracking-[-0.02em] tabular-nums"
-            aria-live="polite"
-          >
+          <h2 className="mr-1 min-w-30 text-xl font-bold tracking-[-0.02em] tabular-nums">
             {monthLabel(month)}
           </h2>
           <Button

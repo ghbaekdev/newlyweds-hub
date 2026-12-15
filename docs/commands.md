@@ -141,7 +141,7 @@ node --env-file=.env.local scripts/geocode/sync.mjs --dry-run  # 조회만 하�
 
 ## 분양 공고 저장·캘린더 배포 순서
 
-분양 공고(`applyhome-<id>`)를 관심 공고로 저장하려면 `saved_housing_notices`의 `notice_slug` 제약이 넓어져야 한다. 순서가 바뀌면 분양 저장이 제약 조건에 걸려 실패한다. Supabase 대시보드의 SQL Editor에서 `supabase/migrations/20261215000300_saved_sale_notices.sql`을 적용한 뒤 배포한다. `supabase db push`는 쓰지 않는다.
+분양 공고(`applyhome-<id>`)를 관심 공고로 저장하려면 `saved_housing_notices`의 `notice_slug` 제약이 넓어져야 한다. 순서가 바뀌면 분양 저장이 제약 조건에 걸려 실패한다. Supabase 대시보드의 SQL Editor에서 `supabase/migrations/20261215000300_saved_sale_notices.sql`을 적용한 뒤 배포한다. `supabase db push`는 쓰지 않는다. 분양 공고가 저장된 뒤 코드를 이전 버전으로 되돌리면 그 공고는 마이페이지에 `확인 필요`로 남고, 새 코드를 다시 배포할 때까지 해제할 수 없다.
 
 ## Muse 예약으로 공고 상세 정리
 

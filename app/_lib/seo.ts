@@ -13,6 +13,7 @@ export const publicPaths = [
   '/housing/sales',
   '/map',
   '/calendar',
+  '/contact',
   '/terms',
   '/privacy',
 ] as const;

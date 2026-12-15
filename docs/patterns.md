@@ -75,6 +75,25 @@ app/{route}/page.tsx                      — 같은 컴포넌트를 Suspense fa
 - `loading.tsx`는 하위 경로까지 감싼다. 하위 경로의 모양이 다르면 route group으로 나눈다(예: `app/my-page/(overview)/loading.tsx`).
 - 버튼이 요청을 기다리는 동안은 `<Button pending>`으로 스피너를 띄운다. 저장 뒤 `router.push`·`router.refresh`는 `useTransition`으로 감싸 이동이 끝날 때까지 pending을 유지한다.
 
+## 입력 폼 패턴
+
+새 폼은 react-hook-form + zod + `shared/ui/Field`로 만든다. 기존 `useActionState` 폼은 고칠 이유가 있을 때 옮긴다.
+
+```
+entities/{domain}/model/{domain}Schema.ts      — 저장하는 값의 zod 스키마. 한도는 DB check와 맞춘다
+entities/{domain}/api/create{Domain}.ts        — server-only 저장
+features/{domain}-forms/model/*FormSchema.ts   — 엔티티 스키마에 동의처럼 폼에서만 쓰는 값을 extend
+features/{domain}-forms/model/submit*.ts       — 서버 액션. unknown을 받아 같은 스키마로 다시 검증
+features/{domain}-forms/model/use*Form.ts      — useForm, 제출·성공·실패 상태
+features/{domain}-forms/ui/*Form.tsx           — Controller로 Field와 입력을 잇는다
+```
+
+- `form.formState`와 `form.watch`는 React Compiler가 캐시할 수 있으므로 `useFormState`와 `useWatch`로 읽는다.
+- 버튼이 비활성으로 바뀌기 전의 연속 제출은 `useRef`로 막는다.
+- 로그인 없이 받는 폼은 서버 액션에서 횟수를 제한하고, 입력값은 로그에 남기지 않는다.
+
+Canonical example: `/contact` (`features/inquiry-forms`)
+
 ## Feature model / lib 분리
 
 - `features/{domain}/model/`: 상태 훅, fetch 훅, 기능 전용 타입·상수

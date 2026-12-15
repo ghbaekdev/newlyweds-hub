@@ -19,9 +19,9 @@ export default function SiteFooter() {
           <Link href="/privacy" className={`${linkClass} text-hub-ink font-semibold`}>
             개인정보처리방침
           </Link>
-          <a href={`mailto:${brand.contactEmail}`} className={linkClass}>
+          <Link href="/contact" className={linkClass}>
             문의하기
-          </a>
+          </Link>
         </nav>
         <p className="mt-3 max-w-[46rem] leading-relaxed">
           {brand.name}은 개인이 운영하는 독립 서비스예요. 주택 공급기관이나 청약 접수기관이 아니며,

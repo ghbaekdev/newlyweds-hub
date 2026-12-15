@@ -78,6 +78,7 @@ app → views → widgets → features → entities → shared
 | `accounts`·`account-sessions` (로그인)                  | ✓        | ✓        | —       | ✓     | `/login`, `/auth/*`                                                |
 | `account-withdrawals` (탈퇴)                            | ✓        | ✓        | —       | ✓     | `/my-page/withdrawal/*`                                            |
 | `legal-documents`·`site-footers` (약관·방침, 공통 푸터) | —        | —        | ✓       | ✓     | `/terms`, `/privacy`                                               |
+| `inquiries` (문의하기)                                  | ✓        | ✓        | —       | ✓     | `/contact`                                                         |
 
 ## Important Paths
 

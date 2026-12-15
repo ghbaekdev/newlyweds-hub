@@ -1,5 +1,5 @@
-import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
-import { createContext, useContext } from 'react';
+import { ChevronDown, ChevronLeft, ChevronRight, Star } from 'lucide-react';
+import { createContext, useContext, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Day, DayButton, DayPicker, Week } from 'react-day-picker';
 import type { DayButtonProps, DayProps, WeekProps } from 'react-day-picker';
@@ -8,7 +8,7 @@ import { ko } from 'react-day-picker/locale/ko';
 import { cn } from '@/shared/lib/cn';
 import Button from '@/shared/ui/Button';
 
-import { noticeSpans, weekBars } from '../lib/calendarBars';
+import { isFoldableWeek, noticeSpans, weekBars } from '../lib/calendarBars';
 import type { NoticeSpan } from '../lib/calendarBars';
 import type { CalendarDay } from '../lib/calendarDays';
 import { cellLabel, monthLabel } from '../lib/calendarDayText';
@@ -44,7 +44,18 @@ const CellContext = createContext<{
   days: Map<string, CalendarDay>;
   spans: NoticeSpan[];
   today: string;
-}>({ days: new Map(), spans: [], today: '' });
+  month: string;
+  /** 펼쳐 둔 지난주의 첫날 */
+  openWeeks: string[];
+  onToggleWeek: (firstDate: string) => void;
+}>({
+  days: new Map(),
+  spans: [],
+  today: '',
+  month: '',
+  openWeeks: [],
+  onToggleWeek: () => {},
+});
 const components = { Day: CalendarDayCell, DayButton: CalendarCell, Week: CalendarWeek };
 
 /** 한 달 격자. 방향키 이동과 선택은 DayPicker가 맡고 칸 내용만 바꿔 그린다. */
@@ -59,6 +70,16 @@ export default function CalendarMonth({
   onMonthChange,
   onDateChange,
 }: Props) {
+  const [openWeeks, setOpenWeeks] = useState<string[]>([]);
+
+  function toggleWeek(firstDate: string) {
+    setOpenWeeks((weeks) =>
+      weeks.includes(firstDate)
+        ? weeks.filter((week) => week !== firstDate)
+        : [...weeks, firstDate],
+    );
+  }
+
   return (
     <section aria-label="월간 달력" className="min-w-0">
       <div className="mb-1 flex flex-wrap items-center justify-between gap-x-4">
@@ -114,7 +135,16 @@ export default function CalendarMonth({
           </li>
         </ul>
       </div>
-      <CellContext value={{ days, spans: noticeSpans(notices), today }}>
+      <CellContext
+        value={{
+          days,
+          spans: noticeSpans(notices),
+          today,
+          month,
+          openWeeks,
+          onToggleWeek: toggleWeek,
+        }}
+      >
         <DayPicker
           mode="single"
           required
@@ -152,31 +182,56 @@ export default function CalendarMonth({
 }
 
 /** 줄을 grid로 그리면 표의 줄 역할이 사라질 수 있어 역할을 직접 적는다. 막대는 날짜 칸 위에 겹쳐 놓는다. */
-function CalendarWeek({ children, ...props }: WeekProps) {
-  const { spans, today } = useContext(CellContext);
-  const { bars, lanes } = weekBars(
-    spans,
-    props.week.days.map(({ isoDate }) => isoDate),
-  );
-  const rows = ['2.5rem', lanes > 0 && `repeat(${lanes}, 2rem)`, 'minmax(0.5rem, 1fr)'];
+function CalendarWeek({ children, className, ...props }: WeekProps) {
+  const { spans, today, month, openWeeks, onToggleWeek } = useContext(CellContext);
+  const dates = props.week.days.map(({ isoDate }) => isoDate);
+  const { bars, lanes } = weekBars(spans, dates);
+  const foldable = isFoldableWeek(dates, month, today);
+  const folded = foldable && !openWeeks.includes(dates[0]);
+  const count = new Set(bars.map(({ notice }) => notice.key)).size;
+  const rows = [
+    '2.5rem',
+    !folded && lanes > 0 && `repeat(${lanes}, 2rem)`,
+    foldable && count > 0 ? '2.25rem' : 'minmax(0.5rem, 1fr)',
+  ];
 
   return (
     <Week
       role="row"
       {...props}
+      className={cn(className, foldable && 'lg:min-h-0')}
       style={{ '--week-rows': rows.filter(Boolean).join(' ') } as CSSProperties}
     >
       {children}
       {/* 같은 내용이 날짜 칸의 이름과 선택한 날 목록에 있어 보조 기술에는 숨긴다 */}
-      <td aria-hidden="true" className="hidden lg:contents">
-        {bars.map((bar) => (
-          <CalendarBar
-            key={`${bar.notice.key}-${bar.label}-${bar.from}`}
-            bar={bar}
-            past={bar.to < today}
-          />
-        ))}
-      </td>
+      {!folded && (
+        <td aria-hidden="true" className="hidden lg:contents">
+          {bars.map((bar) => (
+            <CalendarBar
+              key={`${bar.notice.key}-${bar.label}-${bar.from}`}
+              bar={bar}
+              past={bar.to < today}
+            />
+          ))}
+        </td>
+      )}
+      {foldable && count > 0 && (
+        <td
+          colSpan={7}
+          style={{ gridColumn: '1 / -1', gridRow: folded ? 2 : lanes + 2 }}
+          className="relative hidden lg:flex"
+        >
+          <Button
+            type="button"
+            aria-expanded={!folded}
+            onClick={() => onToggleWeek(dates[0])}
+            className="bg-hub-filter-surface text-hub-muted hover:bg-hub-filter-hover focus-visible:outline-ring flex w-full cursor-pointer items-center justify-center gap-1 text-[0.8125rem] font-semibold tabular-nums focus-visible:outline-2 focus-visible:-outline-offset-2"
+          >
+            {folded ? `지난 공고 ${count}건 보기` : '지난 공고 접기'}
+            <ChevronDown aria-hidden="true" className={cn('size-4', !folded && 'rotate-180')} />
+          </Button>
+        </td>
+      )}
     </Week>
   );
 }

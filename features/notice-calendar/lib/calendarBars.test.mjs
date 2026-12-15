@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { noticeSpans, weekBars } from './calendarBars.ts';
+import { isFoldableWeek, noticeSpans, weekBars } from './calendarBars.ts';
 
 const WEEK = ['13', '14', '15', '16', '17', '18', '19'].map((day) => `2026-12-${day}`);
 const notice = (key, opensOn, closesOn, rest = {}) => ({
@@ -70,4 +70,10 @@ test('겹치면 다른 줄, 겹치지 않으면 같은 줄에 놓고 관심 공�
     ],
   );
   assert.equal(lanes, 2);
+});
+
+test('이번 달의 다 지나간 주만 접는다', () => {
+  assert.equal(isFoldableWeek(WEEK, '2026-12', '2026-12-20'), true);
+  assert.equal(isFoldableWeek(WEEK, '2026-12', '2026-12-19'), false);
+  assert.equal(isFoldableWeek(WEEK, '2026-12', '2027-01-03'), false);
 });

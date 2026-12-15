@@ -89,3 +89,8 @@ export function weekBars(all: NoticeSpan[], week: string[]): { bars: WeekBar[]; 
     });
   return { bars, lanes: taken.length };
 }
+
+/** 이번 달을 볼 때 다 지나간 주는 접어 이번 주를 위로 올린다. 다른 달은 접지 않는다 */
+export function isFoldableWeek(week: string[], month: string, today: string) {
+  return month === today.slice(0, 7) && week[week.length - 1] < today;
+}

@@ -21,3 +21,19 @@ export function savedSaleKeys(id: string, links: ReadonlyMap<string, string>): s
   for (const [slug, linkedId] of links) if (linkedId === id) keys.push(slug);
   return keys;
 }
+
+/**
+ * 카탈로그 공고(와 같은 공고의 다른 slug)가 저장됐다고 볼 모든 키.
+ * 입력 slug가 먼저 오고, 그 가운데 청약홈 공고에 묶인 것이 있으면 그 청약홈 공고의 저장 키가 뒤따른다.
+ */
+export function catalogSaveKeys(
+  relatedSlugs: string[],
+  links: ReadonlyMap<string, string>,
+): string[] {
+  const keys = new Set(relatedSlugs);
+  for (const slug of relatedSlugs) {
+    const id = links.get(slug);
+    if (id !== undefined) for (const key of savedSaleKeys(id, links)) keys.add(key);
+  }
+  return [...keys];
+}

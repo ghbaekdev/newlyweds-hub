@@ -12,19 +12,24 @@ import LocationPreview from '@/widgets/housing-map-panels/ui/LocationPreview';
 import { saleNoticeMapPreview } from '@/features/housing-map/lib/noticeMapPreview';
 import NoticeMapLink from '@/features/housing-map/ui/NoticeMapLink';
 import { saleSearchParams } from '@/features/sale-filters/lib/saleSearchParams';
+import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
 import { getGeocodedAddresses } from '@/entities/geocoded-addresses/api/getGeocodedAddresses';
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
 import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
+import { applyhomeLinks } from '@/entities/sale-notices/lib/applyhomeLinks';
 import { saleRegionMarks } from '@/entities/sale-notices/lib/saleRegionMarks';
+import { saleSaveKey, savedSaleKeys } from '@/entities/sale-notices/lib/saleSaveKey';
 import { saleStatus } from '@/entities/sale-notices/lib/saleStatus';
 import { SaleRegionMark } from '@/entities/sale-notices/model/types';
 import type { SaleNotice } from '@/entities/sale-notices/model/types';
+import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
 
 import { koreanToday } from '@/shared/lib/koreanToday';
 import Badge from '@/shared/ui/Badge';
+import Skeleton from '@/shared/ui/Skeleton';
 
 import { pageMetadata, saleNoticePath } from '../../../_lib/seo';
 
@@ -60,6 +65,11 @@ export default async function Page({ params, searchParams }: Props) {
       regionMarks={
         <Suspense>
           <RegionMarks notice={notice} />
+        </Suspense>
+      }
+      saveControl={
+        <Suspense fallback={<Skeleton className="h-11 w-36 rounded-md" />}>
+          <SaleSaveControl notice={notice} />
         </Suspense>
       }
       mapLink={
@@ -148,6 +158,29 @@ async function RegionMarks({ notice }: { notice: SaleNotice }) {
         <p className="text-hub-muted text-sm">우선공급 대상인지는 공고문에서 확인해 주세요.</p>
       )}
     </div>
+  );
+}
+
+/** 청약홈 공고와 묶인 카탈로그 공고 가운데 어느 쪽으로 저장했어도 저장된 것으로 본다. */
+async function SaleSaveControl({ notice }: { notice: SaleNotice }) {
+  const account = await getCurrentAccount();
+  const saved = account ? await getSavedHousingNotices(account.id).catch(() => null) : [];
+  if (!saved) return <p role="status">관심 공고를 불러오지 못했어요.</p>;
+  const [catalog, snapshot] = account
+    ? await Promise.all([getMyhomeCatalog().catch(() => null), getSaleSnapshot().catch(() => null)])
+    : [null, null];
+  const links =
+    snapshot && catalog
+      ? applyhomeLinks(snapshot.notices, catalog.notices)
+      : new Map<string, string>();
+  const keys = savedSaleKeys(notice.id, links);
+  return (
+    <SaveNoticeButton
+      slug={saleSaveKey(notice.id)}
+      saved={saved.some(({ notice_slug }) => keys.includes(notice_slug))}
+      signedIn={Boolean(account)}
+      loginNext={`/housing/sales/${notice.id}`}
+    />
   );
 }
 

@@ -9,6 +9,7 @@ import { MyhomeKind } from '@/entities/housing-notices/model/types';
 import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
 import { applyhomeLinks } from '@/entities/sale-notices/lib/applyhomeLinks';
 import {
+  catalogSaveKeys,
   parseSaleSaveKey,
   saleSaveKey,
   savedSaleKeys,
@@ -49,13 +50,7 @@ export async function setNoticeSaved(_: string, form: FormData): Promise<string>
         const result = await getMyhomeNotice(slug).catch(() => null);
         const slugs = result?.relatedSlugs ?? [slug];
         // 청약홈 공고에 묶인 카탈로그 공고면 청약홈 쪽 저장도 함께 푼다.
-        const linkedId = links.get(slug);
-        await removeSavedHousingNotice(
-          account.id,
-          linkedId === undefined
-            ? slugs
-            : [...new Set([...slugs, ...savedSaleKeys(linkedId, links)])],
-        );
+        await removeSavedHousingNotice(account.id, catalogSaveKeys(slugs, links));
         break;
       }
       case NoticeSaveIntent.SAVE: {
@@ -92,7 +87,7 @@ export async function setNoticeSaved(_: string, form: FormData): Promise<string>
     return '관심 공고를 변경하지 못했어요. 다시 시도해 주세요.';
   }
   revalidatePath('/housing');
-  revalidatePath(`/housing/${slug}`);
+  if (applyhomeId === null) revalidatePath(`/housing/${slug}`);
   revalidatePath('/my-page');
   revalidatePath('/housing/sales');
   revalidatePath('/map');

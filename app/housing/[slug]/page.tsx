@@ -46,6 +46,8 @@ import { MyhomePdfStatus } from '@/entities/housing-notices/model/myhomeCatalog'
 import type { MyhomeCatalogItem } from '@/entities/housing-notices/model/myhomeCatalog';
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
 import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
+import { applyhomeLinks } from '@/entities/sale-notices/lib/applyhomeLinks';
+import { catalogSaveKeys } from '@/entities/sale-notices/lib/saleSaveKey';
 import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
 
 import { koreanToday } from '@/shared/lib/koreanToday';
@@ -335,10 +337,18 @@ async function NoticeSaveControl({ slug, relatedSlugs }: NoticeSaveControlProps)
   const account = await getCurrentAccount();
   const saved = account ? await getSavedHousingNotices(account.id).catch(() => null) : [];
   if (!saved) return <p role="status">관심 공고를 불러오지 못했어요.</p>;
+  // 같은 분양을 청약홈 공고로 저장했어도 저장된 것으로 본다. 목록을 못 읽으면 관련 slug만 본다.
+  const [snapshot, catalog] = account
+    ? await Promise.all([getSaleSnapshot().catch(() => null), getMyhomeCatalog().catch(() => null)])
+    : [null, null];
+  const keys = catalogSaveKeys(
+    relatedSlugs,
+    snapshot && catalog ? applyhomeLinks(snapshot.notices, catalog.notices) : new Map(),
+  );
   return (
     <SaveNoticeButton
       slug={slug}
-      saved={saved.some((notice) => relatedSlugs.includes(notice.notice_slug))}
+      saved={saved.some((notice) => keys.includes(notice.notice_slug))}
       signedIn={Boolean(account)}
     />
   );

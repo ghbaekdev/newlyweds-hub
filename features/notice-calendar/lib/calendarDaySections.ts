@@ -1,7 +1,18 @@
 import type { CalendarNotice } from '../model/types';
 import type { CalendarDay } from './calendarDays';
 
-const CELL_STAGE_LIMIT = 2;
+const CELL_ENTRY_LIMIT = 3;
+
+export const CellMark = { SAVED: 'saved', CLOSES: 'closes', OPENS: 'opens' } as const;
+export type CellMark = (typeof CellMark)[keyof typeof CellMark];
+
+type CellEntry = {
+  key: string;
+  mark: CellMark;
+  /** 관심 공고의 짧은 일정 이름. 그 밖에는 null */
+  label: string | null;
+  title: string;
+};
 
 type Section = {
   title: string;
@@ -29,7 +40,8 @@ export function daySections(day: CalendarDay | undefined): Section[] {
  * 제목 앞의 [정정공고]·(지역) 같은 머리말과 연도.
  * 두 자리는 21~29년만 연도로 본다. 10년·20년·30년·50년은 임대 기간이라 남긴다.
  */
-const TITLE_PREFIX = /^(?:\s*(?:\[[^\]]*\]|\([^)]*\)))*\s*(?:(?:20\d{2}|2[1-9])년도?\s+)?/;
+const TITLE_PREFIX =
+  /^(?:\s*(?:\[[^\]]*\]|\([^)]*\)))*\s*(?:['’]?(?:20\d{2}|2[1-9])년도?\s+|20\d{2}\s+)?/;
 
 /** 칸이 좁아 공고를 구별해 주지 않는 앞부분은 뺀다. 남는 글자가 없으면 그대로 둔다 */
 function shortTitle(title: string) {
@@ -41,14 +53,28 @@ function shortStage(label: string) {
   return label.replace(/^(?:접수|당첨자) /, '').replace(/\([^)]*\)/, '');
 }
 
-/** 달력 칸에 이름으로 올릴 관심 공고 일정과 넘친 개수 */
-export function cellStages(mine: CalendarDay['mine']) {
-  return {
-    shown: mine.slice(0, CELL_STAGE_LIMIT).map(({ notice, label }) => ({
+/** 달력 칸에 이름으로 올릴 공고와 넘친 개수. 선택한 날 목록과 같은 순서고, 같은 공고는 한 번만 올린다 */
+export function cellEntries(day: CalendarDay | undefined): { shown: CellEntry[]; more: number } {
+  if (!day) return { shown: [], more: 0 };
+  const seen = new Set(day.mine.map(({ notice }) => notice.key));
+  const others = (notices: CalendarNotice[], mark: CellMark) =>
+    notices.flatMap((notice): CellEntry[] => {
+      if (seen.has(notice.key)) return [];
+      seen.add(notice.key);
+      return [{ key: notice.key, mark, label: null, title: shortTitle(notice.title) }];
+    });
+  const entries: CellEntry[] = [
+    ...day.mine.map(({ notice, label }) => ({
       key: `${notice.key}-${label}`,
+      mark: CellMark.SAVED,
       label: shortStage(label),
       title: shortTitle(notice.title),
     })),
-    more: Math.max(mine.length - CELL_STAGE_LIMIT, 0),
+    ...others(day.closes, CellMark.CLOSES),
+    ...others(day.opens, CellMark.OPENS),
+  ];
+  return {
+    shown: entries.slice(0, CELL_ENTRY_LIMIT),
+    more: Math.max(entries.length - CELL_ENTRY_LIMIT, 0),
   };
 }

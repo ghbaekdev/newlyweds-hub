@@ -8,7 +8,7 @@ import { cn } from '@/shared/lib/cn';
 import Button from '@/shared/ui/Button';
 
 import type { CalendarDay } from '../lib/calendarDays';
-import { cellStages } from '../lib/calendarDaySections';
+import { cellEntries, CellMark } from '../lib/calendarDaySections';
 import { cellLabel, monthLabel } from '../lib/calendarDayText';
 import { shiftMonth } from '../lib/calendarSearchParams';
 import { toDateText, toLocalDate } from '../lib/localDate';
@@ -90,7 +90,14 @@ export default function CalendarMonth({
               공고 일정
             </span>
           )}
-          <span>숫자는 그날 접수 시작·마감 공고 수</span>
+          <span className="inline-flex items-center gap-1.5">
+            <MarkDot mark={CellMark.CLOSES} />
+            접수 마감
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <MarkDot mark={CellMark.OPENS} />
+            접수 시작
+          </span>
         </p>
       </div>
       <CellContext value={{ days, today }}>
@@ -111,13 +118,13 @@ export default function CalendarMonth({
           components={components}
           classNames={{
             month_caption: 'hidden',
-            month_grid: 'block [&>thead]:block',
-            weekdays: 'grid grid-cols-7',
+            month_grid: 'border-hub-line block overflow-hidden rounded-lg border [&>thead]:block',
+            weekdays: 'bg-hub-filter-surface grid grid-cols-7',
             weekday:
               'text-hub-muted py-1 text-center text-[0.8125rem] font-semibold sm:px-2 sm:py-1.5 sm:text-left',
             weeks: 'block',
             week: 'border-hub-line grid grid-cols-7 border-t',
-            day: '@container flex min-w-0',
+            day: 'border-hub-line flex min-w-0 border-l first:border-l-0',
           }}
         />
       </CellContext>
@@ -127,6 +134,19 @@ export default function CalendarMonth({
           : '숫자는 그날 접수 시작·마감 공고 수예요.'}
       </p>
     </section>
+  );
+}
+
+/** 채운 점은 접수 마감, 빈 점은 접수 시작 */
+function MarkDot({ mark }: { mark: CellMark }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'size-1.5 shrink-0 rounded-full border border-current',
+        mark === CellMark.CLOSES && 'bg-current',
+      )}
+    />
   );
 }
 
@@ -142,7 +162,7 @@ function CalendarCell({ className, children, ...props }: DayButtonProps) {
   const opens = entry?.opens.length ?? 0;
   const closes = entry?.closes.length ?? 0;
   const mine = entry?.mine ?? [];
-  const { shown, more } = cellStages(mine);
+  const { shown, more } = cellEntries(entry);
 
   return (
     <DayButton
@@ -150,7 +170,7 @@ function CalendarCell({ className, children, ...props }: DayButtonProps) {
       aria-label={cellLabel(day.isoDate, entry)}
       aria-current={modifiers.today ? 'date' : undefined}
       className={cn(
-        'hover:bg-hub-row-hover focus-visible:outline-ring flex min-h-14 w-full min-w-0 cursor-pointer flex-col items-center gap-0.5 rounded-lg py-1 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 sm:min-h-26 sm:items-stretch sm:gap-1 sm:px-1.5 sm:pt-1.5 sm:pb-2',
+        'hover:bg-hub-row-hover focus-visible:outline-ring flex min-h-14 w-full min-w-0 cursor-pointer flex-col items-center gap-0.5 py-1 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 sm:min-h-33 sm:items-stretch sm:px-1 sm:pt-1.5 sm:pb-2',
         modifiers.selected && 'bg-hub-filter-blue-surface hover:bg-hub-filter-blue-surface',
         modifiers.outside && 'hover:text-hub-muted text-[#6b7684]',
         className,
@@ -165,43 +185,34 @@ function CalendarCell({ className, children, ...props }: DayButtonProps) {
       >
         {children}
       </span>
-      {shown.map(({ key, label, title }) => (
+      {shown.map(({ key, mark, label, title }) => (
         <span
           key={key}
           className={cn(
-            'text-hub-accent hidden min-w-0 items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-xs sm:flex',
-            modifiers.selected ? 'bg-white' : 'bg-hub-filter-blue-hover',
+            'hidden min-w-0 items-center gap-1 rounded-[5px] px-1 py-0.5 text-xs sm:flex',
+            mark === CellMark.SAVED && 'text-hub-accent bg-hub-filter-blue-hover',
+            mark === CellMark.SAVED && modifiers.selected && 'bg-white',
           )}
         >
-          <Star aria-hidden="true" className="size-2.5 shrink-0 fill-current" />
+          {mark === CellMark.SAVED ? (
+            <Star aria-hidden="true" className="size-2.5 shrink-0 fill-current" />
+          ) : (
+            <MarkDot mark={mark} />
+          )}
           <span className="truncate font-medium">
-            <b className="font-bold">{label}</b> {title}
+            {label && <b className="font-bold">{label} </b>}
+            {title}
           </span>
         </span>
       ))}
       {more > 0 && (
-        <span className="text-hub-accent hidden px-1.5 text-xs font-semibold sm:block">
-          +{more}
-        </span>
-      )}
-      {(opens > 0 || closes > 0) && (
         <span
           className={cn(
-            'mt-auto hidden flex-col pl-1 text-xs tabular-nums sm:flex @min-[6.5rem]:flex-row @min-[6.5rem]:gap-x-1',
-            !modifiers.outside && 'text-hub-muted [&_b]:text-hub-ink',
+            'hidden px-1 text-xs font-semibold tabular-nums sm:block',
+            !modifiers.outside && 'text-hub-muted',
           )}
         >
-          {opens > 0 && (
-            <span>
-              시작 <b className="font-semibold">{opens}</b>
-            </span>
-          )}
-          {opens > 0 && closes > 0 && <span className="hidden @min-[6.5rem]:inline">·</span>}
-          {closes > 0 && (
-            <span>
-              마감 <b className="font-semibold">{closes}</b>
-            </span>
-          )}
+          +{more}건
         </span>
       )}
       {(opens + closes > 0 || mine.length > 0) && (

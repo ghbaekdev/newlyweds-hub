@@ -105,6 +105,17 @@ export default function LoginView({ next, issue }: LoginViewProps) {
         >
           로그인 없이 둘러보기
         </Link>
+        <p className="text-hub-muted text-center text-xs leading-relaxed">
+          카카오로 로그인하면{' '}
+          <Link href="/terms" className="hub-source-link">
+            이용약관
+          </Link>
+          과{' '}
+          <Link href="/privacy" className="hub-source-link">
+            개인정보처리방침
+          </Link>
+          에 동의하게 돼요.
+        </p>
       </div>
     </AppScreen>
   );

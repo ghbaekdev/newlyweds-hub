@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
+import SiteFooter from '@/widgets/site-footers/ui/SiteFooter';
 import SiteNavigation from '@/widgets/site-navigation/ui/SiteNavigation';
 import SiteNavigationVisibility from '@/widgets/site-navigation/ui/SiteNavigationVisibility';
 
@@ -60,6 +61,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
             {children}
           </div>
         </ToastProvider>
+        <SiteFooter />
       </body>
     </html>
   );

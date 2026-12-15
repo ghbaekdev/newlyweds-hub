@@ -6,7 +6,15 @@ export const siteName = brand.name;
 export const siteTitle = `${brand.name} - ${brand.slogan}`;
 export const siteDescription = `${brand.description}. 정부 지원 혜택과 공공임대·공공분양 공고를 찾아보세요.`;
 export const siteOrigin = process.env.SITE_URL ? new URL(process.env.SITE_URL).origin : undefined;
-export const publicPaths = ['/', '/benefits', '/housing', '/housing/sales', '/map'] as const;
+export const publicPaths = [
+  '/',
+  '/benefits',
+  '/housing',
+  '/housing/sales',
+  '/map',
+  '/terms',
+  '/privacy',
+] as const;
 
 export function housingNoticePath(slug: string): `/housing/${string}` {
   return `/housing/${encodeURIComponent(slug)}`;

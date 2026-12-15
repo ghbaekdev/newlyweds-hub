@@ -63,19 +63,20 @@ app → views → widgets → features → entities → shared
 
 ## 현재 도메인 구조
 
-| 도메인                                       | entities | features | widgets | views | 라우트                                               |
-| -------------------------------------------- | -------- | -------- | ------- | ----- | ---------------------------------------------------- |
-| `benefits` (청년·신혼 정규화 혜택)           | ✓        | ✓        | ✓       | ✓     | `/benefits`                                          |
-| `gov24-services` (보조금24 원본)             | ✓        | ✓        | ✓       | ✓     | `/benefits/raw`, `/api/gov24/*`                      |
-| `housing-notices` (마이홈·SH·GH·LH 카탈로그) | ✓        | ✓        | ✓       | ✓     | `/housing`, `/housing/[slug]`, `/api/housing/muse/*` |
-| `sale-notices` (청약홈 분양)                 | ✓        | ✓        | ✓       | ✓     | `/housing/sales`, `/housing/sales/[id]`              |
-| `home-highlights` (첫 화면의 임대·분양 공고) |          |          | ✓       |       | `/`                                                  |
-| `housing-map` (임대·분양 공고 지도)          | —        | ✓        | ✓       | ✓     | `/map`                                               |
-| `geocoded-addresses` (주소 좌표 사전)        | ✓        | —        | —       | —     | (`/map`, `/api/housing/muse/results`)                |
-| `saved-housing-notices` (관심 공고)          | ✓        | ✓        | —       | —     | `/my-page`, `/housing`, `/map`                       |
-| `personalized-benefits` (맞춤 혜택)          | —        | ✓        | ✓       | ✓     | `/benefits/personalized`, `/housing/[slug]`          |
-| `accounts`·`account-sessions` (로그인)       | ✓        | ✓        | —       | ✓     | `/login`, `/auth/*`                                  |
-| `account-withdrawals` (탈퇴)                 | ✓        | ✓        | —       | ✓     | `/my-page/withdrawal/*`                              |
+| 도메인                                                  | entities | features | widgets | views | 라우트                                               |
+| ------------------------------------------------------- | -------- | -------- | ------- | ----- | ---------------------------------------------------- |
+| `benefits` (청년·신혼 정규화 혜택)                      | ✓        | ✓        | ✓       | ✓     | `/benefits`                                          |
+| `gov24-services` (보조금24 원본)                        | ✓        | ✓        | ✓       | ✓     | `/benefits/raw`, `/api/gov24/*`                      |
+| `housing-notices` (마이홈·SH·GH·LH 카탈로그)            | ✓        | ✓        | ✓       | ✓     | `/housing`, `/housing/[slug]`, `/api/housing/muse/*` |
+| `sale-notices` (청약홈 분양)                            | ✓        | ✓        | ✓       | ✓     | `/housing/sales`, `/housing/sales/[id]`              |
+| `home-highlights` (첫 화면의 임대·분양 공고)            |          |          | ✓       |       | `/`                                                  |
+| `housing-map` (임대·분양 공고 지도)                     | —        | ✓        | ✓       | ✓     | `/map`                                               |
+| `geocoded-addresses` (주소 좌표 사전)                   | ✓        | —        | —       | —     | (`/map`, `/api/housing/muse/results`)                |
+| `saved-housing-notices` (관심 공고)                     | ✓        | ✓        | —       | —     | `/my-page`, `/housing`, `/map`                       |
+| `personalized-benefits` (맞춤 혜택)                     | —        | ✓        | ✓       | ✓     | `/benefits/personalized`, `/housing/[slug]`          |
+| `accounts`·`account-sessions` (로그인)                  | ✓        | ✓        | —       | ✓     | `/login`, `/auth/*`                                  |
+| `account-withdrawals` (탈퇴)                            | ✓        | ✓        | —       | ✓     | `/my-page/withdrawal/*`                              |
+| `legal-documents`·`site-footers` (약관·방침, 공통 푸터) | —        | —        | ✓       | ✓     | `/terms`, `/privacy`                                 |
 
 ## Important Paths
 

@@ -1,0 +1,43 @@
+import Link from 'next/link';
+
+import { brand } from '@/shared/lib/brand';
+
+const linkClass = 'hover:text-hub-ink flex min-h-11 items-center';
+
+/**
+ * 모든 화면 아래에 놓이는 운영 정보와 약관 링크.
+ * 자체 틀을 쓰는 앱 화면(data-app-screen)과 화면을 꽉 채우는 지도(data-map-screen)에서는 빠진다.
+ */
+export default function SiteFooter() {
+  return (
+    <footer className="bg-hub-filter-surface text-hub-muted text-sm [body:has([data-app-screen],[data-map-screen])_&]:hidden">
+      <div className="hub-container pt-6 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:pt-8">
+        <nav aria-label="약관과 문의" className="flex flex-wrap gap-x-6">
+          <Link href="/terms" className={linkClass}>
+            이용약관
+          </Link>
+          <Link href="/privacy" className={`${linkClass} text-hub-ink font-semibold`}>
+            개인정보처리방침
+          </Link>
+          <a href={`mailto:${brand.contactEmail}`} className={linkClass}>
+            문의하기
+          </a>
+        </nav>
+        <p className="mt-3 max-w-[46rem] leading-relaxed">
+          {brand.name}은 개인이 운영하는 독립 서비스예요. 주택 공급기관이나 청약 접수기관이 아니며,
+          실제 신청은 각 공고에 안내된 공식 접수처에서 진행해요. 신청 전에 공고 원문을 꼭 확인해
+          주세요.
+        </p>
+        <p className="mt-4 flex flex-wrap gap-x-2 gap-y-1 text-[0.8125rem]">
+          <span>© {brand.name}</span>
+          <span aria-hidden="true">·</span>
+          <span>운영 책임 {brand.operator}</span>
+          <span aria-hidden="true">·</span>
+          <a href={`mailto:${brand.contactEmail}`} className="hub-source-link">
+            {brand.contactEmail}
+          </a>
+        </p>
+      </div>
+    </footer>
+  );
+}

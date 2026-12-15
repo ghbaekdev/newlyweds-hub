@@ -14,15 +14,16 @@ type Props = {
   past: boolean;
 };
 
-export const toneClass: Record<NoticeTone, string> = {
-  [NoticeTone.HAPPY]: 'bg-[#ffe8c7] text-[#7a4100]',
-  [NoticeTone.PURCHASE]: 'bg-[#d3f2dc] text-[#125a32]',
-  [NoticeTone.PUBLIC_RENTAL]: 'bg-[#cdf0f2] text-[#0a5360]',
-  [NoticeTone.JEONSE]: 'bg-[#e6ddff] text-[#4c2aa3]',
-  [NoticeTone.PUBLIC_SALE]: 'bg-[#d6e5ff] text-[#1b469c]',
-  [NoticeTone.NEWLYWED_TOWN]: 'bg-[#fbdcf7] text-[#7d1c78]',
-  [NoticeTone.PRIVATE_SALE]: 'bg-[#ffdbe2] text-[#97193b]',
-  [NoticeTone.OTHER]: 'bg-[#f8efb4] text-[#5f4d00]',
+/** surface는 막대 바탕, mark는 유형을 알리는 진한 네모 */
+export const toneClass: Record<NoticeTone, { surface: string; mark: string }> = {
+  [NoticeTone.HAPPY]: { surface: 'bg-[#fff1dc]', mark: 'bg-[#f08c00]' },
+  [NoticeTone.PURCHASE]: { surface: 'bg-[#e3f7e8]', mark: 'bg-[#2b9a4b]' },
+  [NoticeTone.PUBLIC_RENTAL]: { surface: 'bg-[#ddf5f6]', mark: 'bg-[#0c97a5]' },
+  [NoticeTone.JEONSE]: { surface: 'bg-[#efe9ff]', mark: 'bg-[#7b51e0]' },
+  [NoticeTone.PUBLIC_SALE]: { surface: 'bg-[#e2edff]', mark: 'bg-[#3478f0]' },
+  [NoticeTone.NEWLYWED_TOWN]: { surface: 'bg-[#fce8fa]', mark: 'bg-[#c13bb8]' },
+  [NoticeTone.PRIVATE_SALE]: { surface: 'bg-[#ffe7ec]', mark: 'bg-[#e5476d]' },
+  [NoticeTone.OTHER]: { surface: 'bg-[#fbf5cd]', mark: 'bg-[#c9a500]' },
 };
 
 /** 지역까지 넣을 수 있는 칸 수 */
@@ -31,6 +32,8 @@ const PLACE_MIN_DAYS = 3;
 /** 접수 기간 막대. 키보드로는 선택한 날 목록의 같은 링크를 쓴다. */
 export default function CalendarBar({ bar, past }: Props) {
   const { notice, label, start, end, lane, continued, continues } = bar;
+  const { surface, mark } = toneClass[noticeTone(notice)];
+  const highlighted = notice.saved && !past;
 
   return (
     <Link
@@ -40,19 +43,32 @@ export default function CalendarBar({ bar, past }: Props) {
       title={`${notice.title}\n${noticeMeta(notice)}`}
       style={{ gridColumn: `${start + 1} / ${end + 2}`, gridRow: lane + 2 }}
       className={cn(
-        'relative mx-1 mb-[3px] flex min-w-0 items-center gap-1 rounded-[5px] px-1.5 text-xs font-medium hover:brightness-95',
-        notice.saved ? 'bg-hub-accent text-white' : toneClass[noticeTone(notice)],
-        past && 'saturate-[.6]',
+        'text-hub-ink relative mx-1 mb-1 flex min-w-0 items-center gap-1.5 rounded-md px-1.5 text-[0.8125rem] font-semibold tracking-[-0.01em] hover:brightness-95',
+        surface,
+        highlighted && 'bg-hub-accent text-white',
+        past && 'bg-hub-filter-surface text-hub-muted font-medium',
         continued && 'ml-0 rounded-l-none',
         continues && 'mr-0 rounded-r-none',
       )}
     >
-      {notice.saved && <Star aria-hidden="true" className="size-2.5 shrink-0 fill-current" />}
+      {notice.saved ? (
+        <Star
+          aria-hidden="true"
+          className={cn('size-3 shrink-0 fill-current', past && 'text-hub-accent')}
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className={cn('size-2 shrink-0 rounded-[2px]', past ? 'bg-[#b4bcc6]' : mark)}
+        />
+      )}
       <span className="truncate">
-        {label && <b className="font-bold">{label} </b>}
+        {label && `${label} `}
         {barTitle(notice.title)}
         {end - start + 1 >= PLACE_MIN_DAYS && (
-          <span className="ml-1.5 font-normal">{barPlace(notice.location)}</span>
+          <span className={cn('ml-1.5 font-normal', !highlighted && 'text-hub-muted')}>
+            {barPlace(notice.location)}
+          </span>
         )}
       </span>
     </Link>

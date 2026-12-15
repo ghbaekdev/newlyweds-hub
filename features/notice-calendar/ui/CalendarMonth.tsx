@@ -103,11 +103,15 @@ export default function CalendarMonth({
             <li key={tone} className="inline-flex items-center gap-1.5">
               <span
                 aria-hidden="true"
-                className={cn('size-3 rounded-[3px] border border-current/25', toneClass[tone])}
+                className={cn('size-2.5 rounded-[3px]', toneClass[tone].mark)}
               />
               {tone}
             </li>
           ))}
+          <li className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-[#b4bcc6]" />
+            끝난 접수
+          </li>
         </ul>
       </div>
       <CellContext value={{ days, spans: noticeSpans(notices), today }}>
@@ -154,7 +158,7 @@ function CalendarWeek({ children, ...props }: WeekProps) {
     spans,
     props.week.days.map(({ isoDate }) => isoDate),
   );
-  const rows = ['2.5rem', lanes > 0 && `repeat(${lanes}, 1.6875rem)`, 'minmax(0.5rem, 1fr)'];
+  const rows = ['2.5rem', lanes > 0 && `repeat(${lanes}, 2rem)`, 'minmax(0.5rem, 1fr)'];
 
   return (
     <Week

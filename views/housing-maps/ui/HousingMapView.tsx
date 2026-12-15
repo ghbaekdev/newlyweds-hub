@@ -235,6 +235,7 @@ export default function HousingMapView({
                     slug={selected.notice.key}
                     saved={selected.notice.saved}
                     signedIn={signedIn}
+                    loginNext={selected.notice.href}
                     compact
                   />
                 )

@@ -59,7 +59,7 @@ export type MapNotice = {
   conditionLabel: string | null;
   /** "내 조건에 맞는 공고" 필터에 남는지 */
   matchesConditions: boolean;
-  /** 관심 공고로 저장할 수 있는지(지금은 임대만) */
+  /** 관심 공고로 저장할 수 있는지 */
   savable: boolean;
   saved: boolean;
   places: MapPlace[];

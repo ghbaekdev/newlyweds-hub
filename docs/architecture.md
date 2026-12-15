@@ -63,46 +63,50 @@ app → views → widgets → features → entities → shared
 
 ## 현재 도메인 구조
 
-| 도메인                                                  | entities | features | widgets | views | 라우트                                               |
-| ------------------------------------------------------- | -------- | -------- | ------- | ----- | ---------------------------------------------------- |
-| `benefits` (청년·신혼 정규화 혜택)                      | ✓        | ✓        | ✓       | ✓     | `/benefits`                                          |
-| `gov24-services` (보조금24 원본)                        | ✓        | ✓        | ✓       | ✓     | `/benefits/raw`, `/api/gov24/*`                      |
-| `housing-notices` (마이홈·SH·GH·LH 카탈로그)            | ✓        | ✓        | ✓       | ✓     | `/housing`, `/housing/[slug]`, `/api/housing/muse/*` |
-| `sale-notices` (청약홈 분양)                            | ✓        | ✓        | ✓       | ✓     | `/housing/sales`, `/housing/sales/[id]`              |
-| `home-highlights` (첫 화면의 임대·분양 공고)            |          |          | ✓       |       | `/`                                                  |
-| `housing-map` (임대·분양 공고 지도)                     | —        | ✓        | ✓       | ✓     | `/map`                                               |
-| `geocoded-addresses` (주소 좌표 사전)                   | ✓        | —        | —       | —     | (`/map`, `/api/housing/muse/results`)                |
-| `saved-housing-notices` (관심 공고)                     | ✓        | ✓        | —       | —     | `/my-page`, `/housing`, `/map`                       |
-| `personalized-benefits` (맞춤 혜택)                     | —        | ✓        | ✓       | ✓     | `/benefits/personalized`, `/housing/[slug]`          |
-| `accounts`·`account-sessions` (로그인)                  | ✓        | ✓        | —       | ✓     | `/login`, `/auth/*`                                  |
-| `account-withdrawals` (탈퇴)                            | ✓        | ✓        | —       | ✓     | `/my-page/withdrawal/*`                              |
-| `legal-documents`·`site-footers` (약관·방침, 공통 푸터) | —        | —        | ✓       | ✓     | `/terms`, `/privacy`                                 |
+| 도메인                                                  | entities | features | widgets | views | 라우트                                                             |
+| ------------------------------------------------------- | -------- | -------- | ------- | ----- | ------------------------------------------------------------------ |
+| `benefits` (청년·신혼 정규화 혜택)                      | ✓        | ✓        | ✓       | ✓     | `/benefits`                                                        |
+| `gov24-services` (보조금24 원본)                        | ✓        | ✓        | ✓       | ✓     | `/benefits/raw`, `/api/gov24/*`                                    |
+| `housing-notices` (마이홈·SH·GH·LH 카탈로그)            | ✓        | ✓        | ✓       | ✓     | `/housing`, `/housing/[slug]`, `/api/housing/muse/*`               |
+| `sale-notices` (청약홈 분양)                            | ✓        | ✓        | ✓       | ✓     | `/housing/sales`, `/housing/sales/[id]`                            |
+| `home-highlights` (첫 화면의 임대·분양 공고)            |          |          | ✓       |       | `/`                                                                |
+| `housing-map` (임대·분양 공고 지도)                     | —        | ✓        | ✓       | ✓     | `/map`                                                             |
+| `geocoded-addresses` (주소 좌표 사전)                   | ✓        | —        | —       | —     | (`/map`, `/api/housing/muse/results`)                              |
+| `saved-housing-notices` (관심 공고)                     | ✓        | ✓        | —       | —     | `/my-page`, `/housing`, `/housing/sales/[id]`, `/map`, `/calendar` |
+| `notice-calendar` (공고 달력)                           | —        | ✓        | —       | ✓     | `/calendar`                                                        |
+| `personalized-benefits` (맞춤 혜택)                     | —        | ✓        | ✓       | ✓     | `/benefits/personalized`, `/housing/[slug]`                        |
+| `accounts`·`account-sessions` (로그인)                  | ✓        | ✓        | —       | ✓     | `/login`, `/auth/*`                                                |
+| `account-withdrawals` (탈퇴)                            | ✓        | ✓        | —       | ✓     | `/my-page/withdrawal/*`                                            |
+| `legal-documents`·`site-footers` (약관·방침, 공통 푸터) | —        | —        | ✓       | ✓     | `/terms`, `/privacy`                                               |
 
 ## Important Paths
 
-| 용도                          | 경로                                                                                 |
-| ----------------------------- | ------------------------------------------------------------------------------------ |
-| 환경변수                      | `.env.local` (예시: `.env.example`)                                                  |
-| Supabase 서버 클라이언트      | `shared/lib/supabase/serverClient.ts`                                                |
-| 공공데이터포털 인증키·에러    | `shared/lib/api/dataGoKr.ts`                                                         |
-| 보조금24 클라이언트           | `shared/lib/api/gov24Client.ts`                                                      |
-| Entity API                    | `entities/[entity]/api/`                                                             |
-| Entity 타입·라벨              | `entities/[entity]/model/types.ts`                                                   |
-| 정적 데이터                   | `data/regions.json`, `data/benefits.*.json`                                          |
-| DB 스키마                     | `supabase/migrations/`                                                               |
-| 적재 스크립트                 | `scripts/load-benefits.mjs`                                                          |
-| 청년 혜택 수집·검증·병합      | `scripts/benefits/`                                                                  |
-| 주택 공고 수집·품질 보고      | `scripts/myhome/`                                                                    |
-| Muse 작업 지시문              | `entities/housing-notices/data/muse-task.md`                                         |
-| 청약홈 분양 수집              | `scripts/applyhome/sync.mjs`                                                         |
-| 지도 화면 상태·필터·공고 패널 | `features/housing-map/` (`ui/MapNoticePanel.tsx`)                                    |
-| 지원 혜택 필터 상태·순수 필터 | `features/benefit-filters/model/useBenefitFilters.ts`, `lib/filterBenefits.ts`       |
-| 지원 혜택 목록 조합·한 줄     | `views/benefits/ui/BenefitsCatalog.tsx`, `widgets/benefit-results/ui/BenefitRow.tsx` |
-| 공고 상세 "내 조건과 비교"    | `widgets/housing-notice-details/ui/HousingAssessmentPanel.tsx`                       |
-| 임대 목록 공고·저장 slug 변환 | `entities/housing-notices/lib/listRentalNotices.ts`, `toCurrentSavedSlugs.ts`        |
-| 마이페이지 저장 공고 줄       | `entities/saved-housing-notices/lib/toSavedNoticeRows.ts`                            |
-| Muse 대기 목록 입력·지시문    | `entities/housing-notices/api/getHousingQueueInput.ts`, `getMuseTaskInstructions.ts` |
-| Muse 주소 좌표 저장           | `entities/geocoded-addresses/api/geocodeAndSaveAddresses.ts`                         |
-| 로그인·돌아갈 주소            | `shared/lib/auth/loginPath.ts`, `shared/lib/auth/returnPath.ts`                      |
-| 인증 사이트 주소(서버)        | `shared/lib/supabase/authSiteUrl.ts`                                                 |
-| 카카오 지도 컴포넌트          | `shared/ui/KakaoMap.tsx`, `shared/lib/kakao/`                                        |
+| 용도                           | 경로                                                                                 |
+| ------------------------------ | ------------------------------------------------------------------------------------ |
+| 환경변수                       | `.env.local` (예시: `.env.example`)                                                  |
+| Supabase 서버 클라이언트       | `shared/lib/supabase/serverClient.ts`                                                |
+| 공공데이터포털 인증키·에러     | `shared/lib/api/dataGoKr.ts`                                                         |
+| 보조금24 클라이언트            | `shared/lib/api/gov24Client.ts`                                                      |
+| Entity API                     | `entities/[entity]/api/`                                                             |
+| Entity 타입·라벨               | `entities/[entity]/model/types.ts`                                                   |
+| 정적 데이터                    | `data/regions.json`, `data/benefits.*.json`                                          |
+| DB 스키마                      | `supabase/migrations/`                                                               |
+| 적재 스크립트                  | `scripts/load-benefits.mjs`                                                          |
+| 청년 혜택 수집·검증·병합       | `scripts/benefits/`                                                                  |
+| 주택 공고 수집·품질 보고       | `scripts/myhome/`                                                                    |
+| Muse 작업 지시문               | `entities/housing-notices/data/muse-task.md`                                         |
+| 청약홈 분양 수집               | `scripts/applyhome/sync.mjs`                                                         |
+| 지도 화면 상태·필터·공고 패널  | `features/housing-map/` (`ui/MapNoticePanel.tsx`)                                    |
+| 지원 혜택 필터 상태·순수 필터  | `features/benefit-filters/model/useBenefitFilters.ts`, `lib/filterBenefits.ts`       |
+| 지원 혜택 목록 조합·한 줄      | `views/benefits/ui/BenefitsCatalog.tsx`, `widgets/benefit-results/ui/BenefitRow.tsx` |
+| 공고 상세 "내 조건과 비교"     | `widgets/housing-notice-details/ui/HousingAssessmentPanel.tsx`                       |
+| 임대 목록 공고·저장 slug 변환  | `entities/housing-notices/lib/listRentalNotices.ts`, `toCurrentSavedSlugs.ts`        |
+| 달력 날짜별 공고·주소 파라미터 | `features/notice-calendar/lib/toCalendarNotices.ts`, `lib/calendarSearchParams.ts`   |
+| 상세 화면의 달력 링크 경로     | `features/notice-calendar/lib/housingCalendarPath.ts`                                |
+| 분양 공고 저장 키              | `entities/sale-notices/lib/saleSaveKey.ts`                                           |
+| 마이페이지 저장 공고 줄        | `entities/saved-housing-notices/lib/toSavedNoticeRows.ts`                            |
+| Muse 대기 목록 입력·지시문     | `entities/housing-notices/api/getHousingQueueInput.ts`, `getMuseTaskInstructions.ts` |
+| Muse 주소 좌표 저장            | `entities/geocoded-addresses/api/geocodeAndSaveAddresses.ts`                         |
+| 로그인·돌아갈 주소             | `shared/lib/auth/loginPath.ts`, `shared/lib/auth/returnPath.ts`                      |
+| 인증 사이트 주소(서버)         | `shared/lib/supabase/authSiteUrl.ts`                                                 |
+| 카카오 지도 컴포넌트           | `shared/ui/KakaoMap.tsx`, `shared/lib/kakao/`                                        |

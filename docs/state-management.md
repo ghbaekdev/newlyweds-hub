@@ -43,6 +43,11 @@
 - 필터·선택을 바꾸면 `window.history.replaceState`로 주소만 바꾼다. Next.js의 `useSearchParams`와 함께 동작하고, `router.replace`와 달리 서버 컴포넌트(공고 전체)를 다시 받지 않는다.
 - 목록 범위는 지도를 처음 맞춘 범위로 시작하고, 지도를 움직이면 "이 지역에서 다시 찾기"를 누를 때까지 바꾸지 않는다. 지역 필터를 바꾸면 그 지역으로 지도와 목록 범위를 함께 옮긴다. 지도를 불러오지 못하면 목록은 범위 없이 필터에만 맞춘다.
 
+### 공고 달력 (`/calendar`)
+
+- `app/calendar/page.tsx`가 임대·분양 공고와 저장 목록을 받아 `toCalendarNotices`로 합친 목록을 넘긴다. 날짜 계산과 필터는 클라이언트에서 한다.
+- 달·날짜·종류·지역·저장·내 조건 필터는 주소의 검색 파라미터(`calendarSearchParams`)에 둔다. 필터를 바꾸면 `window.history.replaceState`로 주소만 바꾼다. 달력 UI는 `react-day-picker`를 쓴다.
+
 ## 나중에 도입할 때
 
 agent-builder-web과 같은 방식으로 들인다.

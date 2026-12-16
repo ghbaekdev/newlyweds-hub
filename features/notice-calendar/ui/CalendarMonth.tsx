@@ -237,7 +237,7 @@ function CalendarWeek({ children, className, ...props }: WeekProps) {
                 aria-expanded={!folded}
                 aria-label={folded ? `지난 공고 ${count}건 보기` : '지난 공고 접기'}
                 onClick={toggle}
-                className="border-hub-line text-hub-muted hover:text-hub-ink hover:border-hub-control focus-visible:outline-ring pointer-events-auto sticky bottom-4 flex h-8 cursor-pointer items-center gap-1 rounded-full border bg-white pr-2.5 pl-3.5 text-[0.8125rem] font-semibold tabular-nums shadow-[0_2px_8px_rgb(25_31_40/0.08)] transition-[color,border-color,scale] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-96 motion-reduce:transition-none"
+                className="border-hub-line text-hub-muted hover:text-hub-ink hover:border-hub-control focus-visible:outline-ring pointer-events-auto sticky bottom-[calc(1rem+var(--hub-tab-bar))] flex h-8 cursor-pointer items-center gap-1 rounded-full border bg-white pr-2.5 pl-3.5 text-[0.8125rem] font-semibold tabular-nums shadow-[0_2px_8px_rgb(25_31_40/0.08)] transition-[color,border-color,scale] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-96 motion-reduce:transition-none"
               >
                 {folded ? `지난 공고 ${count}건` : '접기'}
                 <ChevronDown

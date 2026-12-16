@@ -53,7 +53,7 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
             </Toast.Root>
           );
         })}
-        <Toast.Viewport className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 m-0 flex w-[calc(100%-2rem)] max-w-sm list-none flex-col gap-2 p-0 outline-none" />
+        <Toast.Viewport className="fixed right-4 bottom-[max(1rem+var(--hub-tab-bar),env(safe-area-inset-bottom))] z-50 m-0 flex w-[calc(100%-2rem)] max-w-sm list-none flex-col gap-2 p-0 outline-none" />
       </Toast.Provider>
     </ToastContext.Provider>
   );

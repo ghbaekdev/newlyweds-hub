@@ -24,6 +24,25 @@
   --font-sans: 'Pretendard Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }
 
+/*
+ * 지금 보이는 화면이 자체 틀을 쓰는지 고른다. Next는 떠난 화면을 display: none으로 DOM에 남겨 두므로
+ * 숨은 화면은 빼고 찾는다.
+ */
+@custom-variant map-screen (body:has([data-map-screen]:not([style*='display: none'])) &);
+@custom-variant own-screen (body:has(:is([data-app-screen], [data-map-screen]):not([style*='display: none'])) &);
+
+/* 좁은 화면 아래에 붙는 공통 탭(SiteNavigation)이 가리는 높이. 탭이 없는 화면에서는 0이다. */
+:root {
+  --hub-tab-bar: 0px;
+}
+
+@media (width < 40rem) {
+  :root:not(:has(:is([data-app-screen], [data-map-screen]):not([style*='display: none']))) {
+    --hub-tab-bar: calc(3.625rem + 1px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: var(--hub-tab-bar);
+  }
+}
+
 body {
   background: var(--background);
   color: var(--foreground);

@@ -2,8 +2,8 @@
 
 import { ArrowLeft, LocateFixed, RotateCw } from 'lucide-react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { type MouseEvent, useEffect, useState } from 'react';
 
 import { formatNoticePeriod, placeUnitCount } from '@/features/housing-map/lib/describeMapNotice';
 import { initialMapBounds } from '@/features/housing-map/lib/initialMapBounds';
@@ -90,6 +90,7 @@ export default function HousingMapView({
   });
   const map = useHousingMap(notices, initial);
   const toast = useToast();
+  const router = useRouter();
   const [expanded, setExpanded] = useState(false);
   const [focusTarget, setFocusTarget] = useState<FocusTarget>(null);
   const { selected } = map;
@@ -162,6 +163,15 @@ export default function HousingMapView({
     setFocusTarget({ kind: 'panel' });
   }
 
+  /** 사이트 안에서 넘어왔으면 직전 화면으로, 공유 링크로 바로 열었으면 링크대로 주택 공고로 간다. */
+  function leaveMap(event: MouseEvent) {
+    // Navigation API가 없는 브라우저에서는 링크를 그대로 쓴다. TypeScript DOM 타입에는 아직 없다.
+    const { navigation } = window as { navigation?: { canGoBack: boolean } };
+    if (!navigation?.canGoBack) return;
+    event.preventDefault();
+    router.back();
+  }
+
   function backToList() {
     const key = selected?.notice.key;
     map.select(null);
@@ -211,10 +221,11 @@ export default function HousingMapView({
         <div className="grid h-12 grid-cols-[1fr_auto_1fr] items-center px-2">
           <Link
             href="/housing"
+            onClick={leaveMap}
             className="text-hub-ink inline-flex min-h-11 items-center gap-1 justify-self-start rounded-md px-2 text-sm font-bold"
           >
             <ArrowLeft aria-hidden="true" className="size-4" />
-            주택 공고
+            뒤로
           </Link>
           <h1 className="text-base font-bold">{HOUSING_MAP_TITLE}</h1>
         </div>

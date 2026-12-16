@@ -14,6 +14,15 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     '/api/housing/muse/queue': ['./entities/housing-notices/data/muse-task.md'],
   },
+  async headers() {
+    // 서비스 워커를 고치면 다음 방문부터 바로 새 파일을 쓰게 한다.
+    return [
+      {
+        source: '/sw.js',
+        headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }],
+      },
+    ];
+  },
   // 지도는 주택 공고 탭에서 공통 내비게이션으로 옮겼다. 예전 주소와 공유된 링크는 쿼리째 넘긴다.
   async redirects() {
     return [{ source: '/housing/map', destination: '/map', permanent: true }];

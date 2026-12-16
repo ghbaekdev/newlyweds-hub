@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 import AppliedConditionGroups from '@/widgets/household-conditions/ui/AppliedConditionGroups';
 
+import SignOutButton from '@/features/push-alerts/ui/SignOutButton';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
 import { AuthProvider, AuthProviderLabel } from '@/entities/accounts/model/types';
@@ -11,7 +12,6 @@ import { SaleStatus } from '@/entities/sale-notices/model/types';
 import type { SavedNoticeRow } from '@/entities/saved-housing-notices/model/savedNoticeRow';
 
 import { cn } from '@/shared/lib/cn';
-import Button from '@/shared/ui/Button';
 import KakaoSymbol from '@/shared/ui/KakaoSymbol';
 import NaverSymbol from '@/shared/ui/NaverSymbol';
 
@@ -61,11 +61,7 @@ export default function MyPageView({ provider, household, saved, draftVersion }:
                 </h2>
                 <ul className="divide-hub-line divide-y">
                   <li>
-                    <form method="post" action="/auth/sign-out">
-                      <Button type="submit" className={menuRowClass}>
-                        로그아웃
-                      </Button>
-                    </form>
+                    <SignOutButton className={menuRowClass} />
                   </li>
                 </ul>
               </section>

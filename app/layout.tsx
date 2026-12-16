@@ -5,6 +5,8 @@ import SiteFooter from '@/widgets/site-footers/ui/SiteFooter';
 import SiteNavigation from '@/widgets/site-navigation/ui/SiteNavigation';
 import SiteNavigationVisibility from '@/widgets/site-navigation/ui/SiteNavigationVisibility';
 
+import PushOwnerCheck from '@/features/push-alerts/ui/PushOwnerCheck';
+
 import { brand } from '@/shared/lib/brand';
 import ToastProvider from '@/shared/ui/ToastProvider';
 
@@ -76,6 +78,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           </div>
         </ToastProvider>
         <SiteFooter />
+        <PushOwnerCheck />
       </body>
     </html>
   );

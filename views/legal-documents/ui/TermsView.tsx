@@ -8,7 +8,7 @@ export default function TermsView() {
   return (
     <LegalDocument
       title="이용약관"
-      effectiveDate="2026년 12월 15일"
+      effectiveDate="2026년 12월 16일"
       summary={`${brand.name}을 이용할 때 운영자와 이용자가 서로 지켜야 할 내용을 정리했습니다.`}
     >
       <LegalSection title="제1조 목적">
@@ -60,6 +60,7 @@ export default function TermsView() {
           <li>청년·신혼부부가 받을 수 있는 정부·지자체 지원 혜택 안내</li>
           <li>회원이 입력한 가구 조건을 공고의 신청 자격과 비교해 보여주는 기능</li>
           <li>관심 공고 저장과 저장한 공고의 접수 상태·정정 여부 확인</li>
+          <li>회원이 켠 경우 관심 공고 일정과 조건에 맞는 새 공고를 알리는 푸시 알림</li>
         </ul>
         <p>서비스에는 광고가 함께 표시될 수 있습니다.</p>
       </LegalSection>
@@ -82,6 +83,10 @@ export default function TermsView() {
           </li>
           <li>
             이용자는 신청 전에 공고 원문과 정정공고에서 자격, 일정, 비용을 직접 확인해야 합니다.
+          </li>
+          <li>
+            푸시 알림은 기기 설정, 통신 상태, 자료 수집 지연에 따라 늦거나 전달되지 않을 수
+            있습니다. 접수 시작일과 마감일은 공식 공고에서 확인해야 합니다.
           </li>
         </ol>
       </LegalSection>
@@ -207,7 +212,7 @@ export default function TermsView() {
       </LegalSection>
 
       <LegalSection title="부칙">
-        <p>이 약관은 2026년 12월 15일부터 시행합니다.</p>
+        <p>이 약관은 2026년 12월 16일부터 시행합니다.</p>
       </LegalSection>
     </LegalDocument>
   );

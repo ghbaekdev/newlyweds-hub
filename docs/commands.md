@@ -10,6 +10,9 @@
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | 혜택 조회                                                               |
 | `SUPABASE_SECRET_KEY`                                              | 적재 스크립트와 Muse 결과 게시 (서버 전용)                              |
 | `HOUSING_MUSE_TOKEN`                                               | Muse 예약이 쓰는 토큰                                                   |
+| `GITHUB_ACTIONS_TOKEN`                                             | Muse 하루 작업이 공고 수집을 띄울 때. 이 저장소의 Actions 읽기·쓰기만   |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`                            | 웹 푸시 키 한 쌍. 바꾸면 켜 둔 알림이 모두 끊긴다                       |
+| `ALERTS_SEND_TOKEN`                                                | 19:00 예비 발송이 `/api/alerts/send`를 부를 때                          |
 | `SITE_URL`                                                         | 운영 주소 `https://zipalim.app`. canonical·sitemap·robots와 캐시 비우기 |
 | `CACHE_REVALIDATE_TOKEN`                                           | 적재 뒤 운영 화면 캐시 비우기 (`/api/revalidate`)                       |
 | `AUTH_SITE_URL`                                                    | 로그인·탈퇴 재인증 콜백 origin (운영 `https://zipalim.app`)             |
@@ -89,7 +92,7 @@ MYHOME_PYTHON=.cache/myhome-venv/bin/python node --env-file=.env.local scripts/m
 - 운영 DB에 `20261122000100_myhome_catalog.sql`과 `20261206000000_housing_detail_publication.sql`을 적용한다. `--publish`는 기존 카탈로그와 로컬 목록을 이어받아 화면용 목록을 Supabase에 게시한다.
 - SH·GH·LH 신규 상세 주소의 관심 공고 저장을 위해 운영 DB에 `20261129000000_saved_housing_notice_sources.sql`을 적용한다.
 - GitHub 저장소의 **Settings → Secrets and variables → Actions**에 `DATA_GO_KR_SERVICE_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`를 저장소 시크릿으로 등록한다. 게시 직후 화면에 반영하려면 `SITE_URL`과 `CACHE_REVALIDATE_TOKEN`(Vercel 환경 변수와 같은 값)도 등록한다. 없으면 캐시가 몇 시간 안에 만료될 때 반영된다. Supabase 설정은 Vercel 운영 배포가 조회하는 프로젝트와 일치해야 한다.
-- 기본 브랜치의 **Sync Myhome notices** 작업은 매일 오후 4시 7분(한국 시간)에 예약된다. 첫 목록 게시와 전체 갱신은 **Actions → Sync Myhome notices → Run workflow**에서 실행한다. 원문은 하루에 한 번만 확인하므로, 당일 특정 공고의 정정이나 HWP 변환을 다시 확인할 때는 **Run workflow**의 `notices`에 공고 ID를 쉼표로 적어 실행한다(예: `gh-65449,sale-1513`). 운영 환경에서 `node --env-file=.env.local scripts/myhome/sync.mjs --publish --notice=공고ID`로도 할 수 있다.
+- 기본 브랜치의 **Sync Myhome notices** 작업은 매일 14:00 Muse 하루 작업이 띄운다. 오후 4시 7분(한국 시간) 예약은 예비로 남겨 두었다. 첫 목록 게시와 전체 갱신은 **Actions → Sync Myhome notices → Run workflow**에서 실행한다. 원문은 하루에 한 번만 확인하므로, 당일 특정 공고의 정정이나 HWP 변환을 다시 확인할 때는 **Run workflow**의 `notices`에 공고 ID를 쉼표로 적어 실행한다(예: `gh-65449,sale-1513`). 운영 환경에서 `node --env-file=.env.local scripts/myhome/sync.mjs --publish --notice=공고ID`로도 할 수 있다.
 - GitHub 러너에서 원본과 글자는 실행 중에만 보관한다. 별도 작업자에서 파일을 보관하려면 영속 디스크를 `MYHOME_DATA_DIR`로 지정한다.
 - 강제 종료로 `sync.lock`이 남으면 실행 중인 동기화 작업이 없는 것을 확인한 다음 해당 빈 디렉터리를 제거한다.
 
@@ -147,10 +150,12 @@ node --env-file=.env.local scripts/geocode/sync.mjs --dry-run  # 조회만 하�
 
 GitHub Actions가 원문 주소와 해시를 카탈로그에 올리면, Muse 예약이 사이트의 대기 목록을 읽고 공고를 정리해 다시 보낸다. 사이트는 형식과 상식만 검사해 바로 게시한다.
 
-| 주소                             | 하는 일                                                                             |
-| -------------------------------- | ----------------------------------------------------------------------------------- |
-| `GET /api/housing/muse/queue`    | 작업 지시문과 정리할 공고(하루 10건까지)를 돌려준다                                 |
-| `POST /api/housing/muse/results` | 결과 한 건을 검사해 게시한다. 떨어지면 오류를 돌려주고 같은 원문에 세 번까지 받는다 |
+| 주소                                | 하는 일                                                                             |
+| ----------------------------------- | ----------------------------------------------------------------------------------- |
+| `GET /api/housing/muse/daily`       | 하루 작업 순서와 부를 주소를 돌려준다                                               |
+| `POST`·`GET /api/housing/muse/sync` | 공고 수집을 시작하고, 상태를 돌려준다                                               |
+| `GET /api/housing/muse/queue`       | 작업 지시문과 정리할 공고(하루 10건까지)를 돌려준다                                 |
+| `POST /api/housing/muse/results`    | 결과 한 건을 검사해 게시한다. 떨어지면 오류를 돌려주고 같은 원문에 세 번까지 받는다 |
 
 처음 한 번 준비한다.
 
@@ -162,15 +167,15 @@ GitHub Actions가 원문 주소와 해시를 카탈로그에 올리면, Muse 예
 curl -H "Authorization: Bearer <토큰>" https://<사이트 주소>/api/housing/muse/queue
 ```
 
-4. Muse 채팅에 아래 문장을 보내 예약을 건다. Muse가 보안 입력 창(맞춤 커넥터의 API 키)을 띄우면 토큰을 넣는다. 토큰은 채팅에 적지 않는다.
+4. 배포한 사이트의 `GET /api/housing/muse/daily`가 같은 토큰으로 응답하는지 확인한 뒤, Muse 채팅에 아래 문장을 보내 예약을 건다. Muse가 보안 입력 창(맞춤 커넥터의 API 키)을 띄우면 토큰을 넣는다. 토큰은 채팅에 적지 않는다.
 
 ```
-매일 08:00(한국 시각)에 https://<사이트 주소>/api/housing/muse/queue 를 GET으로 읽고, 응답의 instructions에 적힌 지시를 notices의 모든 공고에 그대로 수행해 줘. 결과는 https://<사이트 주소>/api/housing/muse/results 로 POST 해 줘. Authorization 헤더에 Bearer 토큰이 필요하니 보안 입력으로 받아 줘. 토큰은 이 사이트에만 보내고 채팅이나 결과에는 적지 마.
+매일 14:00(한국 시각)에 https://zipalim.app/api/housing/muse/daily 를 GET으로 읽고, 응답의 instructions에 적힌 단계를 처음부터 끝까지 순서대로 수행해 줘. 단계마다 부를 주소는 같은 응답에 들어 있어. 모든 요청의 Authorization 헤더에 Bearer 토큰이 필요하니 보안 입력으로 받아 줘. 토큰은 zipalim.app에만 보내고 채팅이나 결과에는 적지 마. 예전에 걸어 둔 https://zipalim.app/api/housing/muse/queue 예약은 이 예약으로 바꾸고 지워 줘.
 ```
 
-GitHub Actions의 예약 실행은 몇 시간씩 늦게 시작한다(2026년 12월 초 기록에서 5~13시간). 16:07에 건 수집이 새벽에 끝날 수 있어 정리는 다음 날 아침에 한다. 급하면 Actions에서 **Sync Myhome notices**를 직접 실행한다.
+하루 작업은 수집 → 정리 → 알림 발송 순서다. GitHub Actions의 예약 실행은 몇 시간씩 늦게 시작하므로(2026년 12월 초 기록에서 5~13시간), Muse가 `/api/housing/muse/sync`로 수집을 수동 실행으로 띄우고 끝나기를 기다린다. 수집은 보통 1~7분 걸린다. 순서는 `entities/housing-notices/data/muse-daily.md`를 고쳐 배포하면 다음 실행부터 바뀐다.
 
-공고가 한꺼번에 밀렸으면 같은 문장에서 주소를 `/api/housing/muse/queue?all=1`로 바꿔 지금 한 번만 실행해 달라고 보낸다. 하루 상한 없이 대기 중인 공고를 모두 돌려준다. 이미 게시된 공고는 빠지므로 중간에 끊겨도 다시 보내면 이어서 처리한다.
+공고가 한꺼번에 밀렸으면 `https://zipalim.app/api/housing/muse/queue?all=1`을 GET으로 읽고 응답의 `instructions`를 지금 한 번만 수행해 달라고 보낸다. 하루 상한 없이 대기 중인 공고를 모두 돌려준다. 이미 게시된 공고는 빠지므로 중간에 끊겨도 다시 보내면 이어서 처리한다.
 
 규격이나 문구는 `entities/housing-notices/data/muse-task.md`를 고쳐 배포하면 다음 실행부터 적용된다. 예약은 그대로 둔다.
 
@@ -196,3 +201,19 @@ GitHub Actions의 예약 실행은 몇 시간씩 늦게 시작한다(2026년 12�
 - 기존 가구 조건 저장 액션의 `housing_conditions`는 선택 입력이다. 입력한 경우 [HousingConditions](../entities/household-profiles/model/types.ts)의 JSON 객체를 폼에 넣는다. 필드를 생략하면 기존 값을 유지하고, JSON `null`은 주택 매칭 조건을 지운다.
 - `assessedHouseholdIncomeKrw`는 공고가 요구하는 세대 범위로 사용자가 확인한 월평균소득이다. 소득·자산은 원 단위이며 0원을 지원한다. 저장한 금액은 서버에서만 비교하고 링크에 넣지 않는다. 보증금·월세 상한은 더 받지 않으며, 이전에 저장한 값은 읽을 때 버린다.
 - 청년 답 3개를 더 저장한다. `currentHousing`(`monthly_rent`·`jeonse`·`parents`·`other`), `employmentStatus`(`employed`·`job_seeking`·`student`·`founder`·`other`), `smeEmployee`(중소기업 재직 여부, boolean). 혼인 상태가 미혼(`other`)이고 신청자 출생연도를 모르거나(출생연도 미상은 청년으로 본다) 올해 만 39세 이하일 수 있는 가구에게만 묻는다. 혼인 상태를 아직 답하지 않았으면 묻지 않는다. 혼인·결혼 예정으로 바꾸거나 출생연도가 상한을 넘으면 저장된 청년 답을 버린다. `employmentStatus`가 `employed`가 아니게 되면 `smeEmployee`도 버린다. `employmentStatus`가 `student`이면 대학생 공급 판단에 쓴다.
+
+## 공고 알림(웹 푸시)
+
+`POST /api/alerts/send`가 켠 사람마다 보낼 알림을 계산해 보낸다. Muse 하루 작업의 마지막 단계가 부르고, 19:00에 Supabase `pg_cron`(`zipalim-alert-backup`)이 한 번 더 부른다. 발송 기록(`alert_deliveries`)이 있어 여러 번 불러도 같은 알림은 한 번만 나간다. 한국 시각 08:00~21:00 밖에 부르면 `skippedReason: quiet_hours`만 돌려준다.
+
+처음 배포하는 순서:
+
+1. SQL Editor에서 `20261216000000_push_alerts.sql`을 적용한다.
+2. `pnpm exec web-push generate-vapid-keys`로 키를 만들고, Vercel에 `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `ALERTS_SEND_TOKEN`(`openssl rand -hex 32`), `GITHUB_ACTIONS_TOKEN`을 등록한다.
+3. 배포한다.
+4. 위 "Muse 예약으로 공고 상세 정리"의 새 문장을 Muse에 보낸다.
+5. SQL Editor에서 `select vault.create_secret('<ALERTS_SEND_TOKEN과 같은 값>', 'alerts_send_token');`을 실행하고 `20261216000100_alert_backup_schedule.sql`을 적용한다.
+
+- 응답의 `sent`는 보낸 알림, `skipped`는 다른 실행이 이미 보낸 알림, `failed`는 어느 기기에도 닿지 않아 다음 실행이 다시 보낼 알림, `failedUsers`는 처리하다 오류가 난 사람 수다.
+- 예비 발송의 응답은 `select status_code, content from net._http_response order by created desc limit 5;`로 본다.
+- 아이폰은 홈 화면에 추가한 앱에서만 알림을 켤 수 있다.

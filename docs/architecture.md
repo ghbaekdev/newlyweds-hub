@@ -75,6 +75,7 @@ app → views → widgets → features → entities → shared
 | `saved-housing-notices` (관심 공고)                     | ✓        | ✓        | —       | —     | `/my-page`, `/housing`, `/housing/sales/[id]`, `/map`, `/calendar` |
 | `notice-sharing` (공고 공유)                            | —        | ✓        | —       | —     | `/housing/[slug]`, `/housing/sales/[id]`, `/map`                   |
 | `notice-calendar` (공고 캘린더)                         | —        | ✓        | —       | ✓     | `/calendar`                                                        |
+| `push-alerts` (공고 알림)                               | ✓        | ✓        | —       | —     | `/my-page`, `/api/alerts/*` (저장 뒤 권유는 모든 화면)             |
 | `personalized-benefits` (맞춤 혜택)                     | —        | ✓        | ✓       | ✓     | `/benefits/personalized`, `/housing/[slug]`                        |
 | `accounts`·`account-sessions` (로그인)                  | ✓        | ✓        | —       | ✓     | `/login`, `/auth/*`                                                |
 | `account-withdrawals` (탈퇴)                            | ✓        | ✓        | —       | ✓     | `/my-page/withdrawal/*`                                            |
@@ -106,6 +107,10 @@ app → views → widgets → features → entities → shared
 | 임대 목록 공고·저장 slug 변환    | `entities/housing-notices/lib/listRentalNotices.ts`, `toCurrentSavedSlugs.ts`        |
 | 캘린더 날짜별 공고·주소 파라미터 | `features/notice-calendar/lib/toCalendarNotices.ts`, `lib/calendarSearchParams.ts`   |
 | 상세 화면의 캘린더 링크 경로     | `features/notice-calendar/lib/housingCalendarPath.ts`                                |
+| 보낼 알림 계산·문구              | `features/push-alerts/lib/planAlerts.ts`, `lib/alertMessage.ts`                      |
+| 알림 발송                        | `features/push-alerts/model/sendAlerts.ts`, `app/api/alerts/send/route.ts`           |
+| 서비스 워커(푸시 전용)           | `public/sw.js`                                                                       |
+| Muse 하루 작업 순서              | `entities/housing-notices/data/muse-daily.md`                                        |
 | 공고 공유 버튼·카카오톡 카드     | `features/notice-sharing/ui/ShareNoticeButton.tsx`, `lib/kakaoNoticeCard.ts`         |
 | 분양 공고 저장 키                | `entities/sale-notices/lib/saleSaveKey.ts`, `saleSaveLinks.ts`                       |
 | 마이페이지 저장 공고 줄          | `entities/saved-housing-notices/lib/toSavedNoticeRows.ts`                            |

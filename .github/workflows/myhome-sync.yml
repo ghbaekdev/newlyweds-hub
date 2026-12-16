@@ -2,7 +2,8 @@ name: Sync Myhome notices
 
 on:
   schedule:
-    # 한국 시각 16:07. 기관 업무 시간에 올라온 공고를 받고, 17:00 Muse 예약 전에 끝난다.
+    # 14:00 Muse 하루 작업이 이 작업을 수동 실행으로 띄운다(app/api/housing/muse/sync).
+    # 아래 예약(한국 시각 16:07)은 예비다. GitHub 예약은 몇 시간씩 늦게 시작한다.
     - cron: '7 7 * * *'
   workflow_dispatch:
     inputs:

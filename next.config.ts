@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
   // 대기 목록 주소가 실행 중에 읽는 Muse 작업 지시문
   outputFileTracingIncludes: {
     '/api/housing/muse/queue': ['./entities/housing-notices/data/muse-task.md'],
+    '/api/housing/muse/daily': ['./entities/housing-notices/data/muse-daily.md'],
   },
   async headers() {
     // 서비스 워커를 고치면 다음 방문부터 바로 새 파일을 쓰게 한다.

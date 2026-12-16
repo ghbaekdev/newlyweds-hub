@@ -141,3 +141,16 @@ test('resolves old keys to the notice shown today', () => {
   assert.equal(key('applyhome-100'), 'applyhome-100');
   assert.equal(key('gone-1'), 'gone-1');
 });
+
+test('follows a saved sale to a correction posted as a separate notice', () => {
+  const original = { ...catalogSale, regions: ['경기도 안산시'] };
+  const correction = { ...original, slug: 'lh-2', title: `[정정공고]${original.title}` };
+  for (const first of [original, { ...original, pdfStatus: 'cancelled' }]) {
+    const catalog = [first, correction];
+    const notices = build({ catalog, saved: [{ notice_slug: 'lh-1' }] });
+    assert.equal(notices.has('lh-1'), false);
+    assert.equal(notices.get('lh-2').saved, true);
+    assert.equal(currentNoticeKeys(catalog, null)('lh-1'), 'lh-2');
+  }
+  assert.equal(build({ catalog: [original, correction] }).get('lh-2').saved, false);
+});

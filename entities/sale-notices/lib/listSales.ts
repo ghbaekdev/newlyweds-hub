@@ -6,13 +6,11 @@ import { isHousingDetailTarget } from '../../housing-notices/lib/isHousingDetail
 import { toHousingNoticeSummary } from '../../housing-notices/lib/toHousingNoticeSummary.ts';
 import { ApplicationStatus } from '../../housing-notices/model/applicationStatus.ts';
 import type { MyhomeCatalogItem } from '../../housing-notices/model/myhomeCatalog';
-import { MyhomePdfStatus } from '../../housing-notices/model/myhomeCatalog.ts';
-import { MyhomeKind } from '../../housing-notices/model/types.ts';
 import type { SaleListItem, SaleNotice, SaleSnapshot } from '../model/types';
 import { SaleKind, SaleStatus } from '../model/types.ts';
 import { applyhomeLinks } from './applyhomeLinks.ts';
 import { formatMonthDay, hasNewlywedSupply, newlywedSupply } from './formatSale.ts';
-import { announcementKey, latestCorrectionFirst } from './saleCorrections.ts';
+import { latestCatalogSales } from './saleCorrections.ts';
 import { saleRegionMarks } from './saleRegionMarks.ts';
 import { saleStatus } from './saleStatus.ts';
 
@@ -56,31 +54,14 @@ export function listSales({
     ...sales
       .filter(({ application }) => closedRecently(application.endsOn, today, closedDays))
       .map((notice) => fromApplyhome(notice, today)),
-    ...withoutSuperseded(
-      catalog.filter(
-        ({ kind, slug, duplicateOf, pdfStatus }) =>
-          kind === MyhomeKind.SALE &&
-          !linked.has(slug) &&
-          !duplicateOf &&
-          pdfStatus !== MyhomePdfStatus.CANCELLED,
-      ),
-    ).flatMap((notice) => fromCatalog(notice, now, today, closedDays)),
+    ...[...latestCatalogSales(catalog.filter(({ slug }) => !linked.has(slug))).values()].flatMap(
+      (notice) => fromCatalog(notice, now, today, closedDays),
+    ),
   ].map((item) => ({
     ...item,
     isNew: item.status !== SaleStatus.CLOSED && isNewAnnouncement(item.announceDate, today),
     marks: saleRegionMarks(household, item.regions),
   }));
-}
-
-/** 원공고와 정정공고가 따로 남아 있으면 마지막 정정공고만 남긴다. */
-function withoutSuperseded(notices: MyhomeCatalogItem[]) {
-  const latest = new Map<string, MyhomeCatalogItem>();
-  for (const notice of notices) {
-    const key = announcementKey(notice);
-    const other = latest.get(key);
-    if (!other || latestCorrectionFirst(notice, other) < 0) latest.set(key, notice);
-  }
-  return [...latest.values()];
 }
 
 type UnmarkedItem = Omit<SaleListItem, 'isNew' | 'marks'>;

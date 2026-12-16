@@ -6,9 +6,12 @@ import type { SaleSnapshot } from '@/entities/sale-notices/model/types';
 import { currentHousingDetail } from '../../../entities/housing-notices/lib/currentHousingDetail.ts';
 import { indexHousingRecruitments } from '../../../entities/housing-notices/lib/indexHousingRecruitments.ts';
 import { isCapitalArea } from '../../../entities/housing-notices/lib/isHousingDetailTarget.ts';
-import { toCurrentSavedSlugs } from '../../../entities/housing-notices/lib/toCurrentSavedSlugs.ts';
 import { MyhomePdfStatus } from '../../../entities/housing-notices/model/myhomeCatalog.ts';
 import { MyhomeKind } from '../../../entities/housing-notices/model/types.ts';
+import {
+  announcementKey,
+  latestCatalogSales,
+} from '../../../entities/sale-notices/lib/saleCorrections.ts';
 import { parseSaleSaveKey, saleSaveKey } from '../../../entities/sale-notices/lib/saleSaveKey.ts';
 import { saleSaveLinks } from '../../../entities/sale-notices/lib/saleSaveLinks.ts';
 import { toCalendarNotices } from '../../notice-calendar/lib/toCalendarNotices.ts';
@@ -32,6 +35,7 @@ export function toAlertNotices(input: Input): AlertNotice[] {
   const bySlug = new Map(catalog.map((notice) => [notice.slug, notice]));
   const sales = new Map((input.snapshot?.notices ?? []).map((notice) => [notice.id, notice]));
   const rows = new Map(input.facts.map((row) => [row.notice_slug, row]));
+  const currentKey = currentNoticeKeys(catalog, input.snapshot);
   const hasRegions = Boolean(household?.desired_regions.length);
 
   return toCalendarNotices({
@@ -39,7 +43,7 @@ export function toAlertNotices(input: Input): AlertNotice[] {
     facts: input.facts,
     snapshot: input.snapshot,
     household,
-    savedSlugs: toCurrentSavedSlugs(catalog, input.saved),
+    savedSlugs: input.saved.map(({ notice_slug }) => currentKey(notice_slug)),
     mapHrefs: new Map(),
     now: input.now,
     everyRegion: true,
@@ -89,8 +93,15 @@ export function currentNoticeKeys(
 ): (slug: string) => string {
   const links = saleSaveLinks(snapshot?.notices ?? [], catalog);
   const recruitments = indexHousingRecruitments(catalog);
+  const latestSales = latestCatalogSales(catalog);
   return (slug) => {
     const saleId = links.get(slug);
-    return saleId === undefined ? (recruitments.get(slug)?.slug ?? slug) : saleSaveKey(saleId);
+    if (saleId !== undefined) return saleSaveKey(saleId);
+    const notice = recruitments.get(slug);
+    if (!notice) return slug;
+    // 공급기관이 잇지 않은 정정공고는 목록처럼 마지막 정정공고로 본다.
+    const latest =
+      notice.kind === MyhomeKind.SALE ? latestSales.get(announcementKey(notice)) : undefined;
+    return latest?.slug ?? notice.slug;
   };
 }

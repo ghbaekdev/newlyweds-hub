@@ -1,7 +1,12 @@
 -- Web push alerts: one row per browser, one settings row per account, and a log
 -- that keeps the same alert from being sent twice.
 create table public.push_subscriptions (
-  endpoint text primary key check (endpoint ~ '^https://' and char_length(endpoint) <= 2048),
+  -- The sender requests this address, and the RPC below can be called directly, so only
+  -- browser push services are accepted. Keep in step with parsePushSubscription.ts.
+  endpoint text primary key check (
+    char_length(endpoint) <= 2048
+    and endpoint ~ '^https://(fcm\.googleapis\.com|[a-z0-9.-]+\.(push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com))/'
+  ),
   user_id uuid not null references auth.users (id) on delete cascade,
   p256dh text not null check (char_length(p256dh) <= 202),
   auth text not null check (char_length(auth) <= 202),
@@ -73,6 +78,12 @@ begin
   delete from public.push_subscriptions where endpoint = p_endpoint;
   insert into public.push_subscriptions (endpoint, user_id, p256dh, auth)
     values (p_endpoint, owner_id, p_p256dh, p_auth);
+  -- Keep the ten newest browsers, so one account cannot hold up everyone's alerts.
+  delete from public.push_subscriptions
+    where user_id = owner_id and endpoint not in (
+      select endpoint from public.push_subscriptions
+        where user_id = owner_id order by created_at desc limit 10
+    );
 
   insert into public.alert_settings (user_id, consented_at, matches_enabled_on)
     values (owner_id, pg_catalog.now(), today)

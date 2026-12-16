@@ -2,12 +2,8 @@ import 'server-only';
 
 import { getRequestAuthClient } from '@/shared/lib/supabase/getRequestAuthClient';
 
-import { toDesiredRegions } from '../lib/desiredRegions';
-import { parseHousingConditions } from '../lib/parseHousingConditions';
+import { householdProfileFields, toHouseholdProfile } from '../lib/toHouseholdProfile';
 import type { HouseholdProfile } from '../model/types';
-
-const profileFields =
-  'desired_regions, applicant_residence_province, applicant_residence_district, applicant_residence_since, partner_residence_province, partner_residence_district, partner_residence_since, marriage_status, marriage_registered_on, household_size, housing_conditions';
 
 export async function getHouseholdProfile(userId: string): Promise<HouseholdProfile | null> {
   const supabase = await getRequestAuthClient();
@@ -15,14 +11,10 @@ export async function getHouseholdProfile(userId: string): Promise<HouseholdProf
 
   const result = await supabase
     .from('household_profiles')
-    .select(profileFields)
+    .select(householdProfileFields)
     .eq('user_id', userId)
     .maybeSingle<HouseholdProfile>();
 
   if (result.error) throw new Error('가구 조건을 조회할 수 없어요.');
-  if (!result.data) return null;
-  const { housing_conditions, desired_regions, ...rest } = result.data;
-  const profile = { ...rest, desired_regions: toDesiredRegions(desired_regions ?? []) };
-  const conditions = parseHousingConditions(housing_conditions);
-  return conditions == null ? profile : { ...profile, housing_conditions: conditions };
+  return result.data && toHouseholdProfile(result.data);
 }

@@ -24,3 +24,10 @@ export type SentAlert = {
 
 /** 새 공고 알림은 가리키는 날이 없어 고정값을 쓴다. */
 export const MATCH_TARGET_ON = '1970-01-01';
+
+/** 기기 하나에 보낸 결과. GONE은 브라우저가 구독을 없앤 경우라 다시 보내지 않는다. */
+export const PushResult = { DELIVERED: 'delivered', GONE: 'gone', FAILED: 'failed' } as const;
+export type PushResult = (typeof PushResult)[keyof typeof PushResult];
+
+/** 발송 기록에 넣을 공고 하나 */
+export type AlertTarget = { key: string; targetOn: string };

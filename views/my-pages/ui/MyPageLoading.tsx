@@ -23,6 +23,9 @@ export default function MyPageLoading() {
             <span className="text-hub-muted flex min-h-12 items-center px-2.5 font-semibold">
               관심 공고
             </span>
+            <span className="text-hub-muted flex min-h-12 items-center px-2.5 font-semibold">
+              알림
+            </span>
           </div>
           <div className="mt-6 grid gap-7">
             <div className="bg-hub-filter-blue-surface grid gap-3 rounded-2xl p-5">

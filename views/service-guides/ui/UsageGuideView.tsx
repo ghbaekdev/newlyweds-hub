@@ -6,6 +6,8 @@ import ConditionMatchSample from '@/widgets/feature-samples/ui/ConditionMatchSam
 import MapSample from '@/widgets/feature-samples/ui/MapSample';
 import NoticeListSample from '@/widgets/feature-samples/ui/NoticeListSample';
 
+import InstallGuide from '@/features/push-alerts/ui/InstallGuide';
+
 import { AssessmentStatus } from '@/entities/housing-notices/model/housingNotice';
 
 import { brand } from '@/shared/lib/brand';
@@ -17,6 +19,7 @@ const toc = [
   { id: 'guide-map', label: '지도로 보기' },
   { id: 'guide-calendar', label: '캘린더로 보기' },
   { id: 'guide-saved', label: '관심 공고 저장하기' },
+  { id: 'guide-alerts', label: '알림 받기' },
   { id: 'guide-faq', label: '자주 묻는 질문' },
 ];
 
@@ -174,6 +177,23 @@ export default function UsageGuideView() {
               </>,
             ]}
           />
+
+          <GuideSection
+            id="guide-alerts"
+            title="알림 받기"
+            summary="관심 공고의 일정과 조건에 맞는 새 공고를 휴대폰이나 PC로 알려드려요."
+            steps={[
+              <>
+                마이페이지의 <b>알림</b>에서 <b>알림 켜기</b>를 누르고 권한을 허용해요. 알림은 켠
+                기기에만 와요.
+              </>,
+              <>관심 공고의 접수 시작일과 마감 3일 전, 분양 공고의 당첨자 발표일에 알려드려요.</>,
+              <>내 조건에 희망 지역을 입력하면 조건에 맞는 새 공고도 알려드려요.</>,
+              <>받고 싶지 않은 종류는 같은 화면에서 꺼요.</>,
+            ]}
+          >
+            <InstallGuide />
+          </GuideSection>
 
           <section
             id="guide-faq"

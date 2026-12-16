@@ -6,6 +6,7 @@ import { useActionState, useOptimistic } from 'react';
 
 import { loginPath } from '@/shared/lib/auth/loginPath';
 import { cn } from '@/shared/lib/cn';
+import { NOTICE_SAVED_EVENT } from '@/shared/lib/noticeSavedEvent';
 import Button from '@/shared/ui/Button';
 import { useToast } from '@/shared/ui/ToastProvider';
 
@@ -47,6 +48,7 @@ export default function SaveNoticeButton({ slug, saved, signedIn, compact, login
             message: nextSaved ? '관심 공고에 저장했어요.' : '관심 공고에서 해제했어요.',
           },
     );
+    if (!error && nextSaved) window.dispatchEvent(new Event(NOTICE_SAVED_EVENT));
     return null;
   }, null);
 

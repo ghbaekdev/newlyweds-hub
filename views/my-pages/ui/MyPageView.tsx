@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 
 import AppliedConditionGroups from '@/widgets/household-conditions/ui/AppliedConditionGroups';
 
@@ -24,13 +25,21 @@ type MyPageViewProps = {
   draftVersion?: string | null;
   saved?: SavedNoticeRow[];
   household: HouseholdProfile | null | undefined;
+  /** 알림 탭의 내용 */
+  alerts: ReactNode;
 };
 
 const menuRowClass =
   'hover:bg-hub-row-hover focus-visible:outline-ring -mx-2 flex min-h-14 w-[calc(100%+1rem)] cursor-pointer items-center justify-between gap-3 rounded-lg px-2 text-left font-medium focus-visible:outline-2';
 const chipClass = 'rounded-md px-2 py-0.5 text-xs font-medium';
 
-export default function MyPageView({ provider, household, saved, draftVersion }: MyPageViewProps) {
+export default function MyPageView({
+  provider,
+  household,
+  saved,
+  draftVersion,
+  alerts,
+}: MyPageViewProps) {
   return (
     <main className="hub-page">
       <div className="hub-reading hub-page-content">
@@ -49,6 +58,7 @@ export default function MyPageView({ provider, household, saved, draftVersion }:
         </p>
         <MyPageTabs
           savedCount={saved?.length}
+          alerts={alerts}
           account={
             <>
               <section id="household-conditions" className="scroll-mt-6">

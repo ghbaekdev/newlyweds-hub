@@ -5,6 +5,7 @@ import SiteFooter from '@/widgets/site-footers/ui/SiteFooter';
 import SiteNavigation from '@/widgets/site-navigation/ui/SiteNavigation';
 import SiteNavigationVisibility from '@/widgets/site-navigation/ui/SiteNavigationVisibility';
 
+import AlertOffer from '@/features/push-alerts/ui/AlertOffer';
 import PushOwnerCheck from '@/features/push-alerts/ui/PushOwnerCheck';
 
 import { brand } from '@/shared/lib/brand';
@@ -76,6 +77,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col">
             {children}
           </div>
+          <AlertOffer />
         </ToastProvider>
         <SiteFooter />
         <PushOwnerCheck />

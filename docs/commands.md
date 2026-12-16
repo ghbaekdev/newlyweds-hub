@@ -12,7 +12,6 @@
 | `HOUSING_MUSE_TOKEN`                                               | Muse 예약이 쓰는 토큰                                                   |
 | `GITHUB_ACTIONS_TOKEN`                                             | Muse 하루 작업이 공고 수집을 띄울 때. 이 저장소의 Actions 읽기·쓰기만   |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`                            | 웹 푸시 키 한 쌍. 바꾸면 켜 둔 알림이 모두 끊긴다                       |
-| `ALERTS_SEND_TOKEN`                                                | 19:00 예비 발송이 `/api/alerts/send`를 부를 때                          |
 | `SITE_URL`                                                         | 운영 주소 `https://zipalim.app`. canonical·sitemap·robots와 캐시 비우기 |
 | `CACHE_REVALIDATE_TOKEN`                                           | 적재 뒤 운영 화면 캐시 비우기 (`/api/revalidate`)                       |
 | `AUTH_SITE_URL`                                                    | 로그인·탈퇴 재인증 콜백 origin (운영 `https://zipalim.app`)             |
@@ -204,16 +203,14 @@ curl -H "Authorization: Bearer <토큰>" https://<사이트 주소>/api/housing/
 
 ## 공고 알림(웹 푸시)
 
-`POST /api/alerts/send`가 켠 사람마다 보낼 알림을 계산해 보낸다. Muse 하루 작업의 마지막 단계가 부르고, 19:00에 Supabase `pg_cron`(`zipalim-alert-backup`)이 한 번 더 부른다. 발송 기록(`alert_deliveries`)이 있어 여러 번 불러도 같은 알림은 한 번만 나간다. 한국 시각 08:00~21:00 밖에 부르면 `skippedReason: quiet_hours`만 돌려준다.
+`POST /api/alerts/send`가 켠 사람마다 보낼 알림을 계산해 보낸다. Muse 하루 작업의 마지막 단계가 부른다. 발송 기록(`alert_deliveries`)이 있어 여러 번 불러도 같은 알림은 한 번만 나간다. 한국 시각 08:00~21:00 밖에 부르면 `skippedReason: quiet_hours`만 돌려준다.
 
 처음 배포하는 순서:
 
 1. SQL Editor에서 `20261216000000_push_alerts.sql`을 적용한다.
-2. `pnpm exec web-push generate-vapid-keys`로 키를 만들고, Vercel에 `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `ALERTS_SEND_TOKEN`(`openssl rand -hex 32`), `GITHUB_ACTIONS_TOKEN`을 등록한다.
+2. `pnpm exec web-push generate-vapid-keys`로 키를 만들고, Vercel에 `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `GITHUB_ACTIONS_TOKEN`을 등록한다.
 3. 배포한다.
 4. 위 "Muse 예약으로 공고 상세 정리"의 새 문장을 Muse에 보낸다.
-5. SQL Editor에서 `select vault.create_secret('<ALERTS_SEND_TOKEN과 같은 값>', 'alerts_send_token');`을 실행하고 `20261216000100_alert_backup_schedule.sql`을 적용한다.
 
 - 응답의 `sent`는 보낸 알림, `skipped`는 다른 실행이 이미 보낸 알림, `failed`는 어느 기기에도 닿지 않아 다음 실행이 다시 보낼 알림, `failedUsers`는 처리하다 오류가 난 사람 수다.
-- 예비 발송의 응답은 `select status_code, content from net._http_response order by created desc limit 5;`로 본다.
 - 아이폰은 홈 화면에 추가한 앱에서만 알림을 켤 수 있다.

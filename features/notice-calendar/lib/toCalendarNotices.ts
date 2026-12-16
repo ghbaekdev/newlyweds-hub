@@ -28,6 +28,8 @@ type Input = {
   /** 지도 화면에 있는 공고 키 → 지도 주소 */
   mapHrefs: ReadonlyMap<string, string>;
   now: number;
+  /** 수도권 밖 임대도 남긴다. 저장한 공고의 알림에 쓴다. */
+  everyRegion?: boolean;
 };
 
 const toDate = (time: number | null) => (time === null ? null : koreanToday(time));
@@ -49,7 +51,7 @@ export function toCalendarNotices(input: Input): CalendarNotice[] {
     // 수도권 임대는 접수 상태와 상관없이 올린다.
     if (
       notice.kind !== MyhomeKind.RENT ||
-      !isCapitalArea(notice) ||
+      (!input.everyRegion && !isCapitalArea(notice)) ||
       notice.duplicateOf ||
       notice.pdfStatus === MyhomePdfStatus.CANCELLED
     ) {

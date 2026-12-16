@@ -5,8 +5,9 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
-import { placeUnitCount } from '@/features/housing-map/lib/describeMapNotice';
+import { formatNoticePeriod, placeUnitCount } from '@/features/housing-map/lib/describeMapNotice';
 import { initialMapBounds } from '@/features/housing-map/lib/initialMapBounds';
+import { mapNoticePath } from '@/features/housing-map/lib/mapNoticePath';
 import { emptyMapFilters, mapSearchParams } from '@/features/housing-map/lib/mapSearchParams';
 import { selectedPinPlaces } from '@/features/housing-map/lib/selectedPinPlaces';
 import { MapSort } from '@/features/housing-map/lib/sortMapResults';
@@ -19,6 +20,7 @@ import MapNoticePanel, { MAP_NOTICE_TITLE_ID } from '@/features/housing-map/ui/M
 import MapSheet from '@/features/housing-map/ui/MapSheet';
 import { noticeCalendarPath } from '@/features/notice-calendar/lib/noticeCalendarPath';
 import NoticeCalendarLink from '@/features/notice-calendar/ui/NoticeCalendarLink';
+import ShareNoticeButton from '@/features/notice-sharing/ui/ShareNoticeButton';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
@@ -242,6 +244,15 @@ export default function HousingMapView({
                     compact
                   />
                 )
+              }
+              shareAction={
+                <ShareNoticeButton
+                  title={selected.notice.title}
+                  period={formatNoticePeriod(selected.notice.opensOn, selected.notice.closesOn)}
+                  path={mapNoticePath(selected.notice.key, selected.place)}
+                  appKey={appKey}
+                  compact
+                />
               }
               calendarLink={calendarHref && <NoticeCalendarLink href={calendarHref} />}
               preferNewlywed={preferNewlywed}

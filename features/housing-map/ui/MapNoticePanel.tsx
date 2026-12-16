@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, Share } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 
@@ -8,7 +8,6 @@ import { MyhomeKind } from '@/entities/housing-notices/model/types';
 
 import { cn } from '@/shared/lib/cn';
 import Button from '@/shared/ui/Button';
-import { useToast } from '@/shared/ui/ToastProvider';
 
 import {
   formatKrw,
@@ -28,6 +27,8 @@ type Props = {
   onBack: () => void;
   /** 저장 버튼 자리. 저장할 수 없는 공고면 비운다. */
   saveAction?: ReactNode;
+  /** 공유 버튼 자리 */
+  shareAction: ReactNode;
   /** "캘린더에서 보기" 자리. 날짜를 모르는 공고면 비운다. */
   calendarLink?: ReactNode;
   /** 내 조건이 신혼부부면 임대의 공급 유형을 '신혼'이 든 유형으로 먼저 고른다. */
@@ -63,11 +64,11 @@ export default function MapNoticePanel({
   onPlaceChange,
   onBack,
   saveAction,
+  shareAction,
   calendarLink,
   preferNewlywed,
   today,
 }: Props) {
-  const toast = useToast();
   const [typeChoice, setTypeChoice] = useState<{ place: number; type: string } | null>(null);
 
   const current = notice.places[place];
@@ -89,15 +90,6 @@ export default function MapNoticePanel({
     notice.supplier,
   ].filter(Boolean);
 
-  async function share() {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      toast({ tone: 'success', message: '이 공고의 지도 주소를 복사했어요.' });
-    } catch {
-      toast({ tone: 'error', message: '주소를 복사하지 못했어요. 주소창에서 복사해 주세요.' });
-    }
-  }
-
   return (
     <article aria-labelledby={MAP_NOTICE_TITLE_ID} className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center justify-between px-3 pt-2 md:pt-3">
@@ -111,15 +103,7 @@ export default function MapNoticePanel({
         </button>
         <div className="flex items-center gap-1">
           {saveAction}
-          <button
-            type="button"
-            onClick={share}
-            aria-label="이 공고의 지도 주소 복사"
-            title="공유"
-            className="text-hub-muted hover:bg-hub-soft hover:text-hub-accent focus-visible:outline-ring inline-flex size-11 cursor-pointer items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2"
-          >
-            <Share aria-hidden="true" size={18} />
-          </button>
+          {shareAction}
         </div>
       </div>
 

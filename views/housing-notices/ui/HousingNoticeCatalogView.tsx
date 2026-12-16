@@ -28,6 +28,7 @@ type Props = {
   applicationStatus: ApplicationStatus;
   backLink: ReactNode;
   saveControl: ReactNode;
+  shareControl: ReactNode;
   /** 머리의 "지도에서 보기". 지도에 없는 공고면 비운다. */
   mapLink?: ReactNode;
   /** 머리의 "캘린더에서 보기". 캘린더에 없는 공고면 비운다. */
@@ -45,6 +46,7 @@ export default function HousingNoticeCatalogView({
   applicationStatus,
   backLink,
   saveControl,
+  shareControl,
   mapLink,
   calendarLink,
   comparison,
@@ -77,6 +79,7 @@ export default function HousingNoticeCatalogView({
           <HousingNoticeHeader
             backLink={backLink}
             saveControl={saveControl}
+            shareControl={shareControl}
             mapLink={mapLink}
             calendarLink={calendarLink}
             title={notice.title}

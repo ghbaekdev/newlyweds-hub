@@ -8,11 +8,13 @@ import { Suspense } from 'react';
 import SaleNoticeView from '@/views/sale-notices/ui/SaleNoticeView';
 
 import LocationPreview from '@/widgets/housing-map-panels/ui/LocationPreview';
+import { formatSalePeriod } from '@/widgets/sale-notice-details/ui/SaleDetailSections';
 
 import { saleNoticeMapPreview } from '@/features/housing-map/lib/noticeMapPreview';
 import NoticeMapLink from '@/features/housing-map/ui/NoticeMapLink';
 import { noticeCalendarPath } from '@/features/notice-calendar/lib/noticeCalendarPath';
 import NoticeCalendarLink from '@/features/notice-calendar/ui/NoticeCalendarLink';
+import ShareNoticeButton from '@/features/notice-sharing/ui/ShareNoticeButton';
 import { saleSearchParams } from '@/features/sale-filters/lib/saleSearchParams';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
 
@@ -79,6 +81,14 @@ export default async function Page({ params, searchParams }: Props) {
         <Suspense fallback={<Skeleton className="h-11 w-36 rounded-md" />}>
           <SaleSaveControl notice={notice} />
         </Suspense>
+      }
+      shareControl={
+        <ShareNoticeButton
+          title={notice.title}
+          period={formatSalePeriod(notice.application)}
+          path={saleNoticePath(notice.id)}
+          appKey={process.env.KAKAO_JAVASCRIPT_KEY}
+        />
       }
       mapLink={
         <Suspense>

@@ -7,7 +7,7 @@ import SiteNavigationVisibility from '@/widgets/site-navigation/ui/SiteNavigatio
 
 import ToastProvider from '@/shared/ui/ToastProvider';
 
-import { siteDescription, siteName, siteOrigin, siteTitle } from './_lib/seo';
+import { shareImages, siteDescription, siteName, siteOrigin, siteTitle } from './_lib/seo';
 import './fonts/pretendard/pretendardvariable-dynamic-subset.css';
 import './globals.css';
 
@@ -22,6 +22,7 @@ export const metadata: Metadata = {
     siteName,
     locale: 'ko_KR',
     type: 'website',
+    images: shareImages,
   },
   verification: {
     other: { 'naver-site-verification': '7d4801ec6dded9afa61277ca3a06b44c4dc3ea84' },

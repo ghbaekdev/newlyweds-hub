@@ -24,6 +24,7 @@ type Props = {
   calendarLink?: ReactNode;
   /** 머리의 "관심 공고" 저장 버튼. */
   saveControl?: ReactNode;
+  shareControl: ReactNode;
 };
 
 export default function SaleNoticeView({
@@ -35,6 +36,7 @@ export default function SaleNoticeView({
   mapLink,
   calendarLink,
   saveControl,
+  shareControl,
 }: Props) {
   const prices = notice.houseTypes.flatMap(({ topPriceManwon }) => topPriceManwon ?? []);
   return (
@@ -47,6 +49,7 @@ export default function SaleNoticeView({
             mapLink={mapLink}
             calendarLink={calendarLink}
             saveControl={saveControl}
+            shareControl={shareControl}
             title={notice.title}
             status={status}
             metadata={[notice.kind, notice.location].join(' · ')}

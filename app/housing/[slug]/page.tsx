@@ -22,6 +22,7 @@ import {
 import NoticeMapLink from '@/features/housing-map/ui/NoticeMapLink';
 import { housingCalendarPath } from '@/features/notice-calendar/lib/housingCalendarPath';
 import NoticeCalendarLink from '@/features/notice-calendar/ui/NoticeCalendarLink';
+import ShareNoticeButton from '@/features/notice-sharing/ui/ShareNoticeButton';
 import { toBenefitViewer } from '@/features/personalized-benefits/lib/toBenefitViewer';
 import { saleSearchParams } from '@/features/sale-filters/lib/saleSearchParams';
 import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButton';
@@ -41,6 +42,7 @@ import { getHousingDetails } from '@/entities/housing-notices/api/getHousingDeta
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
 import { getMyhomeNotice } from '@/entities/housing-notices/api/getMyhomeNotice';
 import { assessHousingNotice } from '@/entities/housing-notices/lib/assessHousingNotice';
+import { formatHousingPeriod } from '@/entities/housing-notices/lib/formatHousingFacts';
 import { housingApplicationStatus } from '@/entities/housing-notices/lib/housingApplicationPeriod';
 import { housingDocuments } from '@/entities/housing-notices/lib/housingDocuments';
 import { isHousingDetailTarget } from '@/entities/housing-notices/lib/isHousingDetailTarget';
@@ -140,6 +142,14 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
         </Suspense>
       }
       saveControl={saveControl}
+      shareControl={
+        <ShareNoticeButton
+          title={notice.title}
+          period={formatHousingPeriod(notice, detail?.facts)}
+          path={housingNoticePath(notice.recruitmentId ?? notice.slug)}
+          appKey={process.env.KAKAO_JAVASCRIPT_KEY}
+        />
+      }
       mapLink={
         hasHousingLocations(row) && (
           <Suspense>

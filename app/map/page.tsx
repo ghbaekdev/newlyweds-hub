@@ -1,9 +1,11 @@
+import type { Metadata } from 'next';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 
 import HousingMapLoading from '@/views/housing-maps/ui/HousingMapLoading';
 import HousingMapView from '@/views/housing-maps/ui/HousingMapView';
 
+import { mapNoticePath } from '@/features/housing-map/lib/mapNoticePath';
 import { toMapNotices } from '@/features/housing-map/lib/toMapNotices';
 
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
@@ -13,19 +15,39 @@ import { hasPartner } from '@/entities/household-profiles/lib/hasPartner';
 import { getHousingDetails } from '@/entities/housing-notices/api/getHousingDetails';
 import { getHousingLocations } from '@/entities/housing-notices/api/getHousingLocations';
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
+import { getMyhomeNotice } from '@/entities/housing-notices/api/getMyhomeNotice';
 import { toCurrentSavedSlugs } from '@/entities/housing-notices/lib/toCurrentSavedSlugs';
 import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
+import { APPLYHOME_KEY_PREFIX, saleSaveKey } from '@/entities/sale-notices/lib/saleSaveKey';
 import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
 
 import { koreanToday } from '@/shared/lib/koreanToday';
 
 import { pageMetadata } from '../_lib/seo';
 
-export const metadata = pageMetadata(
-  '/map',
-  '주택 공고 지도',
-  '신혼부부가 신청할 수 있는 수도권 임대와 전국 분양 공고를 지도에서 위치와 주택형별로 비교하세요.',
-);
+const MAP_DESCRIPTION =
+  '신혼부부가 신청할 수 있는 수도권 임대와 전국 분양 공고를 지도에서 위치와 주택형별로 비교하세요.';
+
+/** 공고를 고른 주소로 공유하면 미리보기에 그 공고 이름을 보여준다. */
+export async function generateMetadata({ searchParams }: PageProps<'/map'>): Promise<Metadata> {
+  const { notice: key } = await searchParams;
+  const title = typeof key === 'string' ? await noticeTitle(key).catch(() => undefined) : undefined;
+  if (typeof key !== 'string' || !title) {
+    return pageMetadata('/map', '주택 공고 지도', MAP_DESCRIPTION);
+  }
+  return pageMetadata(
+    '/map',
+    title,
+    '주택 위치와 공급 유형, 주택형을 지도에서 확인하세요.',
+    mapNoticePath(key),
+  );
+}
+
+async function noticeTitle(key: string): Promise<string | undefined> {
+  if (!key.startsWith(APPLYHOME_KEY_PREFIX)) return (await getMyhomeNotice(key))?.notice.title;
+  const snapshot = await getSaleSnapshot();
+  return snapshot?.notices.find(({ id }) => saleSaveKey(id) === key)?.title;
+}
 
 export default function Page() {
   return (

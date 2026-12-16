@@ -30,7 +30,7 @@ shared/                 # 도메인 무관 공용
 │   ├── api/            # 공공데이터포털 인증키·에러, 보조금24 클라이언트, route 에러 응답
 │   ├── auth/           # 로그인·돌아갈 주소 (loginPath, returnPath)
 │   ├── supabase/       # 서버용 Supabase 클라이언트, 인증 사이트 주소
-│   ├── kakao/          # 카카오 지도 SDK 로더·클러스터
+│   ├── kakao/          # 카카오 지도·공유 SDK 로더, 클러스터
 │   └── geo/            # 좌표 영역 계산
 └── ui/                 # 두 도메인 이상에서 쓰는 UI
 ```
@@ -73,6 +73,7 @@ app → views → widgets → features → entities → shared
 | `housing-map` (임대·분양 공고 지도)                     | —        | ✓        | ✓       | ✓     | `/map`                                                             |
 | `geocoded-addresses` (주소 좌표 사전)                   | ✓        | —        | —       | —     | (`/map`, `/api/housing/muse/results`)                              |
 | `saved-housing-notices` (관심 공고)                     | ✓        | ✓        | —       | —     | `/my-page`, `/housing`, `/housing/sales/[id]`, `/map`, `/calendar` |
+| `notice-sharing` (공고 공유)                            | —        | ✓        | —       | —     | `/housing/[slug]`, `/housing/sales/[id]`, `/map`                   |
 | `notice-calendar` (공고 캘린더)                         | —        | ✓        | —       | ✓     | `/calendar`                                                        |
 | `personalized-benefits` (맞춤 혜택)                     | —        | ✓        | ✓       | ✓     | `/benefits/personalized`, `/housing/[slug]`                        |
 | `accounts`·`account-sessions` (로그인)                  | ✓        | ✓        | —       | ✓     | `/login`, `/auth/*`                                                |
@@ -105,6 +106,7 @@ app → views → widgets → features → entities → shared
 | 임대 목록 공고·저장 slug 변환    | `entities/housing-notices/lib/listRentalNotices.ts`, `toCurrentSavedSlugs.ts`        |
 | 캘린더 날짜별 공고·주소 파라미터 | `features/notice-calendar/lib/toCalendarNotices.ts`, `lib/calendarSearchParams.ts`   |
 | 상세 화면의 캘린더 링크 경로     | `features/notice-calendar/lib/housingCalendarPath.ts`                                |
+| 공고 공유 버튼·카카오톡 카드     | `features/notice-sharing/ui/ShareNoticeButton.tsx`, `lib/kakaoNoticeCard.ts`         |
 | 분양 공고 저장 키                | `entities/sale-notices/lib/saleSaveKey.ts`, `saleSaveLinks.ts`                       |
 | 마이페이지 저장 공고 줄          | `entities/saved-housing-notices/lib/toSavedNoticeRows.ts`                            |
 | Muse 대기 목록 입력·지시문       | `entities/housing-notices/api/getHousingQueueInput.ts`, `getMuseTaskInstructions.ts` |

@@ -11,6 +11,7 @@ type Props = {
   facts?: string[];
   backLink: ReactNode;
   saveControl?: ReactNode;
+  shareControl?: ReactNode;
   /** 지도 화면이 이 공고를 보여줄 때 "지도에서 보기" */
   mapLink?: ReactNode;
   /** 캘린더에 이 공고가 있을 때 "캘린더에서 보기" */
@@ -31,6 +32,7 @@ export default function HousingNoticeHeader({
   facts,
   backLink,
   saveControl,
+  shareControl,
   mapLink,
   calendarLink,
   official,
@@ -73,7 +75,11 @@ export default function HousingNoticeHeader({
             {pdfConverted ? 'PDF 변환본 보기' : '원문 보기'}
           </a>
         )}
-        {saveControl}
+        {/* 줄이 바뀌어도 저장과 공유는 붙어 다닌다. */}
+        <div className="flex items-center gap-2">
+          {saveControl}
+          {shareControl}
+        </div>
       </div>
       <dl className="mt-5 grid grid-cols-[4.5rem_1fr] gap-x-3 gap-y-1.5 tabular-nums">
         <dt className="text-hub-muted">신청 기간</dt>

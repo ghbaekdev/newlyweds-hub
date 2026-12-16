@@ -17,7 +17,7 @@
 | `NAVER_REAUTH_CLIENT_ID`, `NAVER_REAUTH_CLIENT_SECRET`             | 네이버 회원 탈퇴 재인증 (Supabase `custom:naver`와 같은 앱)             |
 | `SUPABASE_WITHDRAWAL_SECRET_KEY`                                   | 탈퇴 접수·상태 조회 (서버 전용)                                         |
 | `KAKAO_RESTAPI_KEY`                                                | 주소 좌표·가까운 역 조회 (서버·스크립트 전용)                           |
-| `KAKAO_JAVASCRIPT_KEY`                                             | 지도 표시 (카카오 콘솔에 사이트 도메인 등록)                            |
+| `KAKAO_JAVASCRIPT_KEY`                                             | 지도 표시·카카오톡 공유 (카카오 콘솔에 사이트 도메인과 제품 링크 등록)  |
 | `VWORLD_API_KEY`                                                   | 선택. 카카오가 못 찾은 주소의 보조 조회                                 |
 | `HOUSING_DAILY_LIMIT`                                              | 선택. Muse 대기 목록의 하루 공고 수 (기본 10)                           |
 

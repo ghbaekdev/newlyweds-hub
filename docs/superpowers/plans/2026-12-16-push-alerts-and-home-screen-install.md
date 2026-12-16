@@ -15,7 +15,7 @@
 - 날짜는 모두 한국 시각. 발송은 08:00 이상 21:00 미만에만 한다.
 - 한 사람에게 하루에 종류별로 한 통.
 - 서비스 워커에 `fetch` 핸들러를 두지 않는다. 알림을 켤 때만 등록한다.
-- `VAPID_PUBLIC_KEY`가 없으면 알림 관련 화면을 전혀 그리지 않는다. 방침 시행일 전에 코드를 배포해 둘 수 있게 하는 스위치다.
+- 알림 화면은 배포하면 바로 보인다(사용자 결정). `VAPID_PUBLIC_KEY`가 없는 환경에서는 화면은 그대로 두고, 켜기를 누르면 `지금은 알림을 켤 수 없어요. 잠시 뒤 다시 시도해 주세요.`를 띄운다.
 - 이름 `내집알림`, 테마 색 `#3662E3`, 배경 `#ffffff`.
 - 알림과 화면 문구는 `~해요` 말투. 알림에 광고·홍보 문구를 넣지 않는다.
 - `lib`의 순수 함수는 실행 시 import를 상대 경로 + `.ts`로 쓴다(`node --test`가 읽는다). `@/`는 `import type`에만 쓴다.
@@ -247,7 +247,7 @@ usePushDevice(publicKey: string): { environment: PushEnvironment | null; subscri
 - Create: `features/push-alerts/ui/AlertSettingsPanel.tsx`, `PushEnvironmentGuide.tsx`, `AlertOffer.tsx`, `features/push-alerts/lib/noticeSavedEvent.ts`
 - Modify: `views/my-pages/ui/MyPageTabs.tsx`, `MyPageView.tsx`, `MyPageLoading.tsx`, `app/my-page/(overview)/page.tsx`, `features/saved-housing-notices/ui/SaveNoticeButton.tsx`, `app/layout.tsx`, `views/service-guides/ui/UsageGuideView.tsx`, `app/guide/page.tsx`
 
-- [ ] **Step 1:** 마이페이지 세 번째 탭 `알림`. `?tab=account|saved|alerts`로 처음 탭을 고르고, 모르는 값은 `account`. `VAPID_PUBLIC_KEY`가 없으면 탭을 빼고 `?tab=alerts`도 `account`로 본다.
+- [ ] **Step 1:** 마이페이지 세 번째 탭 `알림`. `?tab=account|saved|alerts`로 처음 탭을 고르고, 모르는 값은 `account`.
 - [ ] **Step 2:** `AlertSettingsPanel`.
   - 위: 이 기기에서 알림 켜기·끄기. 켜기 버튼 아래에 `켜면 관심 공고 일정과 조건에 맞는 새 공고 알림을 받는 데 동의해요. 언제든 끌 수 있어요.`와 개인정보처리방침 링크.
   - 아래: 종류별 스위치 네 개. 설정이 있을 때만 보인다. 실패하면 되돌리고 토스트로 알린다.
@@ -255,7 +255,7 @@ usePushDevice(publicKey: string): { environment: PushEnvironment | null; subscri
 - [ ] **Step 3:** `PushEnvironmentGuide`. `NEEDS_INSTALL`은 `공유 → 홈 화면에 추가 → 설치한 앱 열기 → 한 번 더 로그인 → 마이페이지의 알림에서 켜기` 다섯 단계. `IN_APP_BROWSER`는 `Safari나 Chrome에서 열어 주세요`와 주소 복사 버튼. `BLOCKED`는 브라우저 설정에서 푸는 법, `UNSUPPORTED`는 지원하지 않는다는 안내.
 - [ ] **Step 4:** `AlertOffer`. `SaveNoticeButton`은 저장에 성공하면 `noticeSavedEvent`만 보내고 알림을 모른다. `AlertOffer`가 받아 설정이 없는 계정인지 서버 액션으로 묻고 `마감 전에 알려드릴까요?`를 띄운다. `켜기`는 `READY`면 바로 `enable()`, 아니면 그 자리에서 안내를 보여준다. 닫거나 켜면 `localStorage`에 남겨 이 브라우저에서 다시 묻지 않는다.
 - [ ] **Step 5:** 이용 가이드에 `guide-alerts`(알림 받기)를 `guide-saved` 다음에 넣고 목차에도 더한다. 홈 화면 설치 단계는 아이폰이면서 설치 앱이 아닐 때만 그린다.
-- [ ] **Step 6:** 브라우저 확인(마이그레이션 적용 뒤, 시험용 VAPID 키로). 데스크톱 크롬에서 켜기 → `POST /api/alerts/send` → 알림 표시 → 눌러 공고로 이동 / 두 번째 호출은 `sent: 0` / 로그아웃 뒤 구독 행 없음 / 모든 기기에서 껐다가 켜면 `matches_enabled_on`이 오늘 / 저장 권유가 닫은 뒤 다시 안 뜸 / 카카오톡·아이폰 UA로 안내가 맞게 나옴 / 키보드로 탭과 스위치 조작 / 키가 없으면 탭·권유·가이드 구역이 없음.
+- [ ] **Step 6:** 브라우저 확인(마이그레이션 적용 뒤, 시험용 VAPID 키로). 데스크톱 크롬에서 켜기 → `POST /api/alerts/send` → 알림 표시 → 눌러 공고로 이동 / 두 번째 호출은 `sent: 0` / 로그아웃 뒤 구독 행 없음 / 모든 기기에서 껐다가 켜면 `matches_enabled_on`이 오늘 / 저장 권유가 닫은 뒤 다시 안 뜸 / 카카오톡·아이폰 UA로 안내가 맞게 나옴 / 키보드로 탭과 스위치 조작 / 공개 키가 없으면 켜기에서 오류 문구가 나옴.
 - [ ] **Step 7:** 커밋 `feat(alerts): let people turn alerts on and choose kinds`
 
 ### Task 7: Muse 하루 작업
@@ -292,7 +292,7 @@ getNoticeSyncStatus(): Promise<NoticeSyncStatus>
   - 국외 이전: 브라우저에 따라 Google·Apple·Mozilla·Microsoft의 푸시 서비스로 구독 주소와 암호화된 알림 내용이 전송된다.
   - 전화번호를 수집하지 않는다는 문장은 그대로 둔다.
 - [ ] **Step 2:** 약관 제4조에 알림 기능, 제5조에 알림이 늦거나 오지 않을 수 있으니 마감은 공식 공고에서 확인하라는 문장을 넣는다.
-- [ ] **Step 3 (사용자):** 문구와 시행일을 확정한다. 지금 방침은 바꿀 때 7일 전, 수집 항목처럼 영향이 큰 변경은 30일 전에 알린다고 적고 있다. 시행일 전에는 `VAPID_PUBLIC_KEY`를 운영에 넣지 않는다.
+- [ ] **Step 3:** 시행일은 배포일로 적는다(사용자 결정). 사용자가 배포 전에 문구를 읽고 확정한다.
 - [ ] **Step 4:** `docs/commands.md`에 환경변수 네 개, VAPID 키 만드는 명령(`pnpm exec web-push generate-vapid-keys`), 새 Muse 예약 문장, 새 하루 순서, 아래 배포 순서를 적는다. Muse 08:00과 "다음 날 아침에 정리한다"는 설명을 지운다. `docs/architecture.md`에 `push-alerts` 도메인과 경로를 더한다.
 - [ ] **Step 5:** 전체 확인. `node --test`로 저장소의 모든 `*.test.mjs`, `npx tsc --noEmit`, `pnpm lint`, `pnpm format:check`, `pnpm build`.
 - [ ] **Step 6:** 커밋 `docs: describe push alerts and the daily job`
@@ -300,9 +300,8 @@ getNoticeSyncStatus(): Promise<NoticeSyncStatus>
 ## 배포 순서
 
 1. (사용자) `20261216000000_push_alerts.sql` 적용.
-2. (사용자) Vercel에 `VAPID_PRIVATE_KEY`, `ALERTS_SEND_TOKEN`, `GITHUB_ACTIONS_TOKEN`(이 저장소만, Actions 읽기·쓰기) 등록. `VAPID_PUBLIC_KEY`는 아직 넣지 않는다.
-3. 배포. 홈 화면 설치와 바뀐 방침이 공개되고 알림 화면은 숨어 있다.
-4. (사용자) `GET /api/housing/muse/daily` 응답을 확인하고 새 예약 문장을 Muse에 보낸다. 공개 키가 없어도 발송 주소는 `sent: 0`을 돌려줘야 한다.
+2. (사용자) Vercel에 `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `ALERTS_SEND_TOKEN`, `GITHUB_ACTIONS_TOKEN`(이 저장소만, Actions 읽기·쓰기) 등록.
+3. 배포. 홈 화면 설치, 알림 화면, 바뀐 방침이 함께 공개된다.
+4. (사용자) `GET /api/housing/muse/daily` 응답을 확인하고 새 예약 문장을 Muse에 보낸다.
 5. (사용자) Vault에 `alerts_send_token`을 만들고 `20261216000100_alert_backup_schedule.sql` 적용.
-6. (사용자) 시행일에 `VAPID_PUBLIC_KEY`를 넣고 다시 배포.
-7. (사용자) 설계 문서의 "배포 뒤 실기기로 확인할 것"을 본다. 아이폰 설치 앱의 로그인은 3번 뒤에 먼저 확인할 수 있다.
+6. (사용자) 설계 문서의 "배포 뒤 실기기로 확인할 것"을 본다.

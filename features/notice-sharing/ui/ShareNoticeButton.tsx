@@ -96,7 +96,7 @@ export default function ShareNoticeButton({ title, period, path, appKey, compact
     } catch {
       toast({
         tone: 'error',
-        message: '링크를 복사하지 못했어요. 주소창에서 복사해 주세요.',
+        message: '링크를 복사하지 못했어요. 다시 시도해 주세요.',
       });
     }
   }

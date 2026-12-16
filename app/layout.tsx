@@ -1,10 +1,11 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Suspense } from 'react';
 
 import SiteFooter from '@/widgets/site-footers/ui/SiteFooter';
 import SiteNavigation from '@/widgets/site-navigation/ui/SiteNavigation';
 import SiteNavigationVisibility from '@/widgets/site-navigation/ui/SiteNavigationVisibility';
 
+import { brand } from '@/shared/lib/brand';
 import ToastProvider from '@/shared/ui/ToastProvider';
 
 import { shareImages, siteDescription, siteName, siteOrigin, siteTitle } from './_lib/seo';
@@ -16,6 +17,7 @@ export const metadata: Metadata = {
   title: { default: siteTitle, template: `%s | ${siteName}` },
   description: siteDescription,
   applicationName: siteName,
+  appleWebApp: { capable: true, title: siteName, statusBarStyle: 'default' },
   openGraph: {
     title: siteTitle,
     description: siteDescription,
@@ -27,6 +29,12 @@ export const metadata: Metadata = {
   verification: {
     other: { 'naver-site-verification': '7d4801ec6dded9afa61277ca3a06b44c4dc3ea84' },
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: brand.themeColor,
+  // 탭 바와 시트가 쓰는 env(safe-area-inset-*)는 cover일 때만 값을 갖는다.
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {

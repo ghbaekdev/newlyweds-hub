@@ -59,7 +59,7 @@ import { koreanToday } from '@/shared/lib/koreanToday';
 import LoadingSkeleton from '@/shared/ui/LoadingSkeleton';
 import Skeleton from '@/shared/ui/Skeleton';
 
-import { housingNoticePath, pageMetadata } from '../../_lib/seo';
+import { canonicalHousingNoticePath, housingNoticePath, pageMetadata } from '../../_lib/seo';
 
 export async function generateMetadata({
   params,
@@ -79,11 +79,7 @@ export async function generateMetadata({
     .filter(Boolean)
     .join(' · ');
 
-  return pageMetadata(
-    housingNoticePath(notice.recruitmentId ?? notice.slug),
-    notice.title,
-    description,
-  );
+  return pageMetadata(canonicalHousingNoticePath(notice), notice.title, description);
 }
 
 export default async function Page({ params, searchParams }: PageProps<'/housing/[slug]'>) {
@@ -146,7 +142,7 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
         <ShareNoticeButton
           title={notice.title}
           period={formatHousingPeriod(notice, detail?.facts)}
-          path={housingNoticePath(notice.recruitmentId ?? notice.slug)}
+          path={canonicalHousingNoticePath(notice)}
           appKey={process.env.KAKAO_JAVASCRIPT_KEY}
         />
       }

@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 
+import type { MyhomeCatalogItem } from '@/entities/housing-notices/model/myhomeCatalog';
+
 import { brand } from '@/shared/lib/brand';
 
 export const siteName = brand.name;
@@ -26,6 +28,14 @@ export const publicPaths = [
 
 export function housingNoticePath(slug: string): `/housing/${string}` {
   return `/housing/${encodeURIComponent(slug)}`;
+}
+
+/** 검색엔진과 공유에 쓰는 대표 주소. 정정공고가 올라와도 최초 공고 주소를 유지한다. */
+export function canonicalHousingNoticePath({
+  recruitmentId,
+  slug,
+}: Pick<MyhomeCatalogItem, 'recruitmentId' | 'slug'>) {
+  return housingNoticePath(recruitmentId ?? slug);
 }
 
 export function saleNoticePath(id: string): `/housing/sales/${string}` {

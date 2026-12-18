@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 
 import CalendarSample from '@/widgets/feature-samples/ui/CalendarSample';
@@ -218,6 +219,23 @@ export default function UsageGuideView() {
             <p className="text-hub-muted mt-5 leading-relaxed">
               더 궁금한 점은 <GuideLink href="/contact">문의하기</GuideLink>로 보내 주세요. 개인정보
               처리 내용은 <GuideLink href="/privacy">개인정보처리방침</GuideLink>에 있어요.
+            </p>
+            <p className="text-hub-muted mt-2 leading-relaxed">
+              새 공고와 서비스 소식은{' '}
+              {brand.channels.map(({ name, url }, index) => (
+                <Fragment key={url}>
+                  {index > 0 && ', '}
+                  <a
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hub-source-link font-semibold"
+                  >
+                    {name}
+                  </a>
+                </Fragment>
+              ))}
+              에서도 전해요.
             </p>
           </section>
         </article>

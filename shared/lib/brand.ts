@@ -22,5 +22,12 @@ export const brand = {
       action: '팔로우하기',
       url: 'https://www.instagram.com/my_zipalim/',
     },
+    {
+      id: 'naverBlog',
+      name: '네이버 블로그',
+      handle: 'blog.naver.com/myzipalim',
+      action: '이웃 추가하기',
+      url: 'https://blog.naver.com/myzipalim',
+    },
   ],
 } as const;

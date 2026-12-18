@@ -11,6 +11,12 @@ const symbols: Record<string, ReactNode> = {
       <circle cx="17.25" cy="6.75" r="1" fill="currentColor" stroke="none" />
     </>
   ),
+  naverBlog: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <path d="M9 16V8l6 8V8" />
+    </>
+  ),
 };
 
 type Props = { channelId: string; className?: string };

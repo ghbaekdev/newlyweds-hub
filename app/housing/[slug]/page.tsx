@@ -46,6 +46,7 @@ import { assessHousingNotice } from '@/entities/housing-notices/lib/assessHousin
 import { formatHousingPeriod } from '@/entities/housing-notices/lib/formatHousingFacts';
 import { housingApplicationStatus } from '@/entities/housing-notices/lib/housingApplicationPeriod';
 import { housingDocuments } from '@/entities/housing-notices/lib/housingDocuments';
+import { housingNoticeJsonLd } from '@/entities/housing-notices/lib/housingNoticeJsonLd';
 import { isHousingDetailTarget } from '@/entities/housing-notices/lib/isHousingDetailTarget';
 import type { HousingFacts } from '@/entities/housing-notices/model/housingDetail';
 import { MyhomePdfStatus } from '@/entities/housing-notices/model/myhomeCatalog';
@@ -58,10 +59,16 @@ import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/get
 
 import { loginPath } from '@/shared/lib/auth/loginPath';
 import { koreanToday } from '@/shared/lib/koreanToday';
+import JsonLd from '@/shared/ui/JsonLd';
 import LoadingSkeleton from '@/shared/ui/LoadingSkeleton';
 import Skeleton from '@/shared/ui/Skeleton';
 
-import { canonicalHousingNoticePath, housingNoticePath, pageMetadata } from '../../_lib/seo';
+import {
+  canonicalHousingNoticePath,
+  housingNoticePath,
+  pageMetadata,
+  structuredPage,
+} from '../../_lib/seo';
 
 export async function generateMetadata({
   params,
@@ -124,64 +131,68 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
       </div>
     </details>
   );
+  const structured = structuredPage(canonicalHousingNoticePath(notice));
   return (
-    <HousingNoticeCatalogView
-      notice={notice}
-      detail={detail}
-      detailMessage={
-        row === null
-          ? '공고 상세를 불러오지 못했어요. 새로고침해 주세요.'
-          : missingDetail(notice, now)
-      }
-      applicationStatus={housingApplicationStatus(notice, detail?.facts, now)}
-      backLink={
-        <Suspense fallback={<NoticeListLink href={listPath(notice)} />}>
-          <NoticeListReturn notice={notice} searchParams={searchParams} />
-        </Suspense>
-      }
-      saveControl={saveControl}
-      shareControl={
-        <ShareNoticeButton
-          title={notice.title}
-          period={formatHousingPeriod(notice, detail?.facts)}
-          path={canonicalHousingNoticePath(notice)}
-          appKey={process.env.KAKAO_JAVASCRIPT_KEY}
-        />
-      }
-      mapLink={
-        hasHousingLocations(row) && (
+    <>
+      {structured && <JsonLd data={housingNoticeJsonLd(notice, detail?.facts, structured)} />}
+      <HousingNoticeCatalogView
+        notice={notice}
+        detail={detail}
+        detailMessage={
+          row === null
+            ? '공고 상세를 불러오지 못했어요. 새로고침해 주세요.'
+            : missingDetail(notice, now)
+        }
+        applicationStatus={housingApplicationStatus(notice, detail?.facts, now)}
+        backLink={
+          <Suspense fallback={<NoticeListLink href={listPath(notice)} />}>
+            <NoticeListReturn notice={notice} searchParams={searchParams} />
+          </Suspense>
+        }
+        saveControl={saveControl}
+        shareControl={
+          <ShareNoticeButton
+            title={notice.title}
+            period={formatHousingPeriod(notice, detail?.facts)}
+            path={canonicalHousingNoticePath(notice)}
+            appKey={process.env.KAKAO_JAVASCRIPT_KEY}
+          />
+        }
+        mapLink={
+          hasHousingLocations(row) && (
+            <Suspense>
+              <NoticeMapButton notice={notice} row={row} now={now} />
+            </Suspense>
+          )
+        }
+        calendarLink={
           <Suspense>
-            <NoticeMapButton notice={notice} row={row} now={now} />
+            <NoticeCalendarButton slug={notice.slug} now={now} />
           </Suspense>
-        )
-      }
-      calendarLink={
-        <Suspense>
-          <NoticeCalendarButton slug={notice.slug} now={now} />
-        </Suspense>
-      }
-      comparison={
-        (detail || isHousingDetailTarget(notice, null, now)) && (
-          <Suspense fallback={<AssessmentLoading />}>
-            <NoticeAssessment
-              notice={notice}
-              facts={detail?.facts}
-              now={now}
-              searchParams={searchParams}
-            />
-          </Suspense>
-        )
-      }
-      locationPreview={
-        // 규격 2 이전에 정리한 상세에는 locations가 없다.
-        hasHousingLocations(row) && (
-          <Suspense>
-            <NoticeLocations notice={notice} row={row} now={now} />
-          </Suspense>
-        )
-      }
-      benefitControl={benefitControl}
-    />
+        }
+        comparison={
+          (detail || isHousingDetailTarget(notice, null, now)) && (
+            <Suspense fallback={<AssessmentLoading />}>
+              <NoticeAssessment
+                notice={notice}
+                facts={detail?.facts}
+                now={now}
+                searchParams={searchParams}
+              />
+            </Suspense>
+          )
+        }
+        locationPreview={
+          // 규격 2 이전에 정리한 상세에는 locations가 없다.
+          hasHousingLocations(row) && (
+            <Suspense>
+              <NoticeLocations notice={notice} row={row} now={now} />
+            </Suspense>
+          )
+        }
+        benefitControl={benefitControl}
+      />
+    </>
   );
 }
 

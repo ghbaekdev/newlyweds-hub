@@ -9,6 +9,8 @@ import SaleDetailSections, {
 import { formatManwon, newlywedSupply } from '@/entities/sale-notices/lib/formatSale';
 import type { SaleNotice, SaleStatus } from '@/entities/sale-notices/model/types';
 
+import { AdPlacement } from '@/shared/lib/adPlacements';
+import AdSlot from '@/shared/ui/AdSlot';
 import PageToc from '@/shared/ui/PageToc';
 
 type Props = {
@@ -43,7 +45,7 @@ export default function SaleNoticeView({
     <main className="hub-page">
       <div className="hub-detail hub-page-content">
         <PageToc title="공고 목차" items={saleDetailToc(notice, status)} />
-        <article className="min-w-0">
+        <article className="relative min-w-0">
           <HousingNoticeHeader
             backLink={backLink}
             mapLink={mapLink}
@@ -69,7 +71,12 @@ export default function SaleNoticeView({
               regionMarks={regionMarks}
               locationPreview={locationPreview}
             />
+            <AdSlot placement={AdPlacement.DETAIL_BOTTOM} />
           </div>
+          <AdSlot
+            placement={AdPlacement.DETAIL_RAIL}
+            className="absolute top-0 left-full ml-10 hidden min-[90rem]:block"
+          />
         </article>
       </div>
     </main>

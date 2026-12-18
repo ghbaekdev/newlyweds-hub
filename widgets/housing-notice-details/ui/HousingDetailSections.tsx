@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 
 import type { HousingDocument } from '@/entities/housing-notices/lib/housingDocuments';
@@ -8,6 +9,8 @@ import type {
   HousingSource,
 } from '@/entities/housing-notices/model/housingDetail';
 
+import { AdPlacement } from '@/shared/lib/adPlacements';
+import AdSlot from '@/shared/ui/AdSlot';
 import ExpandableTable from '@/shared/ui/ExpandableTable';
 import Table, {
   TableBody,
@@ -17,6 +20,8 @@ import Table, {
   TableHeader,
   TableRow,
 } from '@/shared/ui/Table';
+
+import { middleAdIndex } from '../lib/middleAdIndex';
 
 type Props = {
   detail: HousingDetail;
@@ -33,6 +38,7 @@ export default function HousingDetailSections({
   children,
   overviewExtra,
 }: Props) {
+  const adIndex = middleAdIndex(detail.sections);
   return (
     <>
       <section
@@ -69,35 +75,39 @@ export default function HousingDetailSections({
         </ol>
       </nav>
       {detail.sections.map(({ id, title, source, blocks }, index) => (
-        <section
-          key={id}
-          id={`detail-${id}`}
-          aria-labelledby={`detail-${id}-heading`}
-          className="border-hub-line scroll-mt-4 border-t pt-6"
-        >
-          <div className="flex flex-wrap items-baseline gap-x-3">
-            <h2 id={`detail-${id}-heading`} className="text-xl font-bold tracking-tight">
-              <span className="text-hub-muted mr-2 tabular-nums">
-                {String(index + 1).padStart(2, '0')}
-              </span>
-              {title}
-            </h2>
-            <SourceLink source={source} documents={documents} />
-          </div>
-          <div className="mt-2 space-y-4">
-            {blocks.map((block, blockIndex) => (
-              <div key={blockIndex}>
-                <DetailBlock block={block} label={title} />
-                {block.source && !sameSource(block.source, source) && (
-                  <SourceLink source={block.source} documents={documents} />
-                )}
-              </div>
-            ))}
-          </div>
-          {id === HousingSectionId.OVERVIEW && overviewExtra && (
-            <div className="mt-4">{overviewExtra}</div>
+        <Fragment key={id}>
+          <section
+            id={`detail-${id}`}
+            aria-labelledby={`detail-${id}-heading`}
+            className="border-hub-line scroll-mt-4 border-t pt-6"
+          >
+            <div className="flex flex-wrap items-baseline gap-x-3">
+              <h2 id={`detail-${id}-heading`} className="text-xl font-bold tracking-tight">
+                <span className="text-hub-muted mr-2 tabular-nums">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                {title}
+              </h2>
+              <SourceLink source={source} documents={documents} />
+            </div>
+            <div className="mt-2 space-y-4">
+              {blocks.map((block, blockIndex) => (
+                <div key={blockIndex}>
+                  <DetailBlock block={block} label={title} />
+                  {block.source && !sameSource(block.source, source) && (
+                    <SourceLink source={block.source} documents={documents} />
+                  )}
+                </div>
+              ))}
+            </div>
+            {id === HousingSectionId.OVERVIEW && overviewExtra && (
+              <div className="mt-4">{overviewExtra}</div>
+            )}
+          </section>
+          {index === adIndex && (
+            <AdSlot placement={AdPlacement.DETAIL_MIDDLE} className="lg:hidden" />
           )}
-        </section>
+        </Fragment>
       ))}
       {detail.unresolved.length > 0 && (
         <section

@@ -7,6 +7,9 @@ import { formatManwon } from '@/entities/sale-notices/lib/formatSale';
 import { SaleStatus } from '@/entities/sale-notices/model/types';
 import type { SaleListItem } from '@/entities/sale-notices/model/types';
 
+import { AdPlacement, LIST_AD_AFTER, LIST_AD_MIN_RESULTS } from '@/shared/lib/adPlacements';
+import { cn } from '@/shared/lib/cn';
+import AdSlot from '@/shared/ui/AdSlot';
 import Badge from '@/shared/ui/Badge';
 import Button from '@/shared/ui/Button';
 import FilterResetButton from '@/shared/ui/FilterResetButton';
@@ -63,6 +66,19 @@ export default function SaleNoticeList({ sales }: Props) {
     const sort = view.get('sort');
     replaceView(new URLSearchParams(sort ? { sort } : {}));
   }
+  const showAd = visible.length >= LIST_AD_MIN_RESULTS;
+  const adIndex = showAd ? LIST_AD_AFTER : visible.length;
+  const rows = visible.map((sale) => (
+    <li key={sale.href} className="hub-row hover:bg-hub-row-hover focus-within:bg-hub-row-hover">
+      <Link
+        href={`${sale.href}${view.size ? `?${view}` : ''}`}
+        prefetch={false}
+        className="grid min-w-0 items-start gap-2 py-4 focus-visible:-outline-offset-2 lg:grid-cols-[minmax(0,1fr)_minmax(10rem,13rem)] lg:gap-x-5"
+      >
+        <SaleOverview sale={sale} />
+      </Link>
+    </li>
+  ));
 
   return (
     <div className="grid min-w-0 gap-3">
@@ -138,22 +154,13 @@ export default function SaleNoticeList({ sales }: Props) {
             )}
           </div>
         )}
-        <ul className="hub-results empty:hidden">
-          {visible.map((sale) => (
-            <li
-              key={sale.href}
-              className="hub-row hover:bg-hub-row-hover focus-within:bg-hub-row-hover"
-            >
-              <Link
-                href={`${sale.href}${view.size ? `?${view}` : ''}`}
-                prefetch={false}
-                className="grid min-w-0 items-start gap-2 py-4 focus-visible:-outline-offset-2 lg:grid-cols-[minmax(0,1fr)_minmax(10rem,13rem)] lg:gap-x-5"
-              >
-                <SaleOverview sale={sale} />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <ul className="hub-results empty:hidden">{rows.slice(0, adIndex)}</ul>
+        {/* 필터를 바꿔도 광고를 다시 요청하지 않게, 결과가 적을 때는 빼지 않고 숨긴다. */}
+        <AdSlot
+          placement={AdPlacement.LIST}
+          className={cn('border-hub-line border-t py-4', !showAd && 'hidden')}
+        />
+        <ul className="hub-results empty:hidden">{rows.slice(adIndex)}</ul>
       </section>
     </div>
   );

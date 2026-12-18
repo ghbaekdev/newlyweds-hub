@@ -5,7 +5,7 @@ import SaleNoticesLoading from '@/views/sale-notices/ui/SaleNoticesLoading';
 import SaleNoticesView from '@/views/sale-notices/ui/SaleNoticesView';
 
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
-import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
+import { getViewerHouseholdProfile } from '@/entities/household-profiles/api/getViewerHouseholdProfile';
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
 import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
 import { listSales } from '@/entities/sale-notices/lib/listSales';
@@ -49,7 +49,7 @@ async function Sales() {
 /** 지역 표시에만 쓴다. 조건을 불러오지 못하면 표시하지 않는다. */
 async function currentHousehold() {
   const account = await getCurrentAccount();
-  return account ? getHouseholdProfile(account.id).catch(() => null) : null;
+  return getViewerHouseholdProfile(account?.id).catch(() => null);
 }
 
 async function requestTime() {

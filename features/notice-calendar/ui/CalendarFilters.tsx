@@ -1,6 +1,10 @@
 import { Star } from 'lucide-react';
 import Link from 'next/link';
 
+import {
+  conditionsEntryPath,
+  ConditionsOrigin,
+} from '@/features/household-profiles/lib/conditionsOrigin';
 import { saleProvinces } from '@/features/sale-filters/lib/saleSearchParams';
 
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
@@ -11,7 +15,7 @@ import Button from '@/shared/ui/Button';
 import FilterResetButton from '@/shared/ui/FilterResetButton';
 import Select, { SelectItem } from '@/shared/ui/Select';
 
-import { calendarHref, hasCalendarFilter } from '../lib/calendarSearchParams';
+import { calendarHref, hasCalendarFilter, toCalendarSearch } from '../lib/calendarSearchParams';
 import type { CalendarView } from '../lib/calendarSearchParams';
 
 type Props = {
@@ -122,11 +126,7 @@ export default function CalendarFilters({
         </Button>
       ) : (
         <Link
-          href={
-            signedIn
-              ? '/my-page/conditions'
-              : loginPath(calendarHref({ ...view, conditions: true }, today))
-          }
+          href={conditionsEntryPath(ConditionsOrigin.CALENDAR, toCalendarSearch(view, today))}
           prefetch={false}
           className={cn(toggleClass, activeToggleClass)}
         >

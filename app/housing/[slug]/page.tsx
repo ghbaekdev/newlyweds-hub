@@ -37,6 +37,7 @@ import {
 } from '@/entities/benefits/lib/personalizedBenefits';
 import { getGeocodedAddresses } from '@/entities/geocoded-addresses/api/getGeocodedAddresses';
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
+import { getViewerHouseholdProfile } from '@/entities/household-profiles/api/getViewerHouseholdProfile';
 import { getHousingDetail } from '@/entities/housing-notices/api/getHousingDetail';
 import { getHousingDetails } from '@/entities/housing-notices/api/getHousingDetails';
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
@@ -55,6 +56,7 @@ import { catalogSaveKeys } from '@/entities/sale-notices/lib/saleSaveKey';
 import { saleSaveLinks } from '@/entities/sale-notices/lib/saleSaveLinks';
 import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/getSavedHousingNotices';
 
+import { loginPath } from '@/shared/lib/auth/loginPath';
 import { koreanToday } from '@/shared/lib/koreanToday';
 import LoadingSkeleton from '@/shared/ui/LoadingSkeleton';
 import Skeleton from '@/shared/ui/Skeleton';
@@ -340,7 +342,7 @@ type NoticeAssessmentProps = Omit<NoticeBenefitsProps, 'verified'>;
 
 async function NoticeAssessment({ notice, facts, now, searchParams }: NoticeAssessmentProps) {
   const [account, params] = await Promise.all([getCurrentAccount(), readListParams(searchParams)]);
-  const profile = account ? await getHouseholdProfile(account.id).catch(() => undefined) : null;
+  const profile = await getViewerHouseholdProfile(account?.id).catch(() => undefined);
   if (profile === undefined)
     return (
       <p id="housing-match" role="status" className="scroll-mt-4">
@@ -354,7 +356,13 @@ async function NoticeAssessment({ notice, facts, now, searchParams }: NoticeAsse
         assessHousingNotice(facts, profile, notice.announceDate ?? koreanToday(now), notice.regions)
       }
       conditionPath={`${housingConditionPath(params)}&notice=${encodeURIComponent(notice.slug)}`}
-      signedIn={Boolean(account)}
+      loginHref={
+        account
+          ? null
+          : loginPath(
+              `${housingNoticePath(notice.slug)}${params.size ? `?${params}` : ''}#housing-match`,
+            )
+      }
     />
   );
 }

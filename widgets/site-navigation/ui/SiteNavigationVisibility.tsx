@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 type Props = { children: ReactNode };
 
 /** 자체 머리줄을 쓰는 앱 화면. 공통 내비를 그리지 않는다. */
-const appScreens = ['/login', '/my-page/conditions'];
+const appScreens = ['/login', '/my-page/conditions', '/my-page/conditions/import'];
 
 export default function SiteNavigationVisibility({ children }: Props) {
   return (

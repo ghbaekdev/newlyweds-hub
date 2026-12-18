@@ -69,7 +69,7 @@ export default function PrivacyPolicyView() {
   return (
     <LegalDocument
       title="개인정보처리방침"
-      effectiveDate="2026년 12월 16일"
+      effectiveDate="2026년 12월 17일"
       summary={`${brand.name}이 어떤 개인정보를 왜 수집하고, 얼마나 보관하며, 이용자가 어떤 권리를 갖는지 안내합니다.`}
     >
       <LegalSection title="1. 개인정보를 처리하는 목적">
@@ -98,6 +98,13 @@ export default function PrivacyPolicyView() {
           <li>
             가구 조건은 회원이 입력한 항목만 저장합니다. 입력하지 않아도 공고와 혜택을 둘러볼 수
             있습니다.
+          </li>
+          <li>
+            로그인하지 않고 입력한 가구 조건은 운영자의 데이터베이스에 저장하지 않고 이용자
+            브라우저의 쿠키에 90일 동안 담아 둡니다. 이 쿠키는 서비스에 접속할 때 서버로 전송되어
+            공고의 신청 자격과 비교하는 데만 쓰이며, 브라우저에서 쿠키를 지우면 삭제됩니다.
+            로그인하면 계정에 저장할지 이용자에게 묻고, 저장하거나 저장하지 않기로 하면 쿠키를
+            지웁니다.
           </li>
           <li>주민등록번호, 계좌번호, 정확한 주소, 전화번호는 수집하지 않습니다.</li>
           <li>
@@ -202,8 +209,8 @@ export default function PrivacyPolicyView() {
         <p>서비스는 다음 목적으로 쿠키와 비슷한 기술을 사용합니다.</p>
         <ul>
           <li>
-            <strong>필수 쿠키</strong>: 로그인 상태 유지와 보안. 거부하면 로그인이 필요한 기능을 쓸
-            수 없습니다.
+            <strong>필수 쿠키</strong>: 로그인 상태 유지와 보안, 로그인하지 않고 입력한 가구 조건
+            보관. 거부하면 로그인이 필요한 기능과 조건 비교를 쓸 수 없습니다.
           </li>
           <li>
             <strong>분석 쿠키</strong>: Google Analytics로 방문 수와 이용 흐름을 집계합니다.

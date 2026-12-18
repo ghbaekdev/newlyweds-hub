@@ -5,7 +5,7 @@ import HousingNoticesLoading from '@/views/housing-notices/ui/HousingNoticesLoad
 import HousingNoticesView from '@/views/housing-notices/ui/HousingNoticesView';
 
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
-import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
+import { getViewerHouseholdProfile } from '@/entities/household-profiles/api/getViewerHouseholdProfile';
 import { getHousingDetails } from '@/entities/housing-notices/api/getHousingDetails';
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
 import { assessHousingNotice } from '@/entities/housing-notices/lib/assessHousingNotice';
@@ -40,12 +40,11 @@ async function HousingNotices() {
     getCurrentAccount(),
   ]);
   if (!catalog) throw new Error('주택 공고 목록이 없어요.');
-  const [saved, household] = account
-    ? await Promise.all([
-        getSavedHousingNotices(account.id).catch(() => undefined),
-        getHouseholdProfile(account.id).catch(() => undefined),
-      ])
-    : [[], null];
+  // 로그인하지 않았으면 이 브라우저에 담아 둔 조건으로 비교한다.
+  const [saved, household] = await Promise.all([
+    account ? getSavedHousingNotices(account.id).catch(() => undefined) : [],
+    getViewerHouseholdProfile(account?.id).catch(() => undefined),
+  ]);
 
   const notices = listRentalNotices(catalog.notices, details, now).map(
     ({ notice, facts, summary }) => ({

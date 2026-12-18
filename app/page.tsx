@@ -12,7 +12,7 @@ import HighlightsPreview from '@/widgets/home-highlights/ui/HighlightsPreview';
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
 import { getBenefits } from '@/entities/benefits/api/getBenefits';
 import { BenefitRelevance } from '@/entities/benefits/model/types';
-import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
+import { getViewerHouseholdProfile } from '@/entities/household-profiles/api/getViewerHouseholdProfile';
 import { getHousingDetails } from '@/entities/housing-notices/api/getHousingDetails';
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
 import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
@@ -88,7 +88,7 @@ async function RecentBenefits() {
 const currentHousehold = cache(async function currentHousehold() {
   try {
     const account = await getCurrentAccount();
-    return account ? await getHouseholdProfile(account.id) : null;
+    return await getViewerHouseholdProfile(account?.id);
   } catch {
     return null;
   }

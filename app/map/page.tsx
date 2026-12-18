@@ -10,7 +10,7 @@ import { toMapNotices } from '@/features/housing-map/lib/toMapNotices';
 
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
 import { getGeocodedAddresses } from '@/entities/geocoded-addresses/api/getGeocodedAddresses';
-import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
+import { getViewerHouseholdProfile } from '@/entities/household-profiles/api/getViewerHouseholdProfile';
 import { hasPartner } from '@/entities/household-profiles/lib/hasPartner';
 import { getHousingDetails } from '@/entities/housing-notices/api/getHousingDetails';
 import { getHousingLocations } from '@/entities/housing-notices/api/getHousingLocations';
@@ -69,12 +69,11 @@ async function HousingMap() {
     getCurrentAccount(),
   ]);
   if (!catalog) throw new Error('주택 공고 목록이 없어요.');
-  const [saved, household] = account
-    ? await Promise.all([
-        getSavedHousingNotices(account.id).catch(() => undefined),
-        getHouseholdProfile(account.id).catch(() => undefined),
-      ])
-    : [[], null];
+  // 로그인하지 않았으면 이 브라우저에 담아 둔 조건으로 비교한다.
+  const [saved, household] = await Promise.all([
+    account ? getSavedHousingNotices(account.id).catch(() => undefined) : [],
+    getViewerHouseholdProfile(account?.id).catch(() => undefined),
+  ]);
 
   const notices = toMapNotices({
     catalog: catalog.notices,

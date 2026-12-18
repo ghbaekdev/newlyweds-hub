@@ -34,7 +34,7 @@ export function getBenefitGroup(benefit: Benefit) {
   }
 }
 
-export function parseBenefitRegion(value: string) {
+function parseBenefitRegion(value: string) {
   const [prefix, ...parts] = value.trim().split(/[|\s]+/);
   const province = provinces.find(
     (name) => name === prefix || (prefix.length >= 2 && name.startsWith(prefix)),

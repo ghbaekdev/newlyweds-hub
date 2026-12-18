@@ -23,10 +23,7 @@ type Input = {
 };
 
 /** 아이패드는 데스크톱 사파리처럼 자신을 Macintosh로 알린다. 터치가 되는 맥은 없다. */
-export function isAppleMobile({
-  userAgent,
-  maxTouchPoints,
-}: Pick<Input, 'userAgent' | 'maxTouchPoints'>) {
+function isAppleMobile({ userAgent, maxTouchPoints }: Pick<Input, 'userAgent' | 'maxTouchPoints'>) {
   return /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
 }
 

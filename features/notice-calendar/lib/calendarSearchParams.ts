@@ -2,8 +2,8 @@ import { MyhomeKind } from '../../../entities/housing-notices/model/types.ts';
 import { saleProvinces } from '../../sale-filters/lib/saleSearchParams.ts';
 import type { CalendarNotice } from '../model/types.ts';
 
-export const CALENDAR_PATH = '/calendar';
-export const CALENDAR_ON = 'on';
+const CALENDAR_PATH = '/calendar';
+const CALENDAR_ON = 'on';
 
 export type CalendarView = {
   /** YYYY-MM */

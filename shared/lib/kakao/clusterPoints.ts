@@ -2,7 +2,7 @@ import type { Bounds } from '@/shared/lib/geo/bounds';
 
 type LatLng = { lat: number; lng: number };
 
-export type ClusterItem<T extends { id: string; position: LatLng }> =
+type ClusterItem<T extends { id: string; position: LatLng }> =
   | { kind: 'point'; point: T }
   | {
       kind: 'cluster';

@@ -151,7 +151,7 @@ function linkedFiles($, page, provider) {
     });
 }
 
-export const isHwpNotice = (title) => /공고.*\.hwpx?$/iu.test(title.trim());
+const isHwpNotice = (title) => /공고.*\.hwpx?$/iu.test(title.trim());
 
 /** PDF로 바꿀 HWP 공고문. 정정본이 있으면 정정본만 쓴다. */
 export function hwpNotices(files, referer) {

@@ -3,7 +3,7 @@ import { normalizeAddress } from './normalizeAddress.ts';
 
 const districts: Record<string, string[]> = regions;
 
-export type AddressQuery = {
+type AddressQuery = {
   /** 지번·도로명(또는 그보다 넓은 행정구역)까지만 남긴 조회용 주소 */
   query: string;
   /** 조회용 주소에 지번이나 건물번호가 남았는지 */

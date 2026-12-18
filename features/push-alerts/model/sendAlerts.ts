@@ -8,7 +8,8 @@ import { getAlertRecipients } from '@/entities/push-alerts/api/getAlertRecipient
 import { markPushDelivered } from '@/entities/push-alerts/api/markPushDelivered';
 import { releaseAlerts } from '@/entities/push-alerts/api/releaseAlerts';
 import { removePushSubscription } from '@/entities/push-alerts/api/removePushSubscription';
-import { requireVapidKeys, sendPush } from '@/entities/push-alerts/api/sendPush';
+import { requireVapidKeys } from '@/entities/push-alerts/api/requireVapidKeys';
+import { sendPush } from '@/entities/push-alerts/api/sendPush';
 import { sendWindow } from '@/entities/push-alerts/lib/sendWindow';
 import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
 

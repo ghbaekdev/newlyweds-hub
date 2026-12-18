@@ -28,6 +28,11 @@ export function cellLabel(date: string, day: CalendarDay | undefined) {
     .join(', ');
 }
 
+/** 선택한 날의 건수 한 줄. 접수 마감 2건 · 접수 시작 1건 */
+export function daySummary(day: CalendarDay | undefined) {
+  return `접수 마감 ${day?.closes.length ?? 0}건 · 접수 시작 ${day?.opens.length ?? 0}건`;
+}
+
 const shortDate = (date: string | null) => date?.slice(5).replace('-', '.') ?? '';
 
 /** 종류 · 유형 · 지역 · 접수 기간 */

@@ -73,10 +73,13 @@ export default function SaleNoticeView({
             />
             <AdSlot placement={AdPlacement.DETAIL_BOTTOM} />
           </div>
-          <AdSlot
-            placement={AdPlacement.DETAIL_RAIL}
-            className="absolute top-0 left-full ml-10 hidden min-[90rem]:block"
-          />
+          {/* 본문을 읽는 동안 따라오게 본문 높이만큼의 칸 안에서 고정한다. */}
+          <div className="absolute inset-y-0 left-full ml-10 hidden min-[90rem]:block">
+            <AdSlot
+              placement={AdPlacement.DETAIL_RAIL}
+              className="[@media(min-height:42rem)]:sticky [@media(min-height:42rem)]:top-6"
+            />
+          </div>
         </article>
       </div>
     </main>

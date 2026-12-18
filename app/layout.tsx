@@ -63,11 +63,13 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           }}
         />
         <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-M27S2BFL" />
+        {/* 구글 광고를 잠시 꺼 둔다. 다시 켤 때 shared/ui/AdSlot.tsx의 주석도 함께 푼다.
         <script
           async
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1790049072585669"
           crossOrigin="anonymous"
         />
+        */}
       </head>
       <body className="flex min-h-full flex-col">
         <a

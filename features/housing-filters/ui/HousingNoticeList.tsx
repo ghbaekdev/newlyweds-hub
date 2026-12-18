@@ -6,6 +6,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Switch } from 'radix-ui';
 import { type ReactNode, useState } from 'react';
 
+import { ConditionsOrigin } from '@/features/household-profiles/lib/conditionsOrigin';
+import ConditionsInvite from '@/features/household-profiles/ui/ConditionsInvite';
+
 import { formatHousingLocations } from '@/entities/housing-notices/lib/formatHousingLocations';
 import { HousingTarget } from '@/entities/housing-notices/model/housingDetail';
 import { AssessmentStatus } from '@/entities/housing-notices/model/housingNotice';
@@ -224,6 +227,13 @@ export default function HousingNoticeList({
         )}
         {filtered && <FilterResetButton onClick={resetFilters} className="ml-auto sm:hidden" />}
       </div>
+      {!hasConditions && !conditionsFailed && (
+        <ConditionsInvite
+          continuePath={housingConditionPath(view)}
+          noticeRegions={notices.map((notice) => notice.regions)}
+          origin={ConditionsOrigin.HOUSING}
+        />
+      )}
       <section className="hub-catalog-results scroll-mt-4" aria-labelledby="notices-heading">
         <div className="flex flex-wrap items-center justify-between gap-x-4">
           <h2 id="notices-heading" className="hub-list-heading">

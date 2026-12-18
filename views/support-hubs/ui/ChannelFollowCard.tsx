@@ -7,7 +7,7 @@ import ChannelSymbol from '@/shared/ui/ChannelSymbol';
 export default function ChannelFollowCard() {
   return (
     <section aria-label="소식 채널" className="grid gap-2">
-      {brand.channels.map(({ id, name, handle, action, url }) => (
+      {brand.channels.map(({ id, handle, action, invite, url }) => (
         <a
           key={id}
           href={url}
@@ -19,9 +19,7 @@ export default function ChannelFollowCard() {
             <ChannelSymbol channelId={id} className="size-5.5" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block leading-snug font-bold tracking-tight">
-              새 공고 소식, {name}에서도 받아보세요
-            </span>
+            <span className="block leading-snug font-bold tracking-tight">{invite}</span>
             <span className="text-hub-muted mt-0.5 block text-sm">
               {handle} {action}
             </span>

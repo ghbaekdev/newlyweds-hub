@@ -12,7 +12,7 @@ export const brand = {
   contactEmail: 'bgh9651@gmail.com',
   /**
    * 공식 소식 채널. 여기에 더하면 푸터·홈·서비스 소개·구조화 데이터(sameAs)에 함께 실린다.
-   * 첫 채널은 알림을 켠 직후에도 권한다. 심볼은 shared/ui/ChannelSymbol에 id로 넣는다.
+   * invite는 홈 카드의 첫 줄이다. 첫 채널은 알림을 켠 직후에도 권한다. 심볼은 shared/ui/ChannelSymbol에 id로 넣는다.
    */
   channels: [
     {
@@ -20,6 +20,7 @@ export const brand = {
       name: '인스타그램',
       handle: '@my_zipalim',
       action: '팔로우하기',
+      invite: '새 공고 소식, 인스타그램에서도 받아보세요',
       url: 'https://www.instagram.com/my_zipalim/',
     },
     {
@@ -27,6 +28,7 @@ export const brand = {
       name: '네이버 블로그',
       handle: 'blog.naver.com/myzipalim',
       action: '이웃 추가하기',
+      invite: '헷갈리는 자격·소득 기준, 네이버 블로그에서 쉽게 풀어드려요',
       url: 'https://blog.naver.com/myzipalim',
     },
   ],

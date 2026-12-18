@@ -1,9 +1,10 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { startTransition, useOptimistic } from 'react';
+import { startTransition, useOptimistic, useState } from 'react';
 
 import { loginPath } from '@/shared/lib/auth/loginPath';
+import { cn } from '@/shared/lib/cn';
 
 import { calendarDays, calendarMonthRange, isMonthFilteredOut } from '../lib/calendarDays';
 import {
@@ -16,7 +17,9 @@ import {
 } from '../lib/calendarSearchParams';
 import type { CalendarView } from '../lib/calendarSearchParams';
 import type { CalendarNotice } from '../model/types';
+import CalendarDayList from './CalendarDayList';
 import CalendarDayPanel from './CalendarDayPanel';
+import CalendarDaySheet from './CalendarDaySheet';
 import CalendarFilters from './CalendarFilters';
 import CalendarMonth from './CalendarMonth';
 
@@ -51,6 +54,8 @@ export default function NoticeCalendar({
   });
   // 주소가 바뀌기를 기다리지 않고 먼저 그린다. 방향키로 달을 넘길 때 초점이 새 달의 날짜로 이어진다.
   const [view, setView] = useOptimistic(urlView);
+  // 좁은 화면에서는 목록이 달력 아래로 밀려 안 보인다. 날짜를 누르면 시트로 올린다.
+  const [sheetOpen, setSheetOpen] = useState(false);
   const visibleNotices = filterCalendarNotices(notices, view);
   const days = calendarDays(visibleNotices);
   const monthFilteredOut = isMonthFilteredOut(calendarDays(notices), days, view.month);
@@ -88,18 +93,36 @@ export default function NoticeCalendar({
           today={today}
           savedVisible={savedVisible}
           onMonthChange={(month) => changeView(moveToMonth(view, month, today))}
-          onDateChange={(date) => changeView({ ...view, month: date.slice(0, 7), date })}
+          onDateChange={(date) => {
+            setSheetOpen(true);
+            changeView({ ...view, month: date.slice(0, 7), date });
+          }}
         />
-        <CalendarDayPanel
+        {/* 시트가 같은 날을 보여 주는 동안 좁은 화면에서는 아래 목록을 감춘다. 자리는 남겨 화면이 올라갈 수 있게 한다. */}
+        <div className={cn('min-w-0 lg:contents', sheetOpen && 'max-lg:invisible')}>
+          <CalendarDayPanel
+            day={days.get(view.date)}
+            date={view.date}
+            today={today}
+            loginHref={signedIn ? null : loginPath(calendarHref(view, today))}
+            savedFailed={savedFailed}
+            monthFilteredOut={monthFilteredOut}
+            onReset={resetFilters}
+          />
+        </div>
+      </div>
+      <CalendarDaySheet
+        open={sheetOpen}
+        date={view.date}
+        day={days.get(view.date)}
+        onClose={() => setSheetOpen(false)}
+      >
+        <CalendarDayList
           day={days.get(view.date)}
-          date={view.date}
-          today={today}
-          loginHref={signedIn ? null : loginPath(calendarHref(view, today))}
-          savedFailed={savedFailed}
           monthFilteredOut={monthFilteredOut}
           onReset={resetFilters}
         />
-      </div>
+      </CalendarDaySheet>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { cellLabel, dayLabel, monthLabel, noticeMeta } from './calendarDayText.ts';
+import { cellLabel, dayLabel, daySummary, monthLabel, noticeMeta } from './calendarDayText.ts';
 
 const list = (count) => Array.from({ length: count }, () => ({}));
 const day = (opens, closes, mine) => ({
@@ -15,6 +15,11 @@ test('달과 날짜 이름', () => {
   assert.equal(monthLabel('2027-01'), '2027년 1월');
   assert.equal(dayLabel('2026-12-15'), '12월 15일 화요일');
   assert.equal(dayLabel('2027-01-03'), '1월 3일 일요일');
+});
+
+test('선택한 날 건수는 마감, 시작 순이고 일정이 없으면 0건', () => {
+  assert.equal(daySummary(day(1, 16, 0)), '접수 마감 16건 · 접수 시작 1건');
+  assert.equal(daySummary(undefined), '접수 마감 0건 · 접수 시작 0건');
 });
 
 test('칸 이름은 날짜, 접수 시작, 접수 마감, 관심 공고 일정 순', () => {

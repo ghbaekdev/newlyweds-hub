@@ -5,7 +5,7 @@ import { housingApplicationPeriod } from './housingApplicationPeriod.ts';
 import { housingDocumentVersion } from './housingDocuments.ts';
 import { isCapitalArea, isHousingDetailTarget } from './isHousingDetailTarget.ts';
 
-const DEFAULT_DAILY_LIMIT = 10;
+const DEFAULT_DAILY_LIMIT = 30;
 export const HOUSING_MAX_REJECTIONS = 3;
 
 export const SubmissionOutcome = {

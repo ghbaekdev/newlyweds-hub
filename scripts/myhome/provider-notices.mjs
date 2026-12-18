@@ -7,6 +7,13 @@ const GH_BOARD = 'https://www.gh.or.kr/gh/announcement-of-salerental001.do';
 const GH_APPLY = 'https://apply.gh.or.kr/sb/sr/';
 const LH_DETAIL = 'https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do';
 const LH_API = 'https://apis.data.go.kr/B552555/lhLeaseNoticeInfo1/lhLeaseNoticeInfo1';
+const SOCO_BOARD = 'https://soco.seoul.go.kr/youth/bbs/BMSR00015/view.do';
+const SOCO_LIST = 'https://soco.seoul.go.kr/youth/pgm/home/yohome/bbsListJson.json';
+// 게시판의 자치구 코드(gubunCd)는 01부터 이 순서다.
+const SEOUL_DISTRICTS =
+  '강남구 강동구 강북구 강서구 관악구 광진구 구로구 금천구 노원구 도봉구 동대문구 동작구 마포구 서대문구 서초구 성동구 성북구 송파구 양천구 영등포구 용산구 은평구 종로구 중구 중랑구'.split(
+    ' ',
+  );
 const HEADERS = { 'user-agent': 'Mozilla/5.0', accept: 'text/html,application/xhtml+xml' };
 
 const clean = (value) =>
@@ -34,9 +41,9 @@ function housingRecruitment(title) {
   );
 }
 
-async function fetchPage(url, headers) {
+async function fetchPage(url, headers, options) {
   try {
-    return await fetch(url, { headers, signal: AbortSignal.timeout(15000) });
+    return await fetch(url, { ...options, headers, signal: AbortSignal.timeout(15000) });
   } catch {
     throw new Error('공식 출처 요청 실패');
   }
@@ -372,6 +379,82 @@ export async function fetchLhNotices(key, from, to) {
   return [...new Map(groups.flat().map((notice) => [notice.slug, notice])).values()];
 }
 
+/** 본문의 "청약신청" 줄. 하루만 받으면 끝 날짜 없이 시각만 적혀 있다. */
+function readSocoPeriod(text) {
+  const match = text.match(
+    /청약\s*(?:신청|접수일?)\s*[:：]\s*[‘’'`]?(\d{4}|\d{2})\s*\.\s*(\d{1,2})\s*\.\s*(\d{1,2})(?:[^~]{0,20}~\s*(?:[‘’'`]?(\d{4}|\d{2})\s*\.\s*)?(\d{1,2})\s*\.\s*(\d{1,2}))?/u,
+  );
+  if (!match) return undefined;
+  const [, year, month, day, endYear, endMonth, endDay] = match;
+  const startsOn = date(`${year}.${month}.${day}`);
+  if (!startsOn) return undefined;
+  if (!endMonth) return { startsOn, endsOn: startsOn };
+  const startYear = Number(startsOn.slice(0, 4));
+  const endsOn = date(
+    `${endYear ?? startYear + Number(Number(endMonth) < Number(month))}.${endMonth}.${endDay}`,
+  );
+  return endsOn && startsOn <= endsOn ? { startsOn, endsOn } : undefined;
+}
+
+export function parseSocoBoard(body) {
+  const rows = body?.resultList;
+  const pages = body?.pagingInfo?.totPage;
+  if (!Array.isArray(rows) || !rows.length || !Number.isInteger(pages))
+    throw new Error('청년안심주택 공고 목록을 찾을 수 없습니다.');
+  const dates = rows.map((row) => date(row.optn1)).filter(Boolean);
+  if (!dates.length) throw new Error('청년안심주택 공고일을 읽을 수 없습니다.');
+  const notices = rows.flatMap((row) => {
+    const id = String(row.boardId ?? '');
+    const title = clean(row.nttSj);
+    const announceDate = date(row.optn1);
+    if (!/^\d+$/.test(id) || !announceDate || row.delAt === 'Y' || !housingRecruitment(title))
+      return [];
+    const text = clean(load(row.content ?? '').text());
+    const isPublic = String(row.optn2) === '1';
+    const district =
+      SEOUL_DISTRICTS[Number(row.gubunCd) - 1] ??
+      text.match(/주택\s*위치\s*[:：]\s*서울(?:특별시|시)?\s*([가-힣]{1,4}구)(?![가-힣])/u)?.[1];
+    // 마감일을 못 읽으면 접수 시작일로 둔다. 비워 두면 정리 순서가 맨 뒤로 밀려 접수가 끝난다.
+    const opening = date(row.optn4);
+    const period = readSocoPeriod(text) ?? { startsOn: opening, endsOn: opening };
+    return [
+      agencyNotice('soco', id, {
+        kind: '임대',
+        title,
+        supplier: isPublic ? 'SH' : clean(row.optn3) || '민간임대사업자',
+        supplyType: isPublic ? '청년안심주택(공공임대)' : '청년안심주택(민간임대)',
+        regions: [district ? `서울특별시 ${district}` : '서울특별시'],
+        announceDate,
+        ...period,
+        officialUrl: `${SOCO_BOARD}?boardId=${id}&menuNo=400008`,
+      }),
+    ];
+  });
+  return { notices, dates, pages };
+}
+
+/** 청년안심주택 누리집의 모집공고 게시판. 화면이 쓰는 JSON 목록을 읽는다. */
+export async function fetchSocoNotices(from) {
+  const notices = new Map();
+  for (let page = 1; page <= 80; page++) {
+    const response = await fetchPage(
+      SOCO_LIST,
+      { 'user-agent': HEADERS['user-agent'], accept: 'application/json' },
+      {
+        method: 'POST',
+        body: new URLSearchParams({ bbsId: 'BMSR00015', pageIndex: String(page) }),
+      },
+    );
+    if (!response.ok) throw new Error(`청년안심주택 게시판 HTTP ${response.status}`);
+    const result = parseSocoBoard(await response.json());
+    for (const notice of result.notices)
+      if (notice.announceDate >= from) notices.set(notice.slug, notice);
+    if (page >= result.pages || result.dates.every((value) => value < from))
+      return [...notices.values()];
+  }
+  throw new Error('청년안심주택 공고 목록 페이지 한도 초과');
+}
+
 function identity(value) {
   if (!value) return null;
   const url = new URL(value);
@@ -394,8 +477,19 @@ function identity(value) {
     const group = url.searchParams.get('pbancKndCd');
     return id && group ? `gh-apply-${group}-${id}` : null;
   }
+  if (url.hostname === 'soco.seoul.go.kr') {
+    const id = url.searchParams.get('boardId');
+    return id ? `soco-${id}` : null;
+  }
   return null;
 }
+
+/** SH가 청년안심주택 누리집과 SH 게시판에 함께 올리는 공공임대의 회차. 제목 나머지는 서로 다르다. */
+const youthRound = ({ title }) =>
+  title
+    .match(/(\d{4})년\s*(\d+)차\s*청년안심주택/u)
+    ?.slice(1)
+    .join('-');
 
 const noticeIds = (notice) =>
   [identity(notice?.officialUrl), identity(notice?.detailUrl)].filter(Boolean);
@@ -512,10 +606,17 @@ export function mergeNotices(previous, myhome, official) {
     index(base);
     touched.add(slug);
   }
+  const shRounds = new Map(
+    [...catalog.values()]
+      .filter((notice) => notice.officialSource === 'sh' && youthRound(notice))
+      .map((notice) => [youthRound(notice), notice]),
+  );
   const merged = [...catalog.values()].map((notice) => {
     const primary =
-      !notice.officialSource &&
-      matches(notice).find((other) => other.officialSource && sameRecruitment(notice, other));
+      notice.officialSource === 'soco'
+        ? notice.supplier === 'SH' && shRounds.get(youthRound(notice))
+        : !notice.officialSource &&
+          matches(notice).find((other) => other.officialSource && sameRecruitment(notice, other));
     if (primary) return { ...notice, duplicateOf: primary.slug };
     const current = notice.duplicateOf ? { ...notice, duplicateOf: undefined } : notice;
     return current;

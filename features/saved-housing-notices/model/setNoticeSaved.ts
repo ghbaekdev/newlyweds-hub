@@ -20,7 +20,7 @@ export async function setNoticeSaved(_: string, form: FormData): Promise<string>
   const intent = form.get('intent');
   if (
     typeof slug !== 'string' ||
-    !/^((rent|sale|sh|gh|lh|gh-apply-[0-9]+)-[0-9]+|applyhome-[0-9]+)$/.test(slug)
+    !/^((rent|sale|sh|gh|lh|soco|gh-apply-[0-9]+)-[0-9]+|applyhome-[0-9]+)$/.test(slug)
   )
     return '공고를 확인할 수 없어요.';
   const applyhomeId = parseSaleSaveKey(slug);

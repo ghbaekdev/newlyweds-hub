@@ -4,6 +4,7 @@ const documentOrigins = {
   lh: ['https://apply.lh.or.kr'],
   sh: ['https://www.i-sh.co.kr', 'https://i-sh.co.kr'],
   gh: ['https://www.gh.or.kr', 'https://gh.or.kr', 'https://apply.gh.or.kr'],
+  soco: ['https://soco.seoul.go.kr'],
   myhome: ['https://www.myhome.go.kr', 'https://myhome.go.kr', 'https://m.myhome.go.kr'],
 };
 
@@ -111,8 +112,14 @@ function linkedFiles($, page, provider) {
         /\/selectFileDown\.do$/i.test(url.pathname) &&
         url.searchParams.get('pbancNo') === page.searchParams.get('pbancNo') &&
         Boolean(page.searchParams.get('pbancNo'));
+      const socoFile =
+        provider === 'soco' &&
+        url.pathname === '/coHouse/cmmn/file/fileDown.do' &&
+        /^\w+$/.test(url.searchParams.get('atchFileId') ?? '') &&
+        /^\d+$/.test(url.searchParams.get('fileSn') ?? '');
       if (
         !myhomeFile &&
+        !socoFile &&
         !/\.(?:pdf|xlsx|hwpx?)$/i.test(url.pathname) &&
         !(provider === 'gh' && (ghBoard || ghApplication))
       )

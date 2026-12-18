@@ -60,13 +60,15 @@ test('stops after three rejections of the same documents', () => {
 test('hands out what is left of the daily limit, closest deadline first', () => {
   const notices = [
     notice('undated', { startsOn: null, endsOn: null }),
-    ...Array.from({ length: 12 }, (_, index) =>
-      notice(`gh-${index}`, { endsOn: `2026-12-${30 - index}` }),
+    ...Array.from({ length: 32 }, (_, index) =>
+      notice(`gh-${index}`, {
+        endsOn: new Date(Date.UTC(2027, 0, 31 - index)).toISOString().slice(0, 10),
+      }),
     ),
   ];
-  assert.equal(slugs({ notices }).length, 10);
-  assert.deepEqual(slugs({ notices, publishedToday: 8 }), ['gh-11', 'gh-10']);
-  assert.deepEqual(slugs({ notices, publishedToday: 12 }), []);
+  assert.equal(slugs({ notices }).length, 30);
+  assert.deepEqual(slugs({ notices, publishedToday: 28 }), ['gh-31', 'gh-30']);
+  assert.deepEqual(slugs({ notices, publishedToday: 32 }), []);
   assert.deepEqual(slugs({ notices: notices.slice(0, 2) }), ['gh-0', 'undated']);
 });
 
@@ -76,7 +78,7 @@ test('sale notices outside the capital area wait behind the others', () => {
     regions: ['부산광역시 해운대구'],
     endsOn: '2026-12-13',
   });
-  const rentals = Array.from({ length: 10 }, (_, index) => notice(`gh-${index}`));
+  const rentals = Array.from({ length: 30 }, (_, index) => notice(`gh-${index}`));
   assert.ok(!slugs({ notices: [busan, ...rentals] }).includes('busan'));
   assert.deepEqual(slugs({ notices: [busan, ...rentals.slice(0, 2)] }), ['gh-0', 'gh-1', 'busan']);
 });
@@ -186,8 +188,8 @@ test('a current detail that left locations empty without a reason goes back to t
 });
 
 test('daily limit can be overridden', () => {
-  assert.equal(housingDailyLimit(undefined), 10);
+  assert.equal(housingDailyLimit(undefined), 30);
   assert.equal(housingDailyLimit('40'), 40);
-  assert.equal(housingDailyLimit('-1'), 10);
-  assert.equal(housingDailyLimit('abc'), 10);
+  assert.equal(housingDailyLimit('-1'), 30);
+  assert.equal(housingDailyLimit('abc'), 30);
 });

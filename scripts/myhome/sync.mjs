@@ -23,6 +23,7 @@ import {
   fetchGhNotices,
   fetchLhNotices,
   fetchShNotices,
+  fetchSocoNotices,
   mergeNotices,
   readLhApplicationStart,
   sameRecruitment,
@@ -806,10 +807,11 @@ export async function sync(directory, parseLimit, publish, selected) {
       fetchShNotices(from),
       fetchGhNotices(from),
       fetchLhNotices(key, from, today),
+      fetchSocoNotices(from),
     ]),
   ]);
   const official = providers.flatMap((result, index) => {
-    const provider = ['SH', 'GH', 'LH'][index];
+    const provider = ['SH', 'GH', 'LH', '청년안심주택'][index];
     if (result.status === 'fulfilled') {
       console.log(`${provider} 공고 ${result.value.length}건 조회`);
       return result.value;

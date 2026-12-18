@@ -21,7 +21,7 @@
 | `KAKAO_RESTAPI_KEY`                                                | 주소 좌표·가까운 역 조회 (서버·스크립트 전용)                           |
 | `KAKAO_JAVASCRIPT_KEY`                                             | 지도 표시·카카오톡 공유 (카카오 콘솔에 사이트 도메인과 제품 링크 등록)  |
 | `VWORLD_API_KEY`                                                   | 선택. 카카오가 못 찾은 주소의 보조 조회                                 |
-| `HOUSING_DAILY_LIMIT`                                              | 선택. Muse 대기 목록의 하루 공고 수 (기본 10)                           |
+| `HOUSING_DAILY_LIMIT`                                              | 선택. Muse 대기 목록의 하루 공고 수 (기본 30)                           |
 
 ## 개발 / 빌드
 
@@ -71,7 +71,7 @@ node --env-file=.env.local scripts/load-benefits.mjs
 
 ## 마이홈 주택 공고 동기화
 
-`/housing`은 마이홈과 SH·GH·LH의 수도권 공공임대 목록을 보여준다. 같은 카탈로그의 분양 공고는 `/housing/sales`에 청약홈 공고와 함께 나온다. 수집은 화면 요청과 독립적으로 실행한다.
+`/housing`은 마이홈과 SH·GH·LH의 수도권 공공임대, 서울시 청년안심주택 목록을 보여준다. 같은 카탈로그의 분양 공고는 `/housing/sales`에 청약홈 공고와 함께 나온다. 수집은 화면 요청과 독립적으로 실행한다.
 
 ```bash
 python3 -m venv .cache/myhome-venv
@@ -81,7 +81,8 @@ MYHOME_PYTHON=.cache/myhome-venv/bin/python node --env-file=.env.local scripts/m
 
 - 최근 6개월 조회의 모든 페이지를 수집하고, 이전에 저장한 공고를 유지한다.
 - SH는 서울주거포털의 SH 임대·분양 목록, GH는 공식 분양·임대 게시판과 GH 청약센터, LH는 공공데이터포털의 분양임대공고문 조회 서비스(15058530)를 사용한다. 마이홈과 LH 서비스는 같은 인증키에 각각 활용 승인이 필요하다.
-- 마이홈과 같은 공고는 목록에 기관 공식 데이터 한 건을 표시한다. 같은 원문을 여러 단지나 모집 범위가 공유하면 개별 공고를 유지한다. 중복으로 숨긴 공고도 기존 상세 주소에서 열 수 있다. SH·GH·LH 출처가 일시적으로 실패하면 해당 출처의 이전 공고를 유지한다.
+- 청년안심주택(`soco-<id>`)은 [청년안심주택 누리집](https://soco.seoul.go.kr/youth/bbs/BMSR00015/list.do?menuNo=400008)의 모집공고 게시판이 쓰는 JSON 목록에서 최근 6개월을 읽는다. 문서화된 API가 아니라 예고 없이 바뀔 수 있다. 접수 기간은 본문의 "청약신청" 줄에서 읽고, 못 읽으면 목록의 청약 시작일 하루로 둔다. 같은 단지의 추가모집은 공고마다 따로 둔다. SH가 내는 공공임대는 SH 게시판에 같은 회차("2026년 2차 청년안심주택")가 있으면 SH 공고 한 건만 표시한다.
+- 마이홈과 같은 공고는 목록에 기관 공식 데이터 한 건을 표시한다. 같은 원문을 여러 단지나 모집 범위가 공유하면 개별 공고를 유지한다. 중복으로 숨긴 공고도 기존 상세 주소에서 열 수 있다. SH·GH·LH·청년안심주택 출처가 일시적으로 실패하면 해당 출처의 이전 공고를 유지한다.
 - LH 정정공고는 공식 상세 페이지에 게시된 연결로 확인한다. 원공고와 정정본이 같은 모집 건이면 목록에 최신본만 표시한다. 이 확인은 PDF 처리 한도와 별도로 실행한다.
 - 접수 중·예정인 수도권 임대와 전국 분양 공고 가운데 오늘 확인하지 않은 원문을 최대 10건 확인한다. 수도권 밖 분양은 수도권 공고 뒤에 처리한다(Muse 대기 목록도 같다). GitHub Actions는 `MYHOME_PARSE_LIMIT=100`으로 실행한다. `MYHOME_PARSE_LIMIT=0`은 원문 확인 없이 목록과 게시판 접수 일정을 갱신한다. `--notice=rent-21590`처럼 ID를 지정하면 해당 공고의 원문을 바로 다시 확인한다.
 - 세 기관의 공식 공고에서 본문 PDF와 공급주택목록·임대조건 PDF/XLSX 별첨을 찾아 주소, 해시, 쪽수를 카탈로그에 적는다. 내용 정리는 Muse가 한다. 원문을 확보하지 못해도 목록과 공식 공고 링크는 표시하고, 확보하지 못한 이유는 실행 기록의 표에 나온다.
@@ -89,7 +90,7 @@ MYHOME_PYTHON=.cache/myhome-venv/bin/python node --env-file=.env.local scripts/m
 - 운영 DB에 `20261214000200_housing_documents_bucket.sql`을 SQL Editor로 적용한다. 적용 전이면 변환본을 올리지 못해 HWP 공고가 원문 없이 남는다.
 - 같은 SHA-256의 원본과 쪽별 글자(`text.json`)는 한 번만 저장하고 재사용한다. 이 글자는 숫자 대조에만 쓴다. 정정공고 링크를 따라가고 실패한 원문 확인은 재시도 대상에 남긴다.
 - 운영 DB에 `20261122000100_myhome_catalog.sql`과 `20261206000000_housing_detail_publication.sql`을 적용한다. `--publish`는 기존 카탈로그와 로컬 목록을 이어받아 화면용 목록을 Supabase에 게시한다.
-- SH·GH·LH 신규 상세 주소의 관심 공고 저장을 위해 운영 DB에 `20261129000000_saved_housing_notice_sources.sql`을 적용한다.
+- SH·GH·LH 신규 상세 주소의 관심 공고 저장을 위해 운영 DB에 `20261129000000_saved_housing_notice_sources.sql`을, 청년안심주택 공고 저장을 위해 `20261218000000_saved_youth_safe_notices.sql`을 적용한다.
 - GitHub 저장소의 **Settings → Secrets and variables → Actions**에 `DATA_GO_KR_SERVICE_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`를 저장소 시크릿으로 등록한다. 게시 직후 화면에 반영하려면 `SITE_URL`과 `CACHE_REVALIDATE_TOKEN`(Vercel 환경 변수와 같은 값)도 등록한다. 없으면 캐시가 몇 시간 안에 만료될 때 반영된다. Supabase 설정은 Vercel 운영 배포가 조회하는 프로젝트와 일치해야 한다.
 - 기본 브랜치의 **Sync Myhome notices** 작업은 매일 14:00 Muse 하루 작업이 띄운다. 오후 4시 7분(한국 시간) 예약은 예비로 남겨 두었다. 첫 목록 게시와 전체 갱신은 **Actions → Sync Myhome notices → Run workflow**에서 실행한다. 원문은 하루에 한 번만 확인하므로, 당일 특정 공고의 정정이나 HWP 변환을 다시 확인할 때는 **Run workflow**의 `notices`에 공고 ID를 쉼표로 적어 실행한다(예: `gh-65449,sale-1513`). 운영 환경에서 `node --env-file=.env.local scripts/myhome/sync.mjs --publish --notice=공고ID`로도 할 수 있다.
 - GitHub 러너에서 원본과 글자는 실행 중에만 보관한다. 별도 작업자에서 파일을 보관하려면 영속 디스크를 `MYHOME_DATA_DIR`로 지정한다.
@@ -134,7 +135,7 @@ node --env-file=.env.local scripts/geocode/sync.mjs --dry-run  # 조회만 하�
 
 1. 배포가 연결하는 Supabase 프로젝트에 `20261214000000_housing_detail_schema_version.sql`을 적용한 뒤 `20261214000100_geocoded_addresses.sql`을 적용한다.
 2. 환경 변수를 등록한다.
-   - Vercel(운영): `KAKAO_RESTAPI_KEY`, `KAKAO_JAVASCRIPT_KEY`, 선택으로 `VWORLD_API_KEY`. 재정리 기간에 하루 처리량을 늘리려면 `HOUSING_DAILY_LIMIT`(기본 10)도 넣는다.
+   - Vercel(운영): `KAKAO_RESTAPI_KEY`, `KAKAO_JAVASCRIPT_KEY`, 선택으로 `VWORLD_API_KEY`. 재정리 기간에 하루 처리량을 늘리려면 `HOUSING_DAILY_LIMIT`(기본 30)도 넣는다.
    - GitHub 저장소 시크릿: `KAKAO_RESTAPI_KEY`, 선택으로 `VWORLD_API_KEY`.
 3. 카카오 개발자 콘솔에서 같은 앱의 **카카오맵** 사용 설정을 켜고, **앱 설정 → 플랫폼 → Web**에 운영·로컬 사이트 도메인을 JavaScript SDK 도메인으로 등록한다.
 4. 코드를 배포한다. 배포하면 이전 형식(`schema_version` 1)의 상세가 Muse 대기 목록에 다시 들어간다.
@@ -153,7 +154,7 @@ GitHub Actions가 원문 주소와 해시를 카탈로그에 올리면, Muse 예
 | ----------------------------------- | ----------------------------------------------------------------------------------- |
 | `GET /api/housing/muse/daily`       | 하루 작업 순서와 부를 주소를 돌려준다                                               |
 | `POST`·`GET /api/housing/muse/sync` | 공고 수집을 시작하고, 상태를 돌려준다                                               |
-| `GET /api/housing/muse/queue`       | 작업 지시문과 정리할 공고(하루 10건까지)를 돌려준다                                 |
+| `GET /api/housing/muse/queue`       | 작업 지시문과 정리할 공고(하루 30건까지)를 돌려준다                                 |
 | `POST /api/housing/muse/results`    | 결과 한 건을 검사해 게시한다. 떨어지면 오류를 돌려주고 같은 원문에 세 번까지 받는다 |
 
 처음 한 번 준비한다.

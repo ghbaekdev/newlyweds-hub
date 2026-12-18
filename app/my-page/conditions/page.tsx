@@ -47,7 +47,7 @@ async function ConditionsContent({ searchParams }: Props) {
   const notice =
     fromHousing &&
     typeof params.notice === 'string' &&
-    /^(rent|sale|sh|gh|lh|gh-apply-[0-9]+)-[0-9]+$/.test(params.notice)
+    /^(rent|sale|sh|gh|lh|soco|gh-apply-[0-9]+)-[0-9]+$/.test(params.notice)
       ? params.notice
       : undefined;
   const housingPath = notice ? `/housing/${notice}` : '/housing';

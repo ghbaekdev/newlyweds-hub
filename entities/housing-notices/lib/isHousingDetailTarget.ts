@@ -1,3 +1,4 @@
+import { DAY_MS } from '../../../shared/lib/calendarDate.ts';
 import { koreanToday } from '../../../shared/lib/koreanToday.ts';
 import type { HousingFacts } from '../model/housingDetail';
 import type { MyhomeCatalogItem } from '../model/myhomeCatalog';
@@ -6,7 +7,6 @@ import { MyhomeKind } from '../model/types.ts';
 import { housingApplicationPeriod } from './housingApplicationPeriod.ts';
 
 const UNDATED_DAYS = 60;
-const DAY = 86_400_000;
 
 export function isCapitalArea(notice: Pick<MyhomeCatalogItem, 'regions'>) {
   return notice.regions.some((region) => /^(서울|경기|인천)/.test(region.trim()));
@@ -29,6 +29,6 @@ export function isHousingDetailTarget(
   const today = koreanToday(now);
   return (
     notice.announceDate !== null &&
-    Date.parse(today) - Date.parse(notice.announceDate) <= UNDATED_DAYS * DAY
+    Date.parse(today) - Date.parse(notice.announceDate) <= UNDATED_DAYS * DAY_MS
   );
 }

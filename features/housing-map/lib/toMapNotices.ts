@@ -6,10 +6,6 @@ import type { MyhomeCatalogItem } from '@/entities/housing-notices/model/myhomeC
 import type { SaleNotice, SaleSnapshot } from '@/entities/sale-notices/model/types';
 
 import { normalizeAddress } from '../../../entities/geocoded-addresses/lib/normalizeAddress.ts';
-import {
-  GeocodePrecision,
-  GeocodeStatus,
-} from '../../../entities/geocoded-addresses/model/types.ts';
 import { assessHousingNotice } from '../../../entities/housing-notices/lib/assessHousingNotice.ts';
 import { currentHousingDetail } from '../../../entities/housing-notices/lib/currentHousingDetail.ts';
 import { isCapitalArea } from '../../../entities/housing-notices/lib/isHousingDetailTarget.ts';
@@ -30,6 +26,7 @@ import { SaleStatus } from '../../../entities/sale-notices/model/types.ts';
 import { koreanToday } from '../../../shared/lib/koreanToday.ts';
 import type { MapNotice, MapPlace, MapUnit } from '../model/types';
 import { MapNoticeStatus } from '../model/types.ts';
+import { toMapPlace } from './toMapPlace.ts';
 
 type Input = {
   catalog: MyhomeCatalogItem[];
@@ -89,26 +86,8 @@ export function toMapNotices(input: Input): MapNotice[] {
     address: string,
     units: MapUnit[],
     sourcePage: number | null,
-  ): MapPlace => {
-    const entry = dictionary.get(normalizeAddress(address));
-    const position =
-      entry?.status === GeocodeStatus.FOUND && entry.lat !== null && entry.lng !== null
-        ? { lat: entry.lat, lng: entry.lng }
-        : null;
-    const approximate = position !== null && entry?.precision === GeocodePrecision.APPROXIMATE;
-    return {
-      name,
-      address,
-      position,
-      approximate,
-      station:
-        position && !approximate && entry?.stationName && entry.stationDistanceM !== null
-          ? { name: entry.stationName, distanceM: entry.stationDistanceM }
-          : null,
-      units,
-      sourcePage,
-    };
-  };
+  ): MapPlace =>
+    toMapPlace({ name, address, units, sourcePage }, dictionary.get(normalizeAddress(address)));
   const catalogPlaces = (notice: MyhomeCatalogItem) =>
     (currentLocations(notice) ?? []).map((location) =>
       place(

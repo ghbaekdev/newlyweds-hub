@@ -1,11 +1,10 @@
 import { MyhomeKind } from '../../../entities/housing-notices/model/types.ts';
+import { daysBetween, WEEKDAYS } from '../../../shared/lib/calendarDate.ts';
 import { MapNoticeStatus } from '../model/types.ts';
 import type { MapNotice, MapPlace } from '../model/types.ts';
 
 const EOK = 100_000_000;
 const MANWON = 10_000;
-const DAY_MS = 86_400_000;
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
 /** 1억 2,000만 / 5,000만 / 48만. 원 단위를 만 원 아래에서 버린다. */
 export function formatKrw(krw: number): string {
@@ -72,10 +71,6 @@ export function describeMapNotice(notice: MapNotice): [string, string] {
     [location, recruit, areas && `${areas}㎡`].filter(Boolean).join(' · '),
     costs.filter(Boolean).join(' · '),
   ];
-}
-
-function daysBetween(from: string, to: string) {
-  return Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
 }
 
 /** '2026-12-21' → '12. 21.' */

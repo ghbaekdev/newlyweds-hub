@@ -1,9 +1,9 @@
 import type { AlertSettings, SentAlert } from '@/entities/push-alerts/model/types';
 
 import { AlertKind, MATCH_TARGET_ON } from '../../../entities/push-alerts/model/types.ts';
+import { daysBetween } from '../../../shared/lib/calendarDate.ts';
 import { koreanToday } from '../../../shared/lib/koreanToday.ts';
 import type { AlertNotice, PlannedAlert } from '../model/types';
-import { daysBetween } from './alertDates.ts';
 
 /** 마감 며칠 전부터 알릴지 */
 const CLOSING_DAYS = 3;

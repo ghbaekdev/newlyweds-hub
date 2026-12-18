@@ -1,4 +1,3 @@
-import { connection } from 'next/server';
 import { cache, Suspense } from 'react';
 
 import BenefitsPreview from '@/views/support-hubs/ui/BenefitsPreview';
@@ -19,6 +18,7 @@ import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
 
 import LoadingSkeleton from '@/shared/ui/LoadingSkeleton';
 
+import { requestTime } from './_lib/requestTime';
 import { pageMetadata, siteDescription, siteTitle } from './_lib/seo';
 
 export const metadata = pageMetadata('/', siteTitle, siteDescription);
@@ -93,8 +93,3 @@ const currentHousehold = cache(async function currentHousehold() {
     return null;
   }
 });
-
-async function requestTime() {
-  await connection();
-  return Date.now();
-}

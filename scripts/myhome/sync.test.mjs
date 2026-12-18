@@ -5,15 +5,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import {
-  consolidateLhCorrections,
-  discoverLhPdf,
-  documentCandidates,
-  documentReport,
-  processPdf,
-  sync,
-  syncDocument,
-} from './sync.mjs';
+import { processPdf } from './document-files.mjs';
+import { consolidateLhCorrections, discoverLhPdf } from './lh-corrections.mjs';
+import { syncDocument } from './official-documents.mjs';
+import { documentCandidates, documentReport, sync } from './sync.mjs';
 
 test('SH and GH use the shared PDF and spreadsheet cache with their official attachment links', async (t) => {
   const directory = await mkdtemp(path.join(tmpdir(), 'myhome-sync-test-'));

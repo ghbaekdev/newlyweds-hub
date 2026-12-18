@@ -25,8 +25,9 @@ import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButt
 
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
 
+import { type MapPoint, MapPointTone } from '@/shared/lib/kakao/mapPoint';
 import Button from '@/shared/ui/Button';
-import KakaoMap, { type MapPoint, MapPointTone } from '@/shared/ui/KakaoMap';
+import KakaoMap from '@/shared/ui/KakaoMap';
 import Select, { SelectItem } from '@/shared/ui/Select';
 import { useToast } from '@/shared/ui/ToastProvider';
 

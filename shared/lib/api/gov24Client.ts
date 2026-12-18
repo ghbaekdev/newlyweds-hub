@@ -8,9 +8,9 @@ import { DataGoKrError, serviceKey } from './dataGoKr';
  */
 const BASE_URL = 'https://api.odcloud.kr/api/gov24/v3';
 
-export type Gov24Endpoint = 'serviceList' | 'serviceDetail' | 'supportConditions';
+type Gov24Endpoint = 'serviceList' | 'serviceDetail' | 'supportConditions';
 
-export type Gov24Page<T> = {
+type Gov24Page<T> = {
   page: number;
   perPage: number;
   totalCount: number;

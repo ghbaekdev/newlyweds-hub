@@ -1,3 +1,4 @@
+import { daysBetween } from '../../../shared/lib/calendarDate.ts';
 import type { CalendarNotice } from '../model/types.ts';
 
 /** 막대 하나가 덮는 기간. label은 이름 앞에 붙는 일정 이름이고, 접수 기간 전체면 null */
@@ -15,10 +16,6 @@ export type WeekBar = NoticeSpan & {
 
 /** 이보다 오래 받는 공고는 막대가 달을 덮으므로 시작하는 날과 마감하는 날에만 올린다 */
 const MAX_BAR_DAYS = 14;
-const DAY_MS = 86_400_000;
-
-const daysBetween = (from: string, to: string) =>
-  Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
 
 function spans(
   notice: CalendarNotice,

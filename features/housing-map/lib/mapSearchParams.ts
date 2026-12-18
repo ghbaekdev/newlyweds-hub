@@ -32,7 +32,7 @@ export const emptyMapFilters: MapFilters = {
 };
 
 /** `conditions` 쿼리에서 '내 조건으로 보기'가 켜진 값 */
-export const MAP_CONDITIONS_ON = 'on';
+const MAP_CONDITIONS_ON = 'on';
 
 const REGION = /^[가-힣]{2,30}(?:[|][가-힣]{1,30})?$/;
 const tenures: string[] = Object.values(HousingTenure);

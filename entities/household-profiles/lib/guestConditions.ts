@@ -16,7 +16,7 @@ const maxHouseholdSize = 2_147_483_647;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const regionMap: Record<string, readonly string[]> = regions;
 
-export type GuestDraft<T> = { version: string | null; draft: T | null };
+type GuestDraft<T> = { version: string | null; draft: T | null };
 
 /** 쿠키에 담을 글자. 너무 길면 null */
 export function encodeGuestValue(value: unknown): string | null {

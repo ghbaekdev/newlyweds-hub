@@ -6,12 +6,13 @@ import {
 } from '@/entities/household-profiles/lib/toHouseholdProfile';
 import type { HouseholdProfile } from '@/entities/household-profiles/model/types';
 
+import { DAY_MS } from '@/shared/lib/calendarDate';
 import { createAdminClient } from '@/shared/lib/supabase/createAdminClient';
 
 import type { AlertSettings, SentAlert } from '../model/types';
 
 /** 같은 공고가 다시 접수를 받아도 이보다 오래된 기록과는 겹치지 않는다. */
-const HISTORY = 180 * 86_400_000;
+const HISTORY = 180 * DAY_MS;
 
 /** 한 사람의 알림을 계산하는 데 필요한 값. 설정이 없으면 null */
 export async function getAlertInput(userId: string, now: number) {

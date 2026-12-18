@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { DAY_MS } from '@/shared/lib/calendarDate';
 import { koreanToday } from '@/shared/lib/koreanToday';
 import { createAdminClient } from '@/shared/lib/supabase/createAdminClient';
 
@@ -12,7 +13,7 @@ const UNDEFINED_COLUMN = '42703';
 export async function getHousingSubmissions(now: number) {
   const today = koreanToday(now);
   const client = createAdminClient();
-  const since = new Date(now - REJECTION_DAYS * 86_400_000).toISOString();
+  const since = new Date(now - REJECTION_DAYS * DAY_MS).toISOString();
   const readRejections = (columns: string) =>
     client
       .from('housing_detail_submissions')

@@ -1,4 +1,5 @@
 import regions from '../../../data/regions.json' with { type: 'json' };
+import { DAY_MS } from '../../../shared/lib/calendarDate.ts';
 import {
   ApplicationMethod,
   HousingBlockType,
@@ -29,7 +30,6 @@ const costRanges = [
   ['monthlyRentMinKrw', 'monthlyRentMaxKrw'],
   ['salePriceMinKrw', 'salePriceMaxKrw'],
 ] as const;
-const DAY = 86_400_000;
 const sidos = Object.keys(regions);
 
 const isRecord = (value: unknown): value is Json =>
@@ -153,7 +153,7 @@ export function checkHousingDetail(result: unknown, notice: Notice) {
     if (!Array.isArray(value.methods) || value.methods.some((method) => !methods.includes(method)))
       fail(`${where}.methods`, `${methods.join('/')}만 쓸 수 있어요.`);
     if (isDate(opensAt) && notice.announceDate) {
-      const days = (Date.parse(opensAt) - Date.parse(notice.announceDate)) / DAY;
+      const days = (Date.parse(opensAt) - Date.parse(notice.announceDate)) / DAY_MS;
       if (days < -1 || days > 365)
         warn(where, `공고일(${notice.announceDate})과 접수 시작이 어긋나 보여요.`);
     }
@@ -164,7 +164,7 @@ export function checkHousingDetail(result: unknown, notice: Notice) {
     // 시각이 없는 마감일은 그날 끝까지다.
     if (opensAt > (closesAt.length === 10 ? `${closesAt}T23:59` : closesAt))
       fail(where, '시작이 마감보다 늦어요.');
-    const days = (Date.parse(closesAt) - Date.parse(opensAt)) / DAY;
+    const days = (Date.parse(closesAt) - Date.parse(opensAt)) / DAY_MS;
     if (days > 120) warn(where, `접수 기간이 ${Math.round(days)}일이에요.`);
   }
 

@@ -4,20 +4,13 @@ import 'server-only';
 import { missingTable } from '@/shared/lib/supabase/missingTable';
 import { createServerSupabase } from '@/shared/lib/supabase/serverClient';
 
+import {
+  geocodedAddressFields,
+  type GeocodedAddressRow,
+  toGeocodedAddress,
+} from '../lib/geocodedAddressRow';
 import { GEOCODED_ADDRESSES_CACHE_TAG } from '../model/cacheTags';
 import { type GeocodedAddress, GeocodeStatus } from '../model/types';
-
-type GeocodedAddressRow = {
-  address: string;
-  status: GeocodedAddress['status'];
-  precision: GeocodedAddress['precision'];
-  lat: number | null;
-  lng: number | null;
-  station_name: string | null;
-  station_distance_m: number | null;
-  attempts: number;
-  updated_at: string;
-};
 
 const PAGE_SIZE = 1000;
 
@@ -33,9 +26,7 @@ export async function getGeocodedAddresses(): Promise<GeocodedAddress[]> {
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await client
       .from('geocoded_addresses')
-      .select(
-        'address, status, precision, lat, lng, station_name, station_distance_m, attempts, updated_at',
-      )
+      .select(geocodedAddressFields)
       .eq('status', GeocodeStatus.FOUND)
       .order('address')
       .range(from, from + PAGE_SIZE - 1)
@@ -45,15 +36,5 @@ export async function getGeocodedAddresses(): Promise<GeocodedAddress[]> {
     rows.push(...(data ?? []));
     if (!data || data.length < PAGE_SIZE) break;
   }
-  return rows.map((row) => ({
-    address: row.address,
-    status: row.status,
-    precision: row.precision,
-    lat: row.lat,
-    lng: row.lng,
-    stationName: row.station_name,
-    stationDistanceM: row.station_distance_m,
-    attempts: row.attempts,
-    updatedAt: row.updated_at,
-  }));
+  return rows.map(toGeocodedAddress);
 }

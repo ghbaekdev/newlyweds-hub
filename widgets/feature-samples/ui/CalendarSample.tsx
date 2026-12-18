@@ -3,6 +3,7 @@ import { Star } from 'lucide-react';
 import { NoticeTone } from '@/features/notice-calendar/lib/noticeTone';
 import { toneClass } from '@/features/notice-calendar/ui/CalendarBar';
 
+import { WEEKDAYS } from '@/shared/lib/calendarDate';
 import { cn } from '@/shared/lib/cn';
 
 import SampleFigure from './SampleFigure';
@@ -10,7 +11,6 @@ import SampleFigure from './SampleFigure';
 type Day = { date: number; opens?: number; closes?: number; saved?: boolean };
 type Bar = { title: string; tone: NoticeTone; place: string; saved?: boolean };
 
-const weekdays = ['일', '월', '화', '수', '목', '금', '토'] as const;
 const today = 15;
 /** place는 막대가 놓일 줄과 칸, 이어지는 쪽의 모서리 */
 const weeks: { days: Day[]; bars: Bar[] }[] = [
@@ -67,7 +67,7 @@ export default function CalendarSample() {
         className="border-hub-line overflow-hidden rounded-xl border bg-white tabular-nums"
       >
         <div className="text-hub-muted grid grid-cols-7 py-1.5 text-center text-xs font-semibold">
-          {weekdays.map((weekday) => (
+          {WEEKDAYS.map((weekday) => (
             <span key={weekday}>{weekday}</span>
           ))}
         </div>

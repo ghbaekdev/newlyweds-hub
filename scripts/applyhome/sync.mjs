@@ -8,7 +8,7 @@ import { linkSaleNotices } from '../../entities/sale-notices/lib/linkSaleNotices
 import { toSaleNotice } from '../../entities/sale-notices/lib/toSaleNotice.ts';
 import { koreanToday } from '../../shared/lib/koreanToday.ts';
 import { mapLimit } from '../../shared/lib/mapLimit.ts';
-import { createPublicationClient } from '../myhome/sync.mjs';
+import { createPublicationClient } from '../myhome/publication-client.mjs';
 
 const API = 'https://api.odcloud.kr/api/';
 const DETAIL = 'ApplyhomeInfoDetailSvc/v1/getAPTLttotPblancDetail';

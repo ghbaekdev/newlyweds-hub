@@ -1,5 +1,4 @@
 import { redirect } from 'next/navigation';
-import { connection } from 'next/server';
 
 import MyPageView from '@/views/my-pages/ui/MyPageView';
 
@@ -19,6 +18,8 @@ import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/get
 import { toSavedNoticeRows } from '@/entities/saved-housing-notices/lib/toSavedNoticeRows';
 
 import { loginPath } from '@/shared/lib/auth/loginPath';
+
+import { requestTime } from '../../_lib/requestTime';
 
 export default async function AccountPage() {
   const account = await getCurrentAccount();
@@ -67,9 +68,4 @@ export default async function AccountPage() {
       }
     />
   );
-}
-
-async function requestTime() {
-  await connection();
-  return Date.now();
 }

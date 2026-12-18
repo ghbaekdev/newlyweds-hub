@@ -23,6 +23,7 @@ import { getGeocodedAddresses } from '@/entities/geocoded-addresses/api/getGeoco
 import { getViewerHouseholdProfile } from '@/entities/household-profiles/api/getViewerHouseholdProfile';
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
 import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
+import { saleNoticeJsonLd } from '@/entities/sale-notices/lib/saleNoticeJsonLd';
 import { saleRegionMarks } from '@/entities/sale-notices/lib/saleRegionMarks';
 import { saleSaveKey, savedSaleKeys } from '@/entities/sale-notices/lib/saleSaveKey';
 import { saleSaveLinks } from '@/entities/sale-notices/lib/saleSaveLinks';
@@ -33,9 +34,10 @@ import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/get
 
 import { koreanToday } from '@/shared/lib/koreanToday';
 import Badge from '@/shared/ui/Badge';
+import JsonLd from '@/shared/ui/JsonLd';
 import Skeleton from '@/shared/ui/Skeleton';
 
-import { pageMetadata, saleNoticePath } from '../../../_lib/seo';
+import { pageMetadata, saleNoticePath, structuredPage } from '../../../_lib/seo';
 
 type Props = PageProps<'/housing/sales/[id]'>;
 
@@ -63,45 +65,49 @@ export default async function Page({ params, searchParams }: Props) {
     { opensOn: notice.application.startsOn, closesOn: notice.application.endsOn },
     today,
   );
+  const structured = structuredPage(saleNoticePath(notice.id));
   return (
-    <SaleNoticeView
-      notice={notice}
-      status={saleStatus(notice.application, today)}
-      backLink={
-        <Suspense fallback={<SaleListLink href="/housing/sales" />}>
-          <SaleListReturn searchParams={searchParams} />
-        </Suspense>
-      }
-      regionMarks={
-        <Suspense>
-          <RegionMarks notice={notice} />
-        </Suspense>
-      }
-      saveControl={
-        <Suspense fallback={<Skeleton className="h-11 w-36 rounded-md" />}>
-          <SaleSaveControl notice={notice} />
-        </Suspense>
-      }
-      shareControl={
-        <ShareNoticeButton
-          title={notice.title}
-          period={formatSalePeriod(notice.application)}
-          path={saleNoticePath(notice.id)}
-          appKey={process.env.KAKAO_JAVASCRIPT_KEY}
-        />
-      }
-      mapLink={
-        <Suspense>
-          <SaleMapButton notice={notice} now={now} />
-        </Suspense>
-      }
-      calendarLink={calendarHref && <NoticeCalendarLink href={calendarHref} />}
-      locationPreview={
-        <Suspense fallback={<p>{notice.address}</p>}>
-          <SaleLocation notice={notice} now={now} />
-        </Suspense>
-      }
-    />
+    <>
+      {structured && <JsonLd data={saleNoticeJsonLd(notice, structured)} />}
+      <SaleNoticeView
+        notice={notice}
+        status={saleStatus(notice.application, today)}
+        backLink={
+          <Suspense fallback={<SaleListLink href="/housing/sales" />}>
+            <SaleListReturn searchParams={searchParams} />
+          </Suspense>
+        }
+        regionMarks={
+          <Suspense>
+            <RegionMarks notice={notice} />
+          </Suspense>
+        }
+        saveControl={
+          <Suspense fallback={<Skeleton className="h-11 w-36 rounded-md" />}>
+            <SaleSaveControl notice={notice} />
+          </Suspense>
+        }
+        shareControl={
+          <ShareNoticeButton
+            title={notice.title}
+            period={formatSalePeriod(notice.application)}
+            path={saleNoticePath(notice.id)}
+            appKey={process.env.KAKAO_JAVASCRIPT_KEY}
+          />
+        }
+        mapLink={
+          <Suspense>
+            <SaleMapButton notice={notice} now={now} />
+          </Suspense>
+        }
+        calendarLink={calendarHref && <NoticeCalendarLink href={calendarHref} />}
+        locationPreview={
+          <Suspense fallback={<p>{notice.address}</p>}>
+            <SaleLocation notice={notice} now={now} />
+          </Suspense>
+        }
+      />
+    </>
   );
 }
 

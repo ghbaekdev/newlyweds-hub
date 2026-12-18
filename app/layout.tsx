@@ -9,9 +9,17 @@ import AlertOffer from '@/features/push-alerts/ui/AlertOffer';
 import PushOwnerCheck from '@/features/push-alerts/ui/PushOwnerCheck';
 
 import { brand } from '@/shared/lib/brand';
+import JsonLd from '@/shared/ui/JsonLd';
 import ToastProvider from '@/shared/ui/ToastProvider';
 
-import { shareImages, siteDescription, siteName, siteOrigin, siteTitle } from './_lib/seo';
+import {
+  shareImages,
+  siteDescription,
+  siteJsonLd,
+  siteName,
+  siteOrigin,
+  siteTitle,
+} from './_lib/seo';
 import './fonts/pretendard/pretendardvariable-dynamic-subset.css';
 import './globals.css';
 
@@ -41,6 +49,7 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
+  const structuredData = siteJsonLd();
   return (
     <html lang="ko" className="h-full antialiased">
       <head>
@@ -81,6 +90,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         </ToastProvider>
         <SiteFooter />
         <PushOwnerCheck />
+        {structuredData && <JsonLd data={structuredData} />}
       </body>
     </html>
   );

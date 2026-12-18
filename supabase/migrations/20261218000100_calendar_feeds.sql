@@ -10,7 +10,9 @@ create table public.calendar_feeds (
 alter table public.calendar_feeds enable row level security;
 revoke all on public.calendar_feeds from public, anon, authenticated, service_role;
 
-grant select, insert, update (token, created_at), delete
+-- user_id is listed because PostgREST's merge upsert sets every payload column, and Postgres
+-- needs update privilege on each of them. The with-check below still pins user_id to the caller.
+grant select, insert, update (user_id, token, created_at), delete
   on public.calendar_feeds to authenticated;
 create policy "active owners manage calendar feed"
   on public.calendar_feeds for all to authenticated

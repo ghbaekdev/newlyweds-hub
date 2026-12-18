@@ -5,10 +5,19 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type MouseEvent, useEffect, useState } from 'react';
 
+import {
+  conditionsEntryPath,
+  ConditionsOrigin,
+} from '@/features/household-profiles/lib/conditionsOrigin';
+import ConditionsInvite from '@/features/household-profiles/ui/ConditionsInvite';
 import { formatNoticePeriod, placeUnitCount } from '@/features/housing-map/lib/describeMapNotice';
 import { initialMapBounds } from '@/features/housing-map/lib/initialMapBounds';
 import { mapNoticePath } from '@/features/housing-map/lib/mapNoticePath';
-import { emptyMapFilters, mapSearchParams } from '@/features/housing-map/lib/mapSearchParams';
+import {
+  emptyMapFilters,
+  mapSearchParams,
+  toMapSearch,
+} from '@/features/housing-map/lib/mapSearchParams';
 import { selectedPinPlaces } from '@/features/housing-map/lib/selectedPinPlaces';
 import { MapSort } from '@/features/housing-map/lib/sortMapResults';
 import { MapNoticeStatus } from '@/features/housing-map/model/types';
@@ -67,6 +76,9 @@ function pinText(notice: MapNotice, place: number) {
     ? { sublabel: undefined, name: `${item.name}, 임대` }
     : { sublabel: `${count}호`, name: `${item.name}, 임대 ${count}호` };
 }
+
+/** 지도는 스크롤하지 않으니 잠시 둘러본 뒤에 조건 입력을 권한다. */
+const INVITE_AFTER_MS = 10_000;
 
 export default function HousingMapView({
   notices,
@@ -217,6 +229,17 @@ export default function HousingMapView({
 
   return (
     <main data-map-screen className="hub-page relative flex min-h-[560px] flex-col">
+      {!hasConditions && !conditionsFailed && (
+        <ConditionsInvite
+          continuePath={conditionsEntryPath(
+            ConditionsOrigin.MAP,
+            toMapSearch(map.filters, { notice: null, place: 0 }),
+          )}
+          noticeRegions={notices.map((notice) => notice.regions)}
+          origin={ConditionsOrigin.MAP}
+          revealAfterMs={INVITE_AFTER_MS}
+        />
+      )}
       <div className="border-hub-line border-b md:hidden">
         <div className="grid h-12 grid-cols-[1fr_auto_1fr] items-center px-2">
           <Link

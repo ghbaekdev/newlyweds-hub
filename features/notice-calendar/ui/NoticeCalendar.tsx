@@ -3,6 +3,12 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { startTransition, useOptimistic, useState } from 'react';
 
+import {
+  conditionsEntryPath,
+  ConditionsOrigin,
+} from '@/features/household-profiles/lib/conditionsOrigin';
+import ConditionsInvite from '@/features/household-profiles/ui/ConditionsInvite';
+
 import { loginPath } from '@/shared/lib/auth/loginPath';
 import { cn } from '@/shared/lib/cn';
 
@@ -13,6 +19,7 @@ import {
   clearCalendarFilters,
   filterCalendarNotices,
   moveToMonth,
+  toCalendarSearch,
   usableCalendarView,
 } from '../lib/calendarSearchParams';
 import type { CalendarView } from '../lib/calendarSearchParams';
@@ -34,6 +41,9 @@ type Props = {
   /** 관심 공고를 불러오지 못했는지 */
   savedFailed: boolean;
 };
+
+/** 넓은 화면의 캘린더는 스크롤이 거의 없으니 잠시 둘러본 뒤에도 조건 입력을 권한다. */
+const INVITE_AFTER_MS = 10_000;
 
 export default function NoticeCalendar({
   notices,
@@ -73,6 +83,17 @@ export default function NoticeCalendar({
 
   return (
     <div className="grid min-w-0 gap-5 sm:gap-6">
+      {!hasConditions && !conditionsFailed && (
+        <ConditionsInvite
+          continuePath={conditionsEntryPath(
+            ConditionsOrigin.CALENDAR,
+            toCalendarSearch(view, today),
+          )}
+          noticeRegions={notices.map((notice) => notice.regions)}
+          origin={ConditionsOrigin.CALENDAR}
+          revealAfterMs={INVITE_AFTER_MS}
+        />
+      )}
       <CalendarFilters
         view={view}
         today={today}

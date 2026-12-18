@@ -1,13 +1,17 @@
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import MyPageView from '@/views/my-pages/ui/MyPageView';
 
 import { withdrawalStatusPath } from '@/features/account-withdrawals/lib/withdrawalPaths';
+import { feedLinks } from '@/features/calendar-feeds/lib/feedLinks';
+import CalendarFeedPanel from '@/features/calendar-feeds/ui/CalendarFeedPanel';
 import type { ConditionDraft } from '@/features/household-profiles/lib/conditionDraft';
 import AlertSettingsPanel from '@/features/push-alerts/ui/AlertSettingsPanel';
 
 import { isWithdrawalPending } from '@/entities/account-withdrawals/api/isWithdrawalPending';
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
+import { getCalendarFeedToken } from '@/entities/calendar-feeds/api/getCalendarFeedToken';
 import { getHouseholdConditionDraft } from '@/entities/household-profiles/api/getHouseholdConditionDraft';
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
 import { getHousingDetails } from '@/entities/housing-notices/api/getHousingDetails';
@@ -20,21 +24,33 @@ import { toSavedNoticeRows } from '@/entities/saved-housing-notices/lib/toSavedN
 import { loginPath } from '@/shared/lib/auth/loginPath';
 
 import { requestTime } from '../../_lib/requestTime';
+import { siteOrigin } from '../../_lib/seo';
+
+/** 캘린더 주소의 앞부분. 운영 주소가 없으면 요청의 host로 만든다. */
+async function requestOrigin() {
+  if (siteOrigin) return siteOrigin;
+  const host = (await headers()).get('host') ?? 'localhost:3000';
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
+  return `${local ? 'http' : 'https'}://${host}`;
+}
 
 export default async function AccountPage() {
   const account = await getCurrentAccount();
   if (!account) redirect(loginPath());
   if (await isWithdrawalPending()) redirect(withdrawalStatusPath);
 
-  const [household, saved, catalog, draft, details, sales, alerts] = await Promise.allSettled([
-    getHouseholdProfile(account.id),
-    getSavedHousingNotices(account.id),
-    getMyhomeCatalog(),
-    getHouseholdConditionDraft<ConditionDraft>(account.id),
-    getHousingDetails(),
-    getSaleSnapshot(),
-    getAlertSettings(account.id),
-  ]);
+  const [household, saved, catalog, draft, details, sales, alerts, feed] = await Promise.allSettled(
+    [
+      getHouseholdProfile(account.id),
+      getSavedHousingNotices(account.id),
+      getMyhomeCatalog(),
+      getHouseholdConditionDraft<ConditionDraft>(account.id),
+      getHousingDetails(),
+      getSaleSnapshot(),
+      getAlertSettings(account.id),
+      getCalendarFeedToken(account.id),
+    ],
+  );
 
   const snapshot = catalog.status === 'fulfilled' ? catalog.value : undefined;
   const savedNotices = saved.status === 'fulfilled' ? saved.value : undefined;
@@ -49,6 +65,12 @@ export default async function AccountPage() {
       sales.status === 'fulfilled' ? sales.value : undefined,
     );
 
+  const feedToken = feed.status === 'fulfilled' ? feed.value : undefined;
+  const links =
+    feedToken === undefined || feedToken === null
+      ? feedToken
+      : feedLinks(await requestOrigin(), feedToken);
+
   return (
     <MyPageView
       provider={account.provider}
@@ -58,13 +80,16 @@ export default async function AccountPage() {
       saved={savedRows}
       household={household.status === 'fulfilled' ? household.value : undefined}
       alerts={
-        <AlertSettingsPanel
-          settings={alerts.status === 'fulfilled' ? alerts.value : undefined}
-          hasRegions={
-            household.status === 'fulfilled' && Boolean(household.value?.desired_regions.length)
-          }
-          publicKey={process.env.VAPID_PUBLIC_KEY ?? null}
-        />
+        <div className="grid gap-8">
+          <AlertSettingsPanel
+            settings={alerts.status === 'fulfilled' ? alerts.value : undefined}
+            hasRegions={
+              household.status === 'fulfilled' && Boolean(household.value?.desired_regions.length)
+            }
+            publicKey={process.env.VAPID_PUBLIC_KEY ?? null}
+          />
+          <CalendarFeedPanel links={links} />
+        </div>
       }
     />
   );

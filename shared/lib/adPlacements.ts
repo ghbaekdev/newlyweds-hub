@@ -25,6 +25,8 @@ export const AdPlacement = {
     slot: '2199408338',
     size: 'h-[250px] w-[300px] min-[68.75rem]:h-[90px] min-[68.75rem]:w-[728px]',
   },
+  /** 홈 지원 혜택 아래. PC에서는 오른쪽 칸 아래 여백을 채운다. */
+  HOME: { slot: '2711736196', size: 'h-[250px] w-[300px]' },
 } as const;
 export type AdPlacement = (typeof AdPlacement)[keyof typeof AdPlacement];
 

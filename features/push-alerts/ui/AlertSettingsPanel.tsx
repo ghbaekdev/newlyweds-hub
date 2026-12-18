@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Switch } from 'radix-ui';
-import { useOptimistic, useTransition } from 'react';
+import { useOptimistic, useState, useTransition } from 'react';
 
 import type { AlertSettings } from '@/entities/push-alerts/model/types';
 import { AlertKind } from '@/entities/push-alerts/model/types';
@@ -15,6 +15,7 @@ import { PushEnvironment } from '../lib/pushEnvironment';
 import { changeAlertKind } from '../model/alertActions';
 import { usePushDevice } from '../model/usePushDevice';
 import AlertConsentNote from './AlertConsentNote';
+import ChannelFollowLink, { followChannel } from './ChannelFollowLink';
 import PushEnvironmentGuide from './PushEnvironmentGuide';
 
 const kinds = [
@@ -41,9 +42,13 @@ export default function AlertSettingsPanel({ settings, hasRegions, publicKey }: 
   const device = usePushDevice(publicKey);
   const [, startTransition] = useTransition();
   const [shown, setShown] = useOptimistic(settings);
+  /** 이 화면에서 방금 알림을 켰는지. 켠 직후에만 소식 채널을 권한다. */
+  const [justEnabled, setJustEnabled] = useState(false);
 
   async function toggleDevice() {
-    const error = await (device.subscribed ? device.disable() : device.enable());
+    const enabling = !device.subscribed;
+    const error = await (enabling ? device.enable() : device.disable());
+    setJustEnabled(enabling && !error);
     toast(
       error
         ? { tone: 'error', message: error }
@@ -88,6 +93,14 @@ export default function AlertSettingsPanel({ settings, hasRegions, publicKey }: 
                 {device.subscribed ? '이 기기에서 끄기' : '알림 켜기'}
               </Button>
               {!device.subscribed && <AlertConsentNote />}
+              {device.subscribed && justEnabled && (
+                <div className="border-hub-line mt-1 grid gap-3 border-t pt-4">
+                  <p className="text-hub-muted text-sm leading-relaxed">
+                    새 공고 소식은 {followChannel.name}에서도 받아볼 수 있어요.
+                  </p>
+                  <ChannelFollowLink />
+                </div>
+              )}
             </div>
           ) : (
             <PushEnvironmentGuide environment={device.environment} />

@@ -11,6 +11,7 @@ import { PushEnvironment } from '../lib/pushEnvironment';
 import { getAlertOffer } from '../model/alertActions';
 import { usePushDevice } from '../model/usePushDevice';
 import AlertConsentNote from './AlertConsentNote';
+import ChannelFollowLink, { followChannel } from './ChannelFollowLink';
 import PushEnvironmentGuide from './PushEnvironmentGuide';
 
 const ANSWERED_KEY = 'zipalim:alert-offer-answered';
@@ -62,6 +63,7 @@ function OfferCard({ publicKey, onClose }: OfferCardProps) {
   const toast = useToast();
   const { environment, pending, enable } = usePushDevice(publicKey);
   const [guided, setGuided] = useState(false);
+  const [enabled, setEnabled] = useState(false);
 
   async function accept() {
     if (environment !== PushEnvironment.READY) {
@@ -73,8 +75,8 @@ function OfferCard({ publicKey, onClose }: OfferCardProps) {
       toast({ tone: 'error', message: error });
       return;
     }
-    toast({ tone: 'success', message: '이 기기에서 알림을 켰어요.' });
-    onClose();
+    rememberAnswer();
+    setEnabled(true);
   }
 
   return (
@@ -93,15 +95,25 @@ function OfferCard({ publicKey, onClose }: OfferCardProps) {
       <div role="status">
         <h2 id="alert-offer-title" className="flex items-center gap-2 pr-10 text-lg font-bold">
           <BellRing aria-hidden="true" className="text-hub-accent size-5 shrink-0" />
-          마감 전에 알려드릴까요?
+          {enabled ? '이 기기에서 알림을 켰어요' : '마감 전에 알려드릴까요?'}
         </h2>
-        {!guided && (
+        {enabled ? (
           <p className="text-hub-muted mt-1 text-sm leading-relaxed">
-            저장한 공고의 접수 시작과 마감 3일 전에 알림을 보내요.
+            새 공고 소식은 {followChannel.name}에서도 받아볼 수 있어요.
           </p>
+        ) : (
+          !guided && (
+            <p className="text-hub-muted mt-1 text-sm leading-relaxed">
+              저장한 공고의 접수 시작과 마감 3일 전에 알림을 보내요.
+            </p>
+          )
         )}
       </div>
-      {guided && environment && environment !== PushEnvironment.READY ? (
+      {enabled ? (
+        <div className="mt-4 grid">
+          <ChannelFollowLink onClick={onClose} />
+        </div>
+      ) : guided && environment && environment !== PushEnvironment.READY ? (
         <div className="mt-4">
           <PushEnvironmentGuide environment={environment} />
         </div>

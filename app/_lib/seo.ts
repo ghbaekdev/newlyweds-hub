@@ -30,6 +30,7 @@ export function siteJsonLd() {
         logo: new URL('/icons/icon-512.png', siteOrigin).href,
         description: brand.description,
         email: brand.contactEmail,
+        sameAs: brand.channels.map((channel) => channel.url),
       },
       {
         '@type': 'WebSite',

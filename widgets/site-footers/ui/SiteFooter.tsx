@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { brand } from '@/shared/lib/brand';
+import ChannelSymbol from '@/shared/ui/ChannelSymbol';
 
 const linkClass = 'hover:text-hub-ink flex min-h-11 items-center';
 
@@ -34,7 +35,23 @@ export default function SiteFooter() {
           실제 신청은 각 공고에 안내된 공식 접수처에서 진행해요. 신청 전에 공고 원문을 꼭 확인해
           주세요.
         </p>
-        <p className="mt-4 flex flex-wrap gap-x-2 gap-y-1 text-[0.8125rem]">
+        <ul aria-label="소식 채널" className="mt-2 flex flex-wrap gap-x-5">
+          {brand.channels.map(({ id, name, handle, url }) => (
+            <li key={id}>
+              <a
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${brand.name} ${name}`}
+                className={`${linkClass} gap-1.5`}
+              >
+                <ChannelSymbol channelId={id} />
+                {handle}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 flex flex-wrap gap-x-2 gap-y-1 text-[0.8125rem]">
           <span>© {brand.name}</span>
           <span aria-hidden="true">·</span>
           <span>운영 책임 {brand.operator}</span>

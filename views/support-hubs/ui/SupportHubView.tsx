@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import { AdPlacement } from '@/shared/lib/adPlacements';
 import AdSlot from '@/shared/ui/AdSlot';
 
+import ChannelFollowCard from './ChannelFollowCard';
+
 type Props = {
   housingMatch: ReactNode;
   /** 공고 섹션들. 급한 순서로 왼쪽 칸에 쌓인다. */
@@ -39,6 +41,7 @@ export default function SupportHubView({ housingMatch, highlights, benefits }: P
               </div>
               {benefits}
             </section>
+            <ChannelFollowCard />
             <AdSlot placement={AdPlacement.HOME} />
           </div>
         </div>

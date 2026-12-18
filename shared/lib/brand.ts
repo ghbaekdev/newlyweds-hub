@@ -10,4 +10,17 @@ export const brand = {
   operator: '내집알림 운영자',
   /** 문의와 개인정보 요청을 받는 공개 주소 */
   contactEmail: 'bgh9651@gmail.com',
+  /**
+   * 공식 소식 채널. 여기에 더하면 푸터·홈·서비스 소개·구조화 데이터(sameAs)에 함께 실린다.
+   * 첫 채널은 알림을 켠 직후에도 권한다. 심볼은 shared/ui/ChannelSymbol에 id로 넣는다.
+   */
+  channels: [
+    {
+      id: 'instagram',
+      name: '인스타그램',
+      handle: '@my_zipalim',
+      action: '팔로우하기',
+      url: 'https://www.instagram.com/my_zipalim/',
+    },
+  ],
 } as const;

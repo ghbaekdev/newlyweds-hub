@@ -1,5 +1,6 @@
 import { ArrowRight, Check } from 'lucide-react';
 import Link from 'next/link';
+import { Fragment } from 'react';
 
 import CalendarSample from '@/widgets/feature-samples/ui/CalendarSample';
 import ConditionMatchSample from '@/widgets/feature-samples/ui/ConditionMatchSample';
@@ -171,6 +172,26 @@ export default function ServiceIntroView() {
                   문의하기
                 </Link>
                 로 보내 주세요.
+              </dd>
+            </div>
+            <div>
+              <dt>소식 채널</dt>
+              <dd>
+                새 공고와 서비스 소식은{' '}
+                {brand.channels.map(({ name, url }, index) => (
+                  <Fragment key={url}>
+                    {index > 0 && ', '}
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hub-source-link"
+                    >
+                      {name}
+                    </a>
+                  </Fragment>
+                ))}
+                에서도 전해요.
               </dd>
             </div>
           </dl>

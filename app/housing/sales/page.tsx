@@ -1,4 +1,3 @@
-import { connection } from 'next/server';
 import { Suspense } from 'react';
 
 import SaleNoticesLoading from '@/views/sale-notices/ui/SaleNoticesLoading';
@@ -10,6 +9,7 @@ import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalo
 import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
 import { listSales } from '@/entities/sale-notices/lib/listSales';
 
+import { requestTime } from '../../_lib/requestTime';
 import { pageMetadata } from '../../_lib/seo';
 
 export const metadata = pageMetadata(
@@ -50,9 +50,4 @@ async function Sales() {
 async function currentHousehold() {
   const account = await getCurrentAccount();
   return getViewerHouseholdProfile(account?.id).catch(() => null);
-}
-
-async function requestTime() {
-  await connection();
-  return Date.now();
 }

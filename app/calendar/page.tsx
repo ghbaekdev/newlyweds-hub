@@ -1,4 +1,3 @@
-import { connection } from 'next/server';
 import { Suspense } from 'react';
 
 import NoticeCalendarLoading from '@/views/notice-calendars/ui/NoticeCalendarLoading';
@@ -20,6 +19,7 @@ import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/get
 
 import { koreanToday } from '@/shared/lib/koreanToday';
 
+import { requestTime } from '../_lib/requestTime';
 import { pageMetadata } from '../_lib/seo';
 
 export const metadata = pageMetadata(
@@ -91,9 +91,4 @@ async function NoticeCalendar() {
       applyhomeMissing={!snapshot}
     />
   );
-}
-
-async function requestTime() {
-  await connection();
-  return Date.now();
 }

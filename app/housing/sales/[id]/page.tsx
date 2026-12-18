@@ -2,7 +2,6 @@ import { ArrowLeft } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { connection } from 'next/server';
 import { Suspense } from 'react';
 
 import SaleNoticeView from '@/views/sale-notices/ui/SaleNoticeView';
@@ -37,6 +36,7 @@ import Badge from '@/shared/ui/Badge';
 import JsonLd from '@/shared/ui/JsonLd';
 import Skeleton from '@/shared/ui/Skeleton';
 
+import { requestTime } from '../../../_lib/requestTime';
 import { pageMetadata, saleNoticePath, structuredPage } from '../../../_lib/seo';
 
 type Props = PageProps<'/housing/sales/[id]'>;
@@ -204,9 +204,4 @@ async function SaleSaveControl({ notice }: { notice: SaleNotice }) {
       loginNext={`/housing/sales/${notice.id}`}
     />
   );
-}
-
-async function requestTime() {
-  await connection();
-  return Date.now();
 }

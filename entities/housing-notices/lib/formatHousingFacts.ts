@@ -1,10 +1,10 @@
+import { WEEKDAYS } from '../../../shared/lib/calendarDate.ts';
 import type { HousingFacts } from '../model/housingDetail';
 import { HousingTenure } from '../model/housingDetail.ts';
 import type { MyhomeCatalogItem } from '../model/myhomeCatalog';
 import { housingApplicationDates } from './housingApplicationPeriod.ts';
 
 const UNSETTLED = '확인 필요';
-const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
 
 /** 공고 금액은 줄이지 않고 억·만 단위로 끊어 쓴다. */
 export function formatKrw(value: number) {
@@ -53,7 +53,7 @@ export function housingFactsLine({
 function formatDate(value: string, yearShown?: string) {
   const [date, time] = value.split('T');
   const [year, month, day] = date.split('-');
-  const weekday = weekdays[new Date(`${date}T00:00:00Z`).getUTCDay()];
+  const weekday = WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()];
   return `${year === yearShown ? '' : `${year}.`}${month}.${day}(${weekday})${time ? ` ${time}` : ''}`;
 }
 

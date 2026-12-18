@@ -1,6 +1,7 @@
 import { AlertKind } from '../../../entities/push-alerts/model/types.ts';
+import { daysBetween } from '../../../shared/lib/calendarDate.ts';
 import type { PlannedAlert } from '../model/types';
-import { daysBetween, formatAlertDate } from './alertDates.ts';
+import { formatAlertDate } from './formatAlertDate.ts';
 
 export type AlertMessage = { title: string; body: string; url: string; tag: string };
 

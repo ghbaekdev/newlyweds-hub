@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { connection } from 'next/server';
 import { Suspense } from 'react';
 
 import HousingMapLoading from '@/views/housing-maps/ui/HousingMapLoading';
@@ -23,6 +22,7 @@ import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/get
 
 import { koreanToday } from '@/shared/lib/koreanToday';
 
+import { requestTime } from '../_lib/requestTime';
 import { pageMetadata } from '../_lib/seo';
 
 const MAP_DESCRIPTION =
@@ -98,9 +98,4 @@ async function HousingMap() {
       preferNewlywed={hasPartner(household?.marriage_status)}
     />
   );
-}
-
-async function requestTime() {
-  await connection();
-  return Date.now();
 }

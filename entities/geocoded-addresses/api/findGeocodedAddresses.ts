@@ -3,19 +3,12 @@ import 'server-only';
 import { createAdminClient } from '@/shared/lib/supabase/createAdminClient';
 import { missingTable } from '@/shared/lib/supabase/missingTable';
 
+import {
+  geocodedAddressFields,
+  type GeocodedAddressRow,
+  toGeocodedAddress,
+} from '../lib/geocodedAddressRow';
 import type { GeocodedAddress } from '../model/types';
-
-type GeocodedAddressRow = {
-  address: string;
-  status: GeocodedAddress['status'];
-  precision: GeocodedAddress['precision'];
-  lat: number | null;
-  lng: number | null;
-  station_name: string | null;
-  station_distance_m: number | null;
-  attempts: number;
-  updated_at: string;
-};
 
 /** 주소가 URL 쿼리에 들어가므로 나눠 읽는다. */
 const CHUNK = 50;
@@ -27,24 +20,12 @@ export async function findGeocodedAddresses(addresses: string[]): Promise<Geocod
   for (let i = 0; i < addresses.length; i += CHUNK) {
     const { data, error } = await client
       .from('geocoded_addresses')
-      .select(
-        'address, status, precision, lat, lng, station_name, station_distance_m, attempts, updated_at',
-      )
+      .select(geocodedAddressFields)
       .in('address', addresses.slice(i, i + CHUNK))
       .overrideTypes<GeocodedAddressRow[], { merge: false }>();
     if (missingTable(error)) return [];
     if (error) throw new Error(`주소 사전 조회 실패: ${error.message}`);
     rows.push(...(data ?? []));
   }
-  return rows.map((row) => ({
-    address: row.address,
-    status: row.status,
-    precision: row.precision,
-    lat: row.lat,
-    lng: row.lng,
-    stationName: row.station_name,
-    stationDistanceM: row.station_distance_m,
-    attempts: row.attempts,
-    updatedAt: row.updated_at,
-  }));
+  return rows.map(toGeocodedAddress);
 }

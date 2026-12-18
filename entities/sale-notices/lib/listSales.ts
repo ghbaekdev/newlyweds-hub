@@ -1,3 +1,4 @@
+import { DAY_MS } from '../../../shared/lib/calendarDate.ts';
 import { isNewAnnouncement } from '../../../shared/lib/isNewAnnouncement.ts';
 import { koreanToday } from '../../../shared/lib/koreanToday.ts';
 import type { HouseholdProfile } from '../../household-profiles/model/types';
@@ -16,7 +17,6 @@ import { saleStatus } from './saleStatus.ts';
 
 /** 경쟁률을 볼 수 있게 마감한 공고를 남겨 두는 기간 */
 const CLOSED_DAYS = 60;
-const DAY = 86_400_000;
 
 type Input = {
   /** 청약홈 공고를 불러오지 못했으면 null */
@@ -36,7 +36,7 @@ const catalogStatus: Record<ApplicationStatus, SaleStatus> = {
 };
 
 const closedRecently = (closesOn: string, today: string, closedDays: number | null) =>
-  closedDays === null || Date.parse(today) - Date.parse(closesOn) <= closedDays * DAY;
+  closedDays === null || Date.parse(today) - Date.parse(closesOn) <= closedDays * DAY_MS;
 
 /** 청약홈 공고와, 청약홈에 없는 카탈로그 분양 공고를 한 목록으로 만든다. */
 export function listSales({

@@ -2,7 +2,6 @@ import { ArrowLeft, ChevronDown } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { connection } from 'next/server';
 import { Suspense } from 'react';
 
 import HousingNoticeCatalogView from '@/views/housing-notices/ui/HousingNoticeCatalogView';
@@ -63,6 +62,7 @@ import JsonLd from '@/shared/ui/JsonLd';
 import LoadingSkeleton from '@/shared/ui/LoadingSkeleton';
 import Skeleton from '@/shared/ui/Skeleton';
 
+import { requestTime } from '../../_lib/requestTime';
 import {
   canonicalHousingNoticePath,
   housingNoticePath,
@@ -399,9 +399,4 @@ async function NoticeSaveControl({ slug, relatedSlugs }: NoticeSaveControlProps)
       signedIn={Boolean(account)}
     />
   );
-}
-
-async function requestTime() {
-  await connection();
-  return Date.now();
 }

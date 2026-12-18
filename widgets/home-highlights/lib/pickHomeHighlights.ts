@@ -13,6 +13,7 @@ import { ApplicationStatus } from '../../../entities/housing-notices/model/appli
 import { HousingTarget } from '../../../entities/housing-notices/model/housingDetail.ts';
 import { listSales } from '../../../entities/sale-notices/lib/listSales.ts';
 import { SaleStatus } from '../../../entities/sale-notices/model/types.ts';
+import { DAY_MS } from '../../../shared/lib/calendarDate.ts';
 import { koreanToday } from '../../../shared/lib/koreanToday.ts';
 import type { HomeHighlight, HomeHighlightGroup } from '../model/types';
 import {
@@ -43,7 +44,6 @@ type Candidate = {
   isNew: boolean;
 };
 
-const DAY = 86_400_000;
 const NEWLYWED_LABEL = '신혼부부 대상';
 const newlywedTargets: HousingTarget[] = [
   HousingTarget.NEWLYWED,
@@ -61,7 +61,7 @@ const toDate = (time: number | null) => (time === null ? null : koreanToday(time
 export function pickHomeHighlights(input: Input): HomeHighlightGroup[] {
   const { household, now } = input;
   const today = koreanToday(now);
-  const daysUntil = (date: string) => Math.round((Date.parse(date) - Date.parse(today)) / DAY);
+  const daysUntil = (date: string) => Math.round((Date.parse(date) - Date.parse(today)) / DAY_MS);
 
   const groups = new Map<HighlightSection, HomeHighlight[]>();
   for (const candidate of [...rentals(input), ...sales(input)]) {

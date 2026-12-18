@@ -75,6 +75,7 @@ app → views → widgets → features → entities → shared
 | `saved-housing-notices` (관심 공고)                     | ✓        | ✓        | —       | —     | `/my-page`, `/housing`, `/housing/sales/[id]`, `/map`, `/calendar` |
 | `notice-sharing` (공고 공유)                            | —        | ✓        | —       | —     | `/housing/[slug]`, `/housing/sales/[id]`, `/map`                   |
 | `notice-calendar` (공고 캘린더)                         | —        | ✓        | —       | ✓     | `/calendar`                                                        |
+| `calendar-feeds` (캘린더 연결)                          | ✓        | ✓        | —       | —     | `/my-page`, `/api/calendar/*`                                      |
 | `push-alerts` (공고 알림)                               | ✓        | ✓        | —       | —     | `/my-page`, `/api/alerts/*` (저장 뒤 권유는 모든 화면)             |
 | `personalized-benefits` (맞춤 혜택)                     | —        | ✓        | ✓       | ✓     | `/benefits/personalized`, `/housing/[slug]`                        |
 | `accounts`·`account-sessions` (로그인)                  | ✓        | ✓        | —       | ✓     | `/login`, `/auth/*`                                                |

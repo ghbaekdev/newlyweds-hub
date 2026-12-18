@@ -210,7 +210,6 @@ export default function HousingMapView({
     notices,
     filters: map.filters,
     onChange: map.setFilters,
-    signedIn,
     hasConditions,
     conditionsFailed,
   };

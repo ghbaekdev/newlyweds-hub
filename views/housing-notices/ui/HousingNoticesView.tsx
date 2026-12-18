@@ -62,7 +62,6 @@ export default function HousingNoticesView({
         <HousingKindTabs current={MyhomeKind.RENT} />
         <HousingNoticeList
           notices={notices}
-          signedIn={signedIn}
           hasConditions={hasConditions}
           conditionsFailed={conditionsFailed}
           actions={actions}

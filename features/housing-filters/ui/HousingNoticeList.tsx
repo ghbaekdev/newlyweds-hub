@@ -13,7 +13,6 @@ import type { HousingNoticeSummary } from '@/entities/housing-notices/model/hous
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
 
 import { AdPlacement, LIST_AD_AFTER, LIST_AD_MIN_RESULTS } from '@/shared/lib/adPlacements';
-import { loginPath } from '@/shared/lib/auth/loginPath';
 import { cn } from '@/shared/lib/cn';
 import AdSlot from '@/shared/ui/AdSlot';
 import Badge from '@/shared/ui/Badge';
@@ -35,7 +34,6 @@ import type { HousingViewKey } from '../lib/housingSearchParams';
 
 type Props = {
   notices: HousingNoticeSummary[];
-  signedIn: boolean;
   /** 저장한 조건으로 판정한 결과가 공고에 붙어 있는지 */
   hasConditions: boolean;
   conditionsFailed: boolean;
@@ -60,7 +58,6 @@ const CONDITION_THUMB =
 
 export default function HousingNoticeList({
   notices,
-  signedIn,
   hasConditions,
   conditionsFailed,
   actions,
@@ -116,9 +113,6 @@ export default function HousingNoticeList({
     ? filterHousingNotices(notices, { ...filters, hideIneligible: false }).visible
     : narrowed.visible;
   const filtered = fields.some(({ key }) => view.has(key)) || view.has('q');
-
-  const conditionSearch = new URLSearchParams(view);
-  conditionSearch.set('conditions', CONDITIONS_ON);
   const showAd = visible.length >= LIST_AD_MIN_RESULTS;
   const adIndex = showAd ? LIST_AD_AFTER : visible.length;
   const rows = visible.map((notice) => (
@@ -211,9 +205,9 @@ export default function HousingNoticeList({
             </Link>
           </div>
         ) : (
-          // 조건이 없으면 켤 수 없으니 한 줄 전체가 조건 입력(또는 로그인)으로 가는 링크다.
+          // 조건이 없으면 켤 수 없으니 한 줄 전체가 조건 입력으로 가는 링크다. 로그인하지 않아도 입력한다.
           <Link
-            href={signedIn ? housingConditionPath(view) : loginPath(`/housing?${conditionSearch}`)}
+            href={housingConditionPath(view)}
             className={cn(CONDITION_ROW, 'bg-hub-filter-surface hover:bg-hub-filter-hover group')}
           >
             <span className="flex min-h-12 flex-1 items-center gap-2.5 pl-3">
@@ -223,7 +217,7 @@ export default function HousingNoticeList({
               내 조건에 맞는 공고만
             </span>
             <span className={cn(CONDITION_HINT, 'group-hover:text-hub-ink')}>
-              {signedIn ? '조건 입력' : '로그인하고 설정'}
+              조건 입력
               <ChevronRight aria-hidden="true" className="size-4" />
             </span>
           </Link>

@@ -4,8 +4,10 @@ import regions from '@/data/regions.json';
 import { revalidatePath } from 'next/cache';
 
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
+import { getGuestConditions } from '@/entities/household-profiles/api/getGuestConditions';
 import { getHouseholdConditionDraft } from '@/entities/household-profiles/api/getHouseholdConditionDraft';
 import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
+import { writeGuestConditions } from '@/entities/household-profiles/api/writeGuestConditions';
 import { writeHouseholdConditionDraft } from '@/entities/household-profiles/api/writeHouseholdConditionDraft';
 import type { HouseholdProfile } from '@/entities/household-profiles/model/types';
 
@@ -28,6 +30,8 @@ type Request = {
   requestId: string;
   intent: ConditionDraftIntent;
   step: number;
+  /** 로그인하지 않고 연 폼인지. 그동안 로그인 상태가 바뀌었으면 저장하지 않는다. */
+  guest?: boolean;
 };
 
 type Result =
@@ -49,6 +53,10 @@ const unauthorized = {
   error: '로그인이 만료됐어요. 다시 로그인해 주세요.',
   signedOut: true,
 } as const;
+const signedIn = {
+  error: '로그인한 계정의 조건을 다시 열어 주세요.',
+  conflict: true,
+} as const;
 const intents: readonly ConditionDraftIntent[] = Object.values(ConditionDraftIntent);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -64,12 +72,21 @@ export async function updateConditionDraft(request: Request, form: FormData): Pr
   }
   try {
     const account = await getCurrentAccount();
-    if (!account) return unauthorized;
-    const current = await getHouseholdConditionDraft<ConditionDraft>(account.id);
+    if (!account && !request.guest) return unauthorized;
+    if (account && request.guest) return signedIn;
+    // 로그인하지 않았으면 조건과 초안을 DB 대신 이 브라우저의 쿠키에서 읽고 쓴다.
+    let current: { version: string | null; draft: ConditionDraft | null };
+    let guestProfile: HouseholdProfile | null = null;
+    if (account) current = await getHouseholdConditionDraft<ConditionDraft>(account.id);
+    else ({ profile: guestProfile, ...current } = await getGuestConditions<ConditionDraft>());
     if (current.version === requestId) return { error: null, ...current };
     if (current.version !== version) return conflict;
     const applied =
-      intent === ConditionDraftIntent.DISCARD ? null : await getHouseholdProfile(account.id);
+      intent === ConditionDraftIntent.DISCARD
+        ? null
+        : account
+          ? await getHouseholdProfile(account.id)
+          : guestProfile;
 
     const item =
       intent === ConditionDraftIntent.PREVIEW_ITEM || intent === ConditionDraftIntent.APPLY_ITEM;
@@ -121,7 +138,12 @@ export async function updateConditionDraft(request: Request, form: FormData): Pr
         draft = { patch, nextStep };
       }
     }
-    const result = await writeHouseholdConditionDraft(version, requestId, draft, updated);
+    const result = account
+      ? await writeHouseholdConditionDraft(version, requestId, draft, updated)
+      : await writeGuestConditions(requestId, draft, updated);
+    if (result === 'too_large')
+      return { error: '조건이 많아 이 브라우저에 담을 수 없어요. 희망 지역을 줄여 주세요.' };
+    if (result === 'invalid') return { error: '입력한 조건을 다시 확인해 주세요.' };
     if (result === 'conflict') return conflict;
     if (result === 'unauthorized') return unauthorized;
     if (updated || intent === ConditionDraftIntent.DISCARD) revalidatePath('/my-page');

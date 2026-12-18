@@ -85,38 +85,39 @@ app → views → widgets → features → entities → shared
 
 ## Important Paths
 
-| 용도                             | 경로                                                                                 |
-| -------------------------------- | ------------------------------------------------------------------------------------ |
-| 환경변수                         | `.env.local` (예시: `.env.example`)                                                  |
-| Supabase 서버 클라이언트         | `shared/lib/supabase/serverClient.ts`                                                |
-| 공공데이터포털 인증키·에러       | `shared/lib/api/dataGoKr.ts`                                                         |
-| 보조금24 클라이언트              | `shared/lib/api/gov24Client.ts`                                                      |
-| Entity API                       | `entities/[entity]/api/`                                                             |
-| Entity 타입·라벨                 | `entities/[entity]/model/types.ts`                                                   |
-| 정적 데이터                      | `data/regions.json`, `data/benefits.*.json`                                          |
-| DB 스키마                        | `supabase/migrations/`                                                               |
-| 적재 스크립트                    | `scripts/load-benefits.mjs`                                                          |
-| 청년 혜택 수집·검증·병합         | `scripts/benefits/`                                                                  |
-| 주택 공고 수집·품질 보고         | `scripts/myhome/`                                                                    |
-| Muse 작업 지시문                 | `entities/housing-notices/data/muse-task.md`                                         |
-| 청약홈 분양 수집                 | `scripts/applyhome/sync.mjs`                                                         |
-| 지도 화면 상태·필터·공고 패널    | `features/housing-map/` (`ui/MapNoticePanel.tsx`)                                    |
-| 지원 혜택 필터 상태·순수 필터    | `features/benefit-filters/model/useBenefitFilters.ts`, `lib/filterBenefits.ts`       |
-| 지원 혜택 목록 조합·한 줄        | `views/benefits/ui/BenefitsCatalog.tsx`, `widgets/benefit-results/ui/BenefitRow.tsx` |
-| 공고 상세 "내 조건과 비교"       | `widgets/housing-notice-details/ui/HousingAssessmentPanel.tsx`                       |
-| 임대 목록 공고·저장 slug 변환    | `entities/housing-notices/lib/listRentalNotices.ts`, `toCurrentSavedSlugs.ts`        |
-| 캘린더 날짜별 공고·주소 파라미터 | `features/notice-calendar/lib/toCalendarNotices.ts`, `lib/calendarSearchParams.ts`   |
-| 상세 화면의 캘린더 링크 경로     | `features/notice-calendar/lib/housingCalendarPath.ts`                                |
-| 보낼 알림 계산·문구              | `features/push-alerts/lib/planAlerts.ts`, `lib/alertMessage.ts`                      |
-| 알림 발송                        | `features/push-alerts/model/sendAlerts.ts`, `app/api/alerts/send/route.ts`           |
-| 서비스 워커(푸시 전용)           | `public/sw.js`                                                                       |
-| Muse 하루 작업 순서              | `entities/housing-notices/data/muse-daily.md`                                        |
-| 공고 공유 버튼·카카오톡 카드     | `features/notice-sharing/ui/ShareNoticeButton.tsx`, `lib/kakaoNoticeCard.ts`         |
-| 분양 공고 저장 키                | `entities/sale-notices/lib/saleSaveKey.ts`, `saleSaveLinks.ts`                       |
-| 마이페이지 저장 공고 줄          | `entities/saved-housing-notices/lib/toSavedNoticeRows.ts`                            |
-| Muse 대기 목록 입력·지시문       | `entities/housing-notices/api/getHousingQueueInput.ts`, `getMuseTaskInstructions.ts` |
-| Muse 주소 좌표 저장              | `entities/geocoded-addresses/api/geocodeAndSaveAddresses.ts`                         |
-| 로그인·돌아갈 주소               | `shared/lib/auth/loginPath.ts`, `shared/lib/auth/returnPath.ts`                      |
-| 인증 사이트 주소(서버)           | `shared/lib/supabase/authSiteUrl.ts`                                                 |
-| 카카오 지도 컴포넌트             | `shared/ui/KakaoMap.tsx`, `shared/lib/kakao/`                                        |
-| 광고 자리(슬롯·크기)·광고 칸     | `shared/lib/adPlacements.ts`, `shared/ui/AdSlot.tsx`                                 |
+| 용도                             | 경로                                                                                     |
+| -------------------------------- | ---------------------------------------------------------------------------------------- |
+| 환경변수                         | `.env.local` (예시: `.env.example`)                                                      |
+| Supabase 서버 클라이언트         | `shared/lib/supabase/serverClient.ts`                                                    |
+| 공공데이터포털 인증키·에러       | `shared/lib/api/dataGoKr.ts`                                                             |
+| 보조금24 클라이언트              | `shared/lib/api/gov24Client.ts`                                                          |
+| Entity API                       | `entities/[entity]/api/`                                                                 |
+| Entity 타입·라벨                 | `entities/[entity]/model/types.ts`                                                       |
+| 정적 데이터                      | `data/regions.json`, `data/benefits.*.json`                                              |
+| DB 스키마                        | `supabase/migrations/`                                                                   |
+| 적재 스크립트                    | `scripts/load-benefits.mjs`                                                              |
+| 청년 혜택 수집·검증·병합         | `scripts/benefits/`                                                                      |
+| 주택 공고 수집·품질 보고         | `scripts/myhome/`                                                                        |
+| Muse 작업 지시문                 | `entities/housing-notices/data/muse-task.md`                                             |
+| 청약홈 분양 수집                 | `scripts/applyhome/sync.mjs`                                                             |
+| 지도 화면 상태·필터·공고 패널    | `features/housing-map/` (`ui/MapNoticePanel.tsx`)                                        |
+| 지원 혜택 필터 상태·순수 필터    | `features/benefit-filters/model/useBenefitFilters.ts`, `lib/filterBenefits.ts`           |
+| 지원 혜택 목록 조합·한 줄        | `views/benefits/ui/BenefitsCatalog.tsx`, `widgets/benefit-results/ui/BenefitRow.tsx`     |
+| 공고 상세 "내 조건과 비교"       | `widgets/housing-notice-details/ui/HousingAssessmentPanel.tsx`                           |
+| 로그인 전 조건(쿠키) 읽기·검증   | `entities/household-profiles/lib/guestConditions.ts`, `api/getViewerHouseholdProfile.ts` |
+| 임대 목록 공고·저장 slug 변환    | `entities/housing-notices/lib/listRentalNotices.ts`, `toCurrentSavedSlugs.ts`            |
+| 캘린더 날짜별 공고·주소 파라미터 | `features/notice-calendar/lib/toCalendarNotices.ts`, `lib/calendarSearchParams.ts`       |
+| 상세 화면의 캘린더 링크 경로     | `features/notice-calendar/lib/housingCalendarPath.ts`                                    |
+| 보낼 알림 계산·문구              | `features/push-alerts/lib/planAlerts.ts`, `lib/alertMessage.ts`                          |
+| 알림 발송                        | `features/push-alerts/model/sendAlerts.ts`, `app/api/alerts/send/route.ts`               |
+| 서비스 워커(푸시 전용)           | `public/sw.js`                                                                           |
+| Muse 하루 작업 순서              | `entities/housing-notices/data/muse-daily.md`                                            |
+| 공고 공유 버튼·카카오톡 카드     | `features/notice-sharing/ui/ShareNoticeButton.tsx`, `lib/kakaoNoticeCard.ts`             |
+| 분양 공고 저장 키                | `entities/sale-notices/lib/saleSaveKey.ts`, `saleSaveLinks.ts`                           |
+| 마이페이지 저장 공고 줄          | `entities/saved-housing-notices/lib/toSavedNoticeRows.ts`                                |
+| Muse 대기 목록 입력·지시문       | `entities/housing-notices/api/getHousingQueueInput.ts`, `getMuseTaskInstructions.ts`     |
+| Muse 주소 좌표 저장              | `entities/geocoded-addresses/api/geocodeAndSaveAddresses.ts`                             |
+| 로그인·돌아갈 주소               | `shared/lib/auth/loginPath.ts`, `shared/lib/auth/returnPath.ts`                          |
+| 인증 사이트 주소(서버)           | `shared/lib/supabase/authSiteUrl.ts`                                                     |
+| 카카오 지도 컴포넌트             | `shared/ui/KakaoMap.tsx`, `shared/lib/kakao/`                                            |
+| 광고 자리(슬롯·크기)·광고 칸     | `shared/lib/adPlacements.ts`, `shared/ui/AdSlot.tsx`                                     |

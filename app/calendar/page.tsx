@@ -10,7 +10,7 @@ import { toCalendarNotices } from '@/features/notice-calendar/lib/toCalendarNoti
 
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
 import { getGeocodedAddresses } from '@/entities/geocoded-addresses/api/getGeocodedAddresses';
-import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
+import { getViewerHouseholdProfile } from '@/entities/household-profiles/api/getViewerHouseholdProfile';
 import { getHousingDetails } from '@/entities/housing-notices/api/getHousingDetails';
 import { getHousingLocations } from '@/entities/housing-notices/api/getHousingLocations';
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
@@ -48,12 +48,11 @@ async function NoticeCalendar() {
     getCurrentAccount(),
   ]);
   if (!catalog) throw new Error('주택 공고 목록이 없어요.');
-  const [saved, household] = account
-    ? await Promise.all([
-        getSavedHousingNotices(account.id).catch(() => undefined),
-        getHouseholdProfile(account.id).catch(() => undefined),
-      ])
-    : [[], null];
+  // 로그인하지 않았으면 이 브라우저에 담아 둔 조건으로 비교한다.
+  const [saved, household] = await Promise.all([
+    account ? getSavedHousingNotices(account.id).catch(() => undefined) : [],
+    getViewerHouseholdProfile(account?.id).catch(() => undefined),
+  ]);
 
   const savedSlugs = toCurrentSavedSlugs(catalog.notices, saved ?? []);
   // 지도에 올라가는 공고만 지도 링크를 갖는다.

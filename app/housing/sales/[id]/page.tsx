@@ -20,7 +20,7 @@ import SaveNoticeButton from '@/features/saved-housing-notices/ui/SaveNoticeButt
 
 import { getCurrentAccount } from '@/entities/accounts/api/getCurrentAccount';
 import { getGeocodedAddresses } from '@/entities/geocoded-addresses/api/getGeocodedAddresses';
-import { getHouseholdProfile } from '@/entities/household-profiles/api/getHouseholdProfile';
+import { getViewerHouseholdProfile } from '@/entities/household-profiles/api/getViewerHouseholdProfile';
 import { getMyhomeCatalog } from '@/entities/housing-notices/api/getMyhomeCatalog';
 import { getSaleSnapshot } from '@/entities/sale-notices/api/getSaleSnapshot';
 import { saleRegionMarks } from '@/entities/sale-notices/lib/saleRegionMarks';
@@ -161,7 +161,7 @@ function SaleListLink({ href }: { href: string }) {
 /** 지역 표시에만 쓴다. 신청 자격을 판정하지 않는다. */
 async function RegionMarks({ notice }: { notice: SaleNotice }) {
   const account = await getCurrentAccount();
-  const household = account ? await getHouseholdProfile(account.id).catch(() => null) : null;
+  const household = await getViewerHouseholdProfile(account?.id).catch(() => null);
   const marks = saleRegionMarks(household, [notice.region]);
   if (!marks.length) return null;
   return (

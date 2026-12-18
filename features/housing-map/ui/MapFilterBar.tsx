@@ -4,7 +4,11 @@ import { Check, ChevronDown, SlidersHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
-import { loginPath } from '@/shared/lib/auth/loginPath';
+import {
+  conditionsEntryPath,
+  ConditionsOrigin,
+} from '@/features/household-profiles/lib/conditionsOrigin';
+
 import { cn } from '@/shared/lib/cn';
 
 import {
@@ -15,8 +19,7 @@ import {
   priceValue,
   shortRegion,
 } from '../lib/mapFilterOptions';
-import { MAP_CONDITIONS_ON } from '../lib/mapSearchParams';
-import type { MapFilters } from '../lib/mapSearchParams';
+import { type MapFilters, toMapSearch } from '../lib/mapSearchParams';
 import type { MapNotice } from '../model/types';
 import MapFilterSheet from './MapFilterSheet';
 
@@ -24,7 +27,6 @@ type Props = {
   notices: MapNotice[];
   filters: MapFilters;
   onChange: (next: MapFilters) => void;
-  signedIn: boolean;
   hasConditions: boolean;
   conditionsFailed: boolean;
   /** 모바일 머리줄처럼 한 줄로 두고 가로로 넘긴다. */
@@ -83,7 +85,6 @@ export default function MapFilterBar({
   notices,
   filters,
   onChange,
-  signedIn,
   hasConditions,
   conditionsFailed,
   scroll,
@@ -150,9 +151,10 @@ export default function MapFilterBar({
         </button>
       ) : (
         <Link
-          href={
-            signedIn ? '/my-page/conditions' : loginPath(`/map?conditions=${MAP_CONDITIONS_ON}`)
-          }
+          href={conditionsEntryPath(
+            ConditionsOrigin.MAP,
+            toMapSearch(filters, { notice: null, place: 0 }),
+          )}
           className={cn(chipClass, plainChipClass)}
         >
           내 조건에 맞는 공고

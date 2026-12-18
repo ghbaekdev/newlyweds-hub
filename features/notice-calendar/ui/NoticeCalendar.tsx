@@ -47,7 +47,7 @@ export default function NoticeCalendar({
     range,
     today,
     canFilterSaved: savedVisible,
-    canFilterConditions: signedIn && hasConditions && !conditionsFailed,
+    canFilterConditions: hasConditions && !conditionsFailed,
   });
   // 주소가 바뀌기를 기다리지 않고 먼저 그린다. 방향키로 달을 넘길 때 초점이 새 달의 날짜로 이어진다.
   const [view, setView] = useOptimistic(urlView);

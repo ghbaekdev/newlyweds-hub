@@ -39,6 +39,8 @@ type Props = {
   exitLabel: string;
   afterSave: string;
   editPath: string;
+  /** 로그인하지 않았으면 답을 계정 대신 이 브라우저에 담는다. */
+  guest?: boolean;
 };
 
 type Result = Awaited<ReturnType<typeof updateConditionDraft>>;
@@ -62,6 +64,7 @@ export default function HouseholdProfileForm({
   exitLabel,
   afterSave,
   editPath,
+  guest = false,
 }: Props) {
   const router = useRouter();
   const reducedMotion = useReducedMotion();
@@ -133,7 +136,7 @@ export default function HouseholdProfileForm({
 
     setPendingIntent(intent);
     try {
-      const result = await updateConditionDraft({ intent, version, requestId, step }, form);
+      const result = await updateConditionDraft({ intent, version, requestId, step, guest }, form);
       setState(result);
       if (result.error !== null) return;
       retry.current = null;
@@ -190,7 +193,7 @@ export default function HouseholdProfileForm({
       pendingIntent !== ConditionDraftIntent.SKIP &&
       pendingIntent !== ConditionDraftIntent.REVIEW);
   const showStepActions = item === undefined && step !== reviewStep && !editingReview;
-  const toHousing = afterSave.startsWith('/housing');
+  const toHousing = !afterSave.startsWith('/my-page');
   const stepCount = groups.length + 1;
   const position = step === reviewStep ? stepCount : groupIndex + 1;
   const canGoBack = item === undefined && (step === reviewStep || groupIndex > 0 || editingReview);
@@ -286,7 +289,10 @@ export default function HouseholdProfileForm({
                 >
                   {step === ConditionStep.REGION && (
                     <p className="text-hub-muted text-sm">
-                      지역 하나만 골라도 적용할 수 있어요. 다음을 누르면 계정에 초안이 저장돼요.
+                      지역 하나만 골라도 적용할 수 있어요.{' '}
+                      {guest
+                        ? '로그인 전에는 답변을 이 브라우저에만 담아 둬요.'
+                        : '다음을 누르면 계정에 초안이 저장돼요.'}
                     </p>
                   )}
                   {step === reviewStep ? (

@@ -5,8 +5,15 @@ import {
   returnPathCookie,
 } from '@/features/account-sessions/model/authResponse';
 import { withdrawalStatusPath } from '@/features/account-withdrawals/lib/withdrawalPaths';
+import { guestImportPath } from '@/features/household-profiles/lib/guestImportPath';
 
 import { isWithdrawalPending } from '@/entities/account-withdrawals/api/isWithdrawalPending';
+import {
+  guestDraftCookie,
+  guestProfileCookie,
+  readGuestDraft,
+  readGuestProfile,
+} from '@/entities/household-profiles/lib/guestConditions';
 
 import { AuthIssue, loginPath } from '@/shared/lib/auth/loginPath';
 import { getReturnPath } from '@/shared/lib/auth/returnPath';
@@ -37,7 +44,17 @@ export async function GET(request: NextRequest) {
     const result = await supabase.auth.exchangeCodeForSession(code);
     if (result?.data.session && !result.error) {
       response.cookies.set(returnPathCookie, '', { path: '/auth/callback', maxAge: 0, secure });
-      return redirect((await isWithdrawalPending(supabase)) ? withdrawalStatusPath : next);
+      const withdrawing = await isWithdrawalPending(supabase);
+      if (withdrawing) return redirect(withdrawalStatusPath);
+      // 로그인 전에 이 브라우저에 담아 둔 조건은 남의 것일 수 있어 바로 옮기지 않는다.
+      // 계정에 저장할지 본인에게 묻고, 답할 때까지 쿠키를 그대로 둔다.
+      const guestProfile = readGuestProfile(request.cookies.get(guestProfileCookie)?.value);
+      const guestDraft = readGuestDraft(request.cookies.get(guestDraftCookie)?.value).draft;
+      if (guestProfile || guestDraft) return redirect(guestImportPath(next));
+      for (const name of [guestProfileCookie, guestDraftCookie]) {
+        if (request.cookies.has(name)) response.cookies.set(name, '', { path: '/', maxAge: 0 });
+      }
+      return redirect(next);
     }
   } catch {
     return retry(AuthIssue.LOGIN_FAILED);

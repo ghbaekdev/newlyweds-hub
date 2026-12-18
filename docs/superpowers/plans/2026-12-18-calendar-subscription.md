@@ -35,15 +35,15 @@
 
 ## 파일 구조
 
-| 위치                                                     | 책임                                                       |
-| -------------------------------------------------------- | ---------------------------------------------------------- |
-| `supabase/migrations/20261218000100_calendar_feeds.sql`  | 테이블, RLS, 탈퇴 요청 때 지우는 트리거                    |
-| `entities/calendar-feeds/lib/feedToken.ts`               | 값 만들기와 모양 검사                                      |
-| `entities/calendar-feeds/api/`                           | 본인 값 읽기·만들기(다시 만들기)·지우기, 값으로 관심 공고 읽기 |
-| `features/calendar-feeds/lib/`                           | 일정 목록, iCalendar 문자열, 연결 링크                     |
-| `features/calendar-feeds/model/`                         | 피드 조립(ports), 서버 배선, 서버 액션                     |
-| `features/calendar-feeds/ui/CalendarFeedPanel.tsx`       | 마이페이지의 `캘린더 연결` 구역                            |
-| `app/api/calendar/[token]/route.ts`                      | 피드 응답                                                  |
+| 위치                                                    | 책임                                                           |
+| ------------------------------------------------------- | -------------------------------------------------------------- |
+| `supabase/migrations/20261218000100_calendar_feeds.sql` | 테이블, RLS, 탈퇴 요청 때 지우는 트리거                        |
+| `entities/calendar-feeds/lib/feedToken.ts`              | 값 만들기와 모양 검사                                          |
+| `entities/calendar-feeds/api/`                          | 본인 값 읽기·만들기(다시 만들기)·지우기, 값으로 관심 공고 읽기 |
+| `features/calendar-feeds/lib/`                          | 일정 목록, iCalendar 문자열, 연결 링크                         |
+| `features/calendar-feeds/model/`                        | 피드 조립(ports), 서버 배선, 서버 액션                         |
+| `features/calendar-feeds/ui/CalendarFeedPanel.tsx`      | 마이페이지의 `캘린더 연결` 구역                                |
+| `app/api/calendar/[token]/route.ts`                     | 피드 응답                                                      |
 
 ---
 
@@ -74,7 +74,18 @@ test('만든 값은 32자이고 검사를 통과한다', () => {
   assert.notEqual(token, newFeedToken());
 });
 test('모양이 다르면 거절한다', () => {
-  for (const value of ['', 'a'.repeat(31), 'a'.repeat(33), 'a'.repeat(4000), '../'.repeat(11), '가'.repeat(32), `${'a'.repeat(31)}.`, undefined, null, 1])
+  for (const value of [
+    '',
+    'a'.repeat(31),
+    'a'.repeat(33),
+    'a'.repeat(4000),
+    '../'.repeat(11),
+    '가'.repeat(32),
+    `${'a'.repeat(31)}.`,
+    undefined,
+    null,
+    1,
+  ])
     assert.equal(isFeedToken(value), false);
 });
 ```
@@ -114,42 +125,105 @@ test('모양이 다르면 거절한다', () => {
 test('저장한 공고만, 사이트 캘린더의 내 관심 공고 줄과 같게 낸다', () => {
   const events = feedEvents(
     [
-      notice('rent', '2026-12-14', '2026-12-16', { saved: true, title: '행복주택', href: '/housing/rent', location: '서울 강남구' }),
+      notice('rent', '2026-12-14', '2026-12-16', {
+        saved: true,
+        title: '행복주택',
+        href: '/housing/rent',
+        location: '서울 강남구',
+      }),
       notice('other', '2026-12-14', '2026-12-16'),
-      notice('sale', '2026-12-10', '2026-12-12', { saved: true, title: '분양', href: '/housing/sales/1', location: '', stages: [{ label: '특별공급', on: '2026-12-10' }, { label: '당첨자 발표', on: '2026-12-20' }] }),
+      notice('sale', '2026-12-10', '2026-12-12', {
+        saved: true,
+        title: '분양',
+        href: '/housing/sales/1',
+        location: '',
+        stages: [
+          { label: '특별공급', on: '2026-12-10' },
+          { label: '당첨자 발표', on: '2026-12-20' },
+        ],
+      }),
     ],
     'https://zipalim.app',
   );
-  assert.deepEqual(events.map(({ on, summary }) => [on, summary]), [
-    ['2026-12-10', '특별공급 · 분양'],
-    ['2026-12-14', '접수 시작 · 행복주택'],
-    ['2026-12-16', '접수 마감 · 행복주택'],
-    ['2026-12-20', '당첨자 발표 · 분양'],
-  ]);
+  assert.deepEqual(
+    events.map(({ on, summary }) => [on, summary]),
+    [
+      ['2026-12-10', '특별공급 · 분양'],
+      ['2026-12-14', '접수 시작 · 행복주택'],
+      ['2026-12-16', '접수 마감 · 행복주택'],
+      ['2026-12-20', '당첨자 발표 · 분양'],
+    ],
+  );
   assert.equal(events[1].url, 'https://zipalim.app/housing/rent');
   assert.equal(events[1].description, '서울 강남구\nhttps://zipalim.app/housing/rent');
   assert.equal(events[0].description, 'https://zipalim.app/housing/sales/1');
 });
 test('날짜가 바뀌어도 UID는 같고, 한 공고의 일정끼리는 겹치지 않는다', () => {
-  const at = (closesOn) => feedEvents([notice('a', '2026-12-14', closesOn, { saved: true, title: 't', href: '/h', location: '' })], 'https://zipalim.app');
+  const at = (closesOn) =>
+    feedEvents(
+      [notice('a', '2026-12-14', closesOn, { saved: true, title: 't', href: '/h', location: '' })],
+      'https://zipalim.app',
+    );
   assert.equal(at('2026-12-16')[1].uid, at('2026-12-18')[1].uid);
-  const same = feedEvents([notice('a', null, null, { saved: true, title: 't', href: '/h', location: '', stages: [{ label: '계약', on: '2026-12-01' }, { label: '계약', on: '2026-12-02' }] })], 'https://zipalim.app');
+  const same = feedEvents(
+    [
+      notice('a', null, null, {
+        saved: true,
+        title: 't',
+        href: '/h',
+        location: '',
+        stages: [
+          { label: '계약', on: '2026-12-01' },
+          { label: '계약', on: '2026-12-02' },
+        ],
+      }),
+    ],
+    'https://zipalim.app',
+  );
   assert.notEqual(same[0].uid, same[1].uid);
   assert.match(same[0].uid, /^[0-9a-f]{40}@zipalim\.app$/);
 });
-test('저장한 공고가 없으면 빈 목록', () => assert.deepEqual(feedEvents([notice('a', '2026-12-14', null)], 'https://zipalim.app'), []));
+test('저장한 공고가 없으면 빈 목록', () =>
+  assert.deepEqual(feedEvents([notice('a', '2026-12-14', null)], 'https://zipalim.app'), []));
 ```
 
 - [ ] **Step 2:** `toICalendar.test.mjs`를 쓴다.
 
 ```js
-const event = { uid: 'u1@zipalim.app', on: '2026-12-31', summary: '접수 마감 · 제목', description: '서울\nhttps://zipalim.app/h', url: 'https://zipalim.app/h' };
+const event = {
+  uid: 'u1@zipalim.app',
+  on: '2026-12-31',
+  summary: '접수 마감 · 제목',
+  description: '서울\nhttps://zipalim.app/h',
+  url: 'https://zipalim.app/h',
+};
 const lines = (text) => text.split('\r\n');
 
 test('종일 일정 하나를 낸다', () => {
-  const text = toICalendar({ name: '내집알림 관심 공고', events: [event], now: Date.UTC(2026, 11, 18, 1, 2, 3) });
+  const text = toICalendar({
+    name: '내집알림 관심 공고',
+    events: [event],
+    now: Date.UTC(2026, 11, 18, 1, 2, 3),
+  });
   assert.equal(text.endsWith('END:VCALENDAR\r\n'), true);
-  for (const line of ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//zipalim//calendar-feed//KO', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:내집알림 관심 공고', 'REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H', 'UID:u1@zipalim.app', 'DTSTAMP:20261218T010203Z', 'DTSTART;VALUE=DATE:20261231', 'DTEND;VALUE=DATE:20270101', 'SUMMARY:접수 마감 · 제목', 'DESCRIPTION:서울\\nhttps://zipalim.app/h', 'URL:https://zipalim.app/h', 'TRANSP:TRANSPARENT'])
+  for (const line of [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//zipalim//calendar-feed//KO',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'X-WR-CALNAME:내집알림 관심 공고',
+    'REFRESH-INTERVAL;VALUE=DURATION:PT6H',
+    'X-PUBLISHED-TTL:PT6H',
+    'UID:u1@zipalim.app',
+    'DTSTAMP:20261218T010203Z',
+    'DTSTART;VALUE=DATE:20261231',
+    'DTEND;VALUE=DATE:20270101',
+    'SUMMARY:접수 마감 · 제목',
+    'DESCRIPTION:서울\\nhttps://zipalim.app/h',
+    'URL:https://zipalim.app/h',
+    'TRANSP:TRANSPARENT',
+  ])
     assert.equal(lines(text).includes(line), true, line);
   assert.equal(text.includes('VALARM'), false);
 });

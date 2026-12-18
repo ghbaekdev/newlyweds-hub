@@ -126,7 +126,28 @@ test('serves the current dates of a sale saved under its old slug', async () => 
   });
   assert.equal(result.status, 'ok');
   assert.ok(result.body.includes('트리븐 가흥'));
-  assert.ok(result.body.includes('BEGIN:VEVENT'));
+  // 청약홈 분양의 일정은 특별공급·순위·당첨자 발표·계약이고, 이 픽스처에는 당첨자 발표만 있다.
+  assert.ok(result.body.includes('DTSTART;VALUE=DATE:20261223'));
+  assert.ok(result.body.includes('URL:https://example.test/housing/sales/100'));
+});
+
+test('follows a sale saved before its correction to the correction notice', async () => {
+  const original = { ...catalogSale, regions: ['경기도 안산시'] };
+  const correction = {
+    ...original,
+    slug: 'lh-2',
+    title: '[정정공고]안산신길2 공공분양',
+    startsOn: '2026-12-20',
+    endsOn: '2026-12-22',
+  };
+  const { result } = await run({
+    saved: [{ notice_slug: 'lh-1' }],
+    catalog: { notices: [original, correction] },
+  });
+  assert.equal(result.status, 'ok');
+  assert.ok(result.body.includes('URL:https://example.test/housing/lh-2'));
+  assert.ok(result.body.includes('DTSTART;VALUE=DATE:20261220'));
+  assert.ok(result.body.includes('DTSTART;VALUE=DATE:20261222'));
 });
 
 test('serves an empty calendar only when nothing is saved', async () => {

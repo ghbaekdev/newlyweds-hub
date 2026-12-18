@@ -2,6 +2,7 @@
 
 import { useTransition } from 'react';
 
+import { cn } from '@/shared/lib/cn';
 import Button from '@/shared/ui/Button';
 import { useToast } from '@/shared/ui/ToastProvider';
 
@@ -24,9 +25,11 @@ const linkClass =
 type Props = {
   /** 연결 전이면 null, 불러오지 못했으면 undefined */
   links: { https: string; webcal: string; google: string } | null | undefined;
+  /** 애플 캘린더가 있는 기기(아이폰·아이패드·맥)에서 열었는지. 다른 기기에서는 그 버튼이 아무 일도 하지 않는다. */
+  appleCalendar: boolean;
 };
 
-export default function CalendarFeedPanel({ links }: Props) {
+export default function CalendarFeedPanel({ links, appleCalendar }: Props) {
   const toast = useToast();
   const [pending, startTransition] = useTransition();
 
@@ -84,12 +87,14 @@ export default function CalendarFeedPanel({ links }: Props) {
         </>
       ) : (
         <div className="mt-4 grid gap-3">
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className={cn('grid gap-2', appleCalendar && 'sm:grid-cols-2')}>
+            {appleCalendar && (
+              <a href={links.webcal} className={linkClass}>
+                애플 캘린더에 추가
+              </a>
+            )}
             <a href={links.google} target="_blank" rel="noopener noreferrer" className={linkClass}>
               구글 캘린더에 추가
-            </a>
-            <a href={links.webcal} className={linkClass}>
-              애플 캘린더에 추가
             </a>
           </div>
           <input

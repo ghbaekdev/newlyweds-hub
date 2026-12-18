@@ -5,6 +5,7 @@ import MyPageView from '@/views/my-pages/ui/MyPageView';
 
 import { withdrawalStatusPath } from '@/features/account-withdrawals/lib/withdrawalPaths';
 import { feedLinks } from '@/features/calendar-feeds/lib/feedLinks';
+import { isAppleDevice } from '@/features/calendar-feeds/lib/isAppleDevice';
 import CalendarFeedPanel from '@/features/calendar-feeds/ui/CalendarFeedPanel';
 import type { ConditionDraft } from '@/features/household-profiles/lib/conditionDraft';
 import AlertSettingsPanel from '@/features/push-alerts/ui/AlertSettingsPanel';
@@ -88,7 +89,12 @@ export default async function AccountPage() {
           publicKey={process.env.VAPID_PUBLIC_KEY ?? null}
         />
       }
-      calendar={<CalendarFeedPanel links={links} />}
+      calendar={
+        <CalendarFeedPanel
+          links={links}
+          appleCalendar={isAppleDevice((await headers()).get('user-agent'))}
+        />
+      }
     />
   );
 }

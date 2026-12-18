@@ -17,7 +17,9 @@ import { myhomePdfLabels, MyhomePdfStatus } from '@/entities/housing-notices/mod
 import type { MyhomeCatalogItem } from '@/entities/housing-notices/model/myhomeCatalog';
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
 
+import { AdPlacement } from '@/shared/lib/adPlacements';
 import { cn } from '@/shared/lib/cn';
+import AdSlot from '@/shared/ui/AdSlot';
 import PageToc from '@/shared/ui/PageToc';
 
 type Props = {
@@ -75,7 +77,7 @@ export default function HousingNoticeCatalogView({
     <main className="hub-page">
       <div className={cn(detail ? 'hub-detail' : 'hub-reading', 'hub-page-content')}>
         {detail && <PageToc title="공고 목차" items={housingDetailToc(detail)} />}
-        <article className="min-w-0">
+        <article className="relative min-w-0">
           <HousingNoticeHeader
             backLink={backLink}
             saveControl={saveControl}
@@ -147,8 +149,16 @@ export default function HousingNoticeCatalogView({
               </section>
             )}
             {!detail && comparison}
+            {/* 상세가 없는 공고는 내용이 적어 광고를 두지 않는다. */}
+            {detail && <AdSlot placement={AdPlacement.DETAIL_BOTTOM} />}
             {benefitControl}
           </div>
+          {detail && (
+            <AdSlot
+              placement={AdPlacement.DETAIL_RAIL}
+              className="absolute top-0 left-full ml-10 hidden min-[90rem]:block"
+            />
+          )}
         </article>
       </div>
     </main>

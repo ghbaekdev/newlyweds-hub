@@ -12,8 +12,10 @@ import { AssessmentStatus } from '@/entities/housing-notices/model/housingNotice
 import type { HousingNoticeSummary } from '@/entities/housing-notices/model/housingNotice';
 import { MyhomeKind } from '@/entities/housing-notices/model/types';
 
+import { AdPlacement, LIST_AD_AFTER, LIST_AD_MIN_RESULTS } from '@/shared/lib/adPlacements';
 import { loginPath } from '@/shared/lib/auth/loginPath';
 import { cn } from '@/shared/lib/cn';
+import AdSlot from '@/shared/ui/AdSlot';
 import Badge from '@/shared/ui/Badge';
 import Button from '@/shared/ui/Button';
 import FilterResetButton from '@/shared/ui/FilterResetButton';
@@ -117,6 +119,27 @@ export default function HousingNoticeList({
 
   const conditionSearch = new URLSearchParams(view);
   conditionSearch.set('conditions', CONDITIONS_ON);
+  const showAd = visible.length >= LIST_AD_MIN_RESULTS;
+  const adIndex = showAd ? LIST_AD_AFTER : visible.length;
+  const rows = visible.map((notice) => (
+    <li
+      key={notice.slug}
+      className={cn(
+        'hub-row hover:bg-hub-row-hover focus-within:bg-hub-row-hover',
+        actions && 'grid grid-cols-[minmax(0,1fr)_auto] items-start',
+      )}
+    >
+      <Link
+        href={`/housing/${notice.slug}${view.size ? `?${view}` : ''}`}
+        prefetch={false}
+        className="grid min-w-0 items-start gap-2 py-4 focus-visible:-outline-offset-2 lg:grid-cols-[minmax(0,1fr)_minmax(10rem,13rem)] lg:gap-x-5"
+      >
+        <NoticeOverview notice={notice} />
+        {useMyConditions && <NoticeAssessment notice={notice} />}
+      </Link>
+      {actions && <div className="mt-1 pl-1">{actions[notice.slug]}</div>}
+    </li>
+  ));
 
   return (
     <div className="grid min-w-0 gap-3">
@@ -260,27 +283,13 @@ export default function HousingNoticeList({
             )}
           </div>
         )}
-        <ul className="hub-results empty:hidden">
-          {visible.map((notice) => (
-            <li
-              key={notice.slug}
-              className={cn(
-                'hub-row hover:bg-hub-row-hover focus-within:bg-hub-row-hover',
-                actions && 'grid grid-cols-[minmax(0,1fr)_auto] items-start',
-              )}
-            >
-              <Link
-                href={`/housing/${notice.slug}${view.size ? `?${view}` : ''}`}
-                prefetch={false}
-                className="grid min-w-0 items-start gap-2 py-4 focus-visible:-outline-offset-2 lg:grid-cols-[minmax(0,1fr)_minmax(10rem,13rem)] lg:gap-x-5"
-              >
-                <NoticeOverview notice={notice} />
-                {useMyConditions && <NoticeAssessment notice={notice} />}
-              </Link>
-              {actions && <div className="mt-1 pl-1">{actions[notice.slug]}</div>}
-            </li>
-          ))}
-        </ul>
+        <ul className="hub-results empty:hidden">{rows.slice(0, adIndex)}</ul>
+        {/* 필터를 바꿔도 광고를 다시 요청하지 않게, 결과가 적을 때는 빼지 않고 숨긴다. */}
+        <AdSlot
+          placement={AdPlacement.LIST}
+          className={cn('border-hub-line border-t py-4', !showAd && 'hidden')}
+        />
+        <ul className="hub-results empty:hidden">{rows.slice(adIndex)}</ul>
       </section>
     </div>
   );

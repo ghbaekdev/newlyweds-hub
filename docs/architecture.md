@@ -119,3 +119,4 @@ app → views → widgets → features → entities → shared
 | 로그인·돌아갈 주소               | `shared/lib/auth/loginPath.ts`, `shared/lib/auth/returnPath.ts`                      |
 | 인증 사이트 주소(서버)           | `shared/lib/supabase/authSiteUrl.ts`                                                 |
 | 카카오 지도 컴포넌트             | `shared/ui/KakaoMap.tsx`, `shared/lib/kakao/`                                        |
+| 광고 자리(슬롯·크기)·광고 칸     | `shared/lib/adPlacements.ts`, `shared/ui/AdSlot.tsx`                                 |

@@ -32,7 +32,12 @@ const nextConfig: NextConfig = {
     // 개발 서버가 서버 액션 인자(문의 이메일·내용 등)를 로그에 찍지 않게 한다.
     serverFunctions: false,
     incomingRequests: {
-      ignore: [/\/auth\/callback(?:[/?]|$)/, /\/my-page\/withdrawal\/verify\/callback(?:[/?]|$)/],
+      ignore: [
+        /\/auth\/callback(?:[/?]|$)/,
+        /\/my-page\/withdrawal\/verify\/callback(?:[/?]|$)/,
+        // 구독 주소의 토큰이 로그에 남지 않게 한다.
+        /\/api\/calendar\//,
+      ],
     },
   },
 };

@@ -44,6 +44,14 @@ test('특수 문자를 이스케이프한다', () => {
   const text = toICalendar({ name: 'n', events: [{ ...event, summary: 'a,b;c\\d\ne' }], now: 0 });
   assert.equal(lines(text).includes('SUMMARY:a\\,b\\;c\\\\d\\ne'), true);
 });
+test('줄바꿈 외의 제어 문자는 지운다', () => {
+  const text = toICalendar({
+    name: 'n',
+    events: [{ ...event, summary: 'a\tb\u0007c\nd' }],
+    now: 0,
+  });
+  assert.equal(lines(text).includes('SUMMARY:abc\\nd'), true);
+});
 test('75바이트를 넘으면 글자를 가르지 않고 접는다', () => {
   const summary = '가'.repeat(60);
   const text = toICalendar({ name: 'n', events: [{ ...event, summary }], now: 0 });

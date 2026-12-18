@@ -148,6 +148,14 @@ test('follows a sale saved before its correction to the correction notice', asyn
   assert.ok(result.body.includes('URL:https://example.test/housing/lh-2'));
   assert.ok(result.body.includes('DTSTART;VALUE=DATE:20261220'));
   assert.ok(result.body.includes('DTSTART;VALUE=DATE:20261222'));
+  assert.ok(!result.body.includes('DTSTART;VALUE=DATE:20261216'));
+  assert.ok(!result.body.includes('DTSTART;VALUE=DATE:20261224'));
+  assert.ok(!result.body.includes('/housing/lh-1'));
+});
+
+test('answers unavailable when the published catalog has no notices', async () => {
+  const { result } = await run({ catalog: { notices: [] } });
+  assert.equal(result.status, 'unavailable');
 });
 
 test('serves an empty calendar only when nothing is saved', async () => {

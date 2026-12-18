@@ -3,8 +3,12 @@ import type { FeedEvent } from '../model/types.ts';
 const EOL = '\r\n';
 const MAX_LINE_BYTES = 75;
 
+/** CR·LF는 줄바꿈으로 남기고, 탭·벨 같은 나머지 제어 문자는 지운다 */
+const CONTROL_CHARS = /[\u0000-\u0009\u000B\u000C\u000E-\u001F\u007F]/g;
+
 const escapeText = (value: string) =>
   value
+    .replaceAll(CONTROL_CHARS, '')
     .replaceAll('\\', '\\\\')
     .replaceAll(';', '\\;')
     .replaceAll(',', '\\,')

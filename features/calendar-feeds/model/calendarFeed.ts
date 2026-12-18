@@ -40,7 +40,10 @@ export async function calendarFeed(
       ports.snapshot(),
     ]);
     // 로컬 파일로 대신 읽은 카탈로그의 날짜로는 내보내지 않는다.
-    if (!catalog || catalog.verificationUnavailable || !snapshot) return { status: 'unavailable' };
+    // 공고가 하나도 없는 카탈로그는 잘못된 발행이다. 빈 200은 구독자의 캘린더를 지운다.
+    if (!catalog || catalog.verificationUnavailable || catalog.notices.length === 0 || !snapshot) {
+      return { status: 'unavailable' };
+    }
     const currentKey = currentNoticeKeys(catalog.notices, snapshot);
     const notices = toCalendarNotices({
       catalog: catalog.notices,

@@ -50,7 +50,7 @@ export default function CalendarFeedPanel({ links }: Props) {
     <section
       id="calendar-feed"
       aria-labelledby="calendar-feed-title"
-      className="bg-hub-filter-surface rounded-2xl p-5"
+      className="bg-hub-filter-surface scroll-mt-6 rounded-2xl p-5"
     >
       <h2 id="calendar-feed-title" className="text-lg font-bold">
         캘린더 연결
@@ -59,11 +59,13 @@ export default function CalendarFeedPanel({ links }: Props) {
         <p role="status" className="text-hub-muted mt-1 text-sm">
           캘린더 연결 상태를 불러오지 못했어요.
         </p>
-      ) : links === null ? (
+      ) : (
+        <p className="text-hub-muted mt-1 text-sm leading-relaxed">
+          관심 공고의 접수·발표·계약 일정이 내 캘린더에 들어가요.
+        </p>
+      )}
+      {links === undefined ? null : links === null ? (
         <>
-          <p className="text-hub-muted mt-1 text-sm leading-relaxed">
-            관심 공고의 접수·발표·계약 일정이 내 캘린더에 들어가요.
-          </p>
           <Button
             type="button"
             variant="primary"
@@ -90,6 +92,14 @@ export default function CalendarFeedPanel({ links }: Props) {
               애플 캘린더에 추가
             </a>
           </div>
+          <input
+            type="text"
+            readOnly
+            aria-label="구독 주소"
+            value={links.https}
+            onFocus={(event) => event.currentTarget.select()}
+            className="border-hub-control focus-visible:outline-ring min-h-12 w-full min-w-0 rounded-xl border bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+          />
           <Button
             type="button"
             variant="secondary"

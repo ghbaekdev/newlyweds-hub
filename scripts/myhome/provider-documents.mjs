@@ -35,14 +35,25 @@ function allowedAddress(url, provider, attachment) {
   );
 }
 
+/** 마이홈은 해외 서버(GitHub Actions)에서 열리지 않아 서울 리전의 사이트가 대신 받는다. */
+function relayRequest(address) {
+  const token = process.env.HOUSING_MUSE_TOKEN?.trim();
+  if (!token) throw new Error('마이홈을 대신 받으려면 HOUSING_MUSE_TOKEN이 필요합니다.');
+  const url = new URL(process.env.MYHOME_RELAY_URL);
+  url.searchParams.set('url', address.href);
+  return { url, headers: { authorization: `Bearer ${token}` } };
+}
+
 export async function fetchDocument(value, provider, referer, method = 'GET') {
   let address = new URL(value);
   for (let hop = 0; hop < 4; hop++) {
     if (!allowedAddress(address, provider, Boolean(referer)))
       throw new Error('공식 문서 주소가 허용된 출처가 아닙니다.');
-    const response = await fetch(address, {
+    const relay =
+      provider === 'myhome' && process.env.MYHOME_RELAY_URL ? relayRequest(address) : undefined;
+    const response = await fetch(relay?.url ?? address, {
       method,
-      headers: {
+      headers: relay?.headers ?? {
         'user-agent': 'Mozilla/5.0',
         ...(referer && { referer }),
       },

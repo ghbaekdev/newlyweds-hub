@@ -11,6 +11,9 @@ export const MapFilterSection = {
 } as const;
 export type MapFilterSection = (typeof MapFilterSection)[keyof typeof MapFilterSection];
 
+/** 구역 요소의 id. 탭과 칩이 이 id로 구역을 찾아 옮긴다. */
+export const filterSectionId = (section: MapFilterSection) => `map-filter-${section}`;
+
 /** value는 주소 파라미터 `area`와 같은 'min-max' 꼴이다. */
 export const AREA_PRESETS = [
   { value: '-40', label: '40㎡ 이하', pyeong: '12평 이하' },

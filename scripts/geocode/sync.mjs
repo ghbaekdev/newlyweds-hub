@@ -10,7 +10,7 @@ import { geocodeAddress } from '../../entities/geocoded-addresses/lib/geocodeAdd
 import { geocodeAddresses } from '../../entities/geocoded-addresses/lib/geocodeAddresses.ts';
 import { HOUSING_DETAIL_SCHEMA } from '../../entities/housing-notices/model/housingDetail.ts';
 import { missingTable } from '../../shared/lib/supabase/missingTable.ts';
-import { createPublicationClient } from '../myhome/sync.mjs';
+import { createPublicationClient } from '../myhome/publication-client.mjs';
 
 const PAGE_SIZE = 1000;
 const UNDEFINED_COLUMN = '42703';
@@ -110,7 +110,7 @@ async function throttledFetch(input, init) {
   return fetch(input, { ...init, signal: AbortSignal.timeout(15_000) });
 }
 
-export async function syncGeocodes({ client, kakaoKey, vworldKey, dryRun, now }) {
+async function syncGeocodes({ client, kakaoKey, vworldKey, dryRun, now }) {
   const targets = await collectTargets(client);
   const known = await readKnown(client);
   /** 실패 이유. 오류 문구에는 키가 들어가지 않는다(geocodeAddress가 주소의 경로까지만 적는다). */

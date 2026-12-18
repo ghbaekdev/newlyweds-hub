@@ -6,8 +6,9 @@ import { nearestStation } from '@/features/housing-map/lib/stationLabel';
 import type { MapPlace } from '@/features/housing-map/model/types';
 import StationLine from '@/features/housing-map/ui/StationLine';
 
+import { type MapPoint, MapPointTone } from '@/shared/lib/kakao/mapPoint';
 import Button from '@/shared/ui/Button';
-import KakaoMap, { type MapPoint, MapPointTone } from '@/shared/ui/KakaoMap';
+import KakaoMap from '@/shared/ui/KakaoMap';
 
 type Props = {
   /** 좌표가 하나 이상 있는 공고의 주소 전부. 공고에 적힌 순서 */

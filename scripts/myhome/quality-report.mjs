@@ -11,8 +11,9 @@ import {
   countRejections,
   HOUSING_MAX_REJECTIONS,
 } from '../../entities/housing-notices/lib/selectHousingQueue.ts';
+import { readDocumentText } from './document-files.mjs';
 import { checkFactNumbers, checkTableNumbers } from './fact-numbers.mjs';
-import { createPublicationClient, readDocumentText } from './sync.mjs';
+import { createPublicationClient } from './publication-client.mjs';
 
 const directory = path.resolve(process.env.MYHOME_DATA_DIR || '.cache/myhome');
 const cell = (value) => String(value).replaceAll('|', '\\|').replace(/\s+/g, ' ');

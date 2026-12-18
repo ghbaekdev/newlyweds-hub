@@ -21,7 +21,7 @@ type Props = {
   applyhomeMissing: boolean;
 };
 
-const calendarFeedPath = '/my-page?tab=alerts#calendar-feed';
+const calendarFeedPath = '/my-page?tab=calendar';
 
 export default function NoticeCalendarView({ fetchedAt, applyhomeMissing, ...calendar }: Props) {
   return (

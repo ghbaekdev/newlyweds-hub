@@ -27,6 +27,8 @@ type MyPageViewProps = {
   household: HouseholdProfile | null | undefined;
   /** 알림 탭의 내용 */
   alerts: ReactNode;
+  /** 캘린더 연결 탭의 내용 */
+  calendar: ReactNode;
 };
 
 const menuRowClass =
@@ -39,6 +41,7 @@ export default function MyPageView({
   saved,
   draftVersion,
   alerts,
+  calendar,
 }: MyPageViewProps) {
   return (
     <main className="hub-page">
@@ -59,6 +62,7 @@ export default function MyPageView({
         <MyPageTabs
           savedCount={saved?.length}
           alerts={alerts}
+          calendar={calendar}
           account={
             <>
               <section id="household-conditions" className="scroll-mt-6">

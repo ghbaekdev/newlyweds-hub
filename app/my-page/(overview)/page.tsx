@@ -80,17 +80,15 @@ export default async function AccountPage() {
       saved={savedRows}
       household={household.status === 'fulfilled' ? household.value : undefined}
       alerts={
-        <div className="grid gap-8">
-          <AlertSettingsPanel
-            settings={alerts.status === 'fulfilled' ? alerts.value : undefined}
-            hasRegions={
-              household.status === 'fulfilled' && Boolean(household.value?.desired_regions.length)
-            }
-            publicKey={process.env.VAPID_PUBLIC_KEY ?? null}
-          />
-          <CalendarFeedPanel links={links} />
-        </div>
+        <AlertSettingsPanel
+          settings={alerts.status === 'fulfilled' ? alerts.value : undefined}
+          hasRegions={
+            household.status === 'fulfilled' && Boolean(household.value?.desired_regions.length)
+          }
+          publicKey={process.env.VAPID_PUBLIC_KEY ?? null}
+        />
       }
+      calendar={<CalendarFeedPanel links={links} />}
     />
   );
 }

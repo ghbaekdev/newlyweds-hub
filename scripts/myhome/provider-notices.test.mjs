@@ -3,9 +3,11 @@ import test from 'node:test';
 
 import {
   fetchLhNotices,
+  fetchSocoNotices,
   mergeNotices,
   parseGhBoard,
   parseShBoard,
+  parseSocoBoard,
   readApplicationPeriod,
 } from './provider-notices.mjs';
 
@@ -237,4 +239,122 @@ test('keeps both incoming source IDs when a verified matching recruitment is fol
   assert.equal(second.length, 1);
   assert.equal(second[0].slug, 'rent-741');
   assert.equal(second[0].aliases[0].officialUrl, shared.officialUrl);
+});
+
+const socoRow = (fields) => ({
+  boardId: 6944,
+  nttSj: '[민간임대] 숭곡초교역(예정) 성북펠릭스 추가모집공고',
+  optn1: '2026-12-17',
+  optn2: '2',
+  optn3: '꿈꾸는 이상(주)',
+  optn4: '2026-12-21',
+  gubunCd: '17',
+  delAt: 'N',
+  content:
+    '<p>■청약신청 : ‘26. 12. 21. (월) 00:00 ~ 12. 22. (화) 23:00</p><p>■계약 : ‘27. 1. 5.</p>',
+  ...fields,
+});
+const socoBody = (rows, totPage = 1) => ({ pagingInfo: { totPage }, resultList: rows });
+
+test('youth safe housing board rows become rental notices with the period from the body', () => {
+  const [notice] = parseSocoBoard(socoBody([socoRow()])).notices;
+  assert.deepEqual(notice, {
+    slug: 'soco-6944',
+    officialSource: 'soco',
+    startsOn: '2026-12-21',
+    endsOn: '2026-12-22',
+    noticeStatus: '',
+    kind: '임대',
+    title: '[민간임대] 숭곡초교역(예정) 성북펠릭스 추가모집공고',
+    supplier: '꿈꾸는 이상(주)',
+    supplyType: '청년안심주택(민간임대)',
+    regions: ['서울특별시 성북구'],
+    announceDate: '2026-12-17',
+    officialUrl: 'https://soco.seoul.go.kr/youth/bbs/BMSR00015/view.do?boardId=6944&menuNo=400008',
+  });
+});
+
+test('youth safe housing periods follow every wording the board uses', () => {
+  const period = (content) => {
+    const [{ startsOn, endsOn }] = parseSocoBoard(socoBody([socoRow({ content })])).notices;
+    return [startsOn, endsOn];
+  };
+  assert.deepEqual(
+    period('<p>■청약신청 : ‘26. 12. 21. (월) 10:00 ~ 23:00</p><p>■발표 : 12. 22.</p>'),
+    ['2026-12-21', '2026-12-21'],
+  );
+  assert.deepEqual(period('■청약신청 : ‘26. 10. 09. (금) ~ 10.12. (월) 00:00 ~ 23:00'), [
+    '2026-10-09',
+    '2026-10-12',
+  ]);
+  assert.deepEqual(period('■청약신청 : ‘26. 10. 12. (월) ~ ‘26. 10. 14. (수) 00:00 ~ 23:00'), [
+    '2026-10-12',
+    '2026-10-14',
+  ]);
+  assert.deepEqual(period('청약 접수일 : 2026. 08. 11. (화 ) 10:00 ~ 2026. 08. 13. (목 ) 17:00'), [
+    '2026-08-11',
+    '2026-08-13',
+  ]);
+  assert.deepEqual(period('■청약신청 : ‘26. 12. 30. (수) 10:00 ~ 1. 2. (토) 23:00'), [
+    '2026-12-30',
+    '2027-01-02',
+  ]);
+  assert.deepEqual(period('청약 신청을 받습니다.'), ['2026-12-21', '2026-12-21']);
+});
+
+test('youth safe housing falls back to the address for the district and rejects a changed response', () => {
+  const regions = (fields) => parseSocoBoard(socoBody([socoRow(fields)])).notices[0].regions;
+  const content = '<p>■주택위치 : 서울특별시 구로구 경인로 1 (1호선 개봉역)</p>';
+  assert.deepEqual(regions({ gubunCd: null, content }), ['서울특별시 구로구']);
+  assert.deepEqual(regions({ gubunCd: null }), ['서울특별시']);
+  assert.throws(() => parseSocoBoard({ resultList: [] }), /목록을 찾을 수 없습니다/);
+  assert.throws(() => parseSocoBoard(socoBody([socoRow({ optn1: null })])), /공고일/);
+});
+
+test('youth safe housing pages are read until every row is older than the window', async (t) => {
+  const pages = [];
+  t.mock.method(globalThis, 'fetch', async (url, { method, body }) => {
+    assert.equal(method, 'POST');
+    const page = Number(body.get('pageIndex'));
+    pages.push(page);
+    return Response.json(
+      socoBody([socoRow({ boardId: page, optn1: page < 3 ? '2026-12-17' : '2026-05-01' })], 9),
+    );
+  });
+  const notices = await fetchSocoNotices('2026-06-01');
+  assert.deepEqual(pages, [1, 2, 3]);
+  assert.deepEqual(
+    notices.map(({ slug }) => slug),
+    ['soco-1', 'soco-2'],
+  );
+});
+
+test('SH keeps one item when the same public youth safe housing round is on both boards', () => {
+  const soco = (boardId, nttSj, optn2 = '1') =>
+    parseSocoBoard(socoBody([socoRow({ boardId, nttSj, optn2 })])).notices[0];
+  const second = soco(1, '[공공임대] 2026년 2차 청년안심주택 모집공고');
+  const third = soco(2, '[공공임대] 2026년 3차 청년안심주택 모집공고');
+  const tower = soco(3, '[민간임대] 상봉역 상봉생활 추가모집공고', '2');
+  const sh = {
+    slug: 'sh-9',
+    officialSource: 'sh',
+    kind: '임대',
+    supplier: 'SH',
+    title: '2026년 2차 청년안심주택(2026. 7. 31. 공고) 입주자 모집공고',
+    officialUrl: 'https://www.i-sh.co.kr/view.do?seq=9',
+    regions: ['서울특별시'],
+  };
+  const first = mergeNotices([], [], [sh, second, third, tower]).notices;
+  const again = mergeNotices(first, [], [sh, second, third, tower]).notices;
+  for (const notices of [first, again])
+    assert.deepEqual(
+      notices.map(({ slug, duplicateOf }) => [slug, duplicateOf]),
+      [
+        ['sh-9', undefined],
+        ['soco-1', 'sh-9'],
+        ['soco-2', undefined],
+        ['soco-3', undefined],
+      ],
+    );
+  assert.equal(first.find(({ slug }) => slug === 'soco-3').pdfStatus, 'pending');
 });

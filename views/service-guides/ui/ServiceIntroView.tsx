@@ -67,8 +67,8 @@ export default function ServiceIntroView() {
               흩어진 공고를 한 목록에서
             </h2>
             <p className={bodyClass}>
-              임대 공고는 마이홈과 SH·GH·LH, 분양 공고는 청약홈에 따로 올라와요. {brand.name}은 이
-              공고들을 모아 읽기 쉽게 정리해요.
+              임대 공고는 마이홈·청년안심주택 누리집과 SH·GH·LH, 분양 공고는 청약홈에 따로 올라와요.{' '}
+              {brand.name}은 이 공고들을 모아 읽기 쉽게 정리해요.
             </p>
             <ul className="mt-5 grid gap-2.5">
               {noticePoints.map((point) => (
@@ -159,8 +159,8 @@ export default function ServiceIntroView() {
             <div>
               <dt>정보 출처</dt>
               <dd>
-                임대 공고는 마이홈과 SH·GH·LH, 분양 공고는 청약홈과 공급기관, 지원 혜택은 보조금24의
-                공개 자료를 정리해요. 내용이 다를 때는 공고 원문이 우선해요.
+                임대 공고는 마이홈·청년안심주택 누리집과 SH·GH·LH, 분양 공고는 청약홈과 공급기관,
+                지원 혜택은 보조금24의 공개 자료를 정리해요. 내용이 다를 때는 공고 원문이 우선해요.
               </dd>
             </div>
             <div>

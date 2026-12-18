@@ -8,17 +8,23 @@ type Props = {
   account: ReactNode;
   savedNotices: ReactNode;
   alerts: ReactNode;
+  calendar: ReactNode;
   savedCount?: number;
 };
 
 /** 주소의 `tab` 값. 여러 건을 묶은 알림이 관심 공고 탭을 바로 연다. */
-const MyPageTab = { ACCOUNT: 'account', SAVED: 'saved', ALERTS: 'alerts' } as const;
+const MyPageTab = {
+  ACCOUNT: 'account',
+  SAVED: 'saved',
+  ALERTS: 'alerts',
+  CALENDAR: 'calendar',
+} as const;
 const tabs: string[] = Object.values(MyPageTab);
 
 const tabClass =
   'text-hub-muted hover:text-hub-ink data-[state=active]:border-hub-ink data-[state=active]:text-hub-ink -mb-px flex min-h-12 items-center gap-1.5 border-b-2 border-transparent px-2.5 font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
 
-export default function MyPageTabs({ account, savedNotices, alerts, savedCount }: Props) {
+export default function MyPageTabs({ account, savedNotices, alerts, calendar, savedCount }: Props) {
   const requested = useSearchParams().get('tab');
   const initial = requested !== null && tabs.includes(requested) ? requested : MyPageTab.ACCOUNT;
   return (
@@ -39,6 +45,9 @@ export default function MyPageTabs({ account, savedNotices, alerts, savedCount }
         </Tabs.Trigger>
         <Tabs.Trigger className={tabClass} value={MyPageTab.ALERTS}>
           알림
+        </Tabs.Trigger>
+        <Tabs.Trigger className={tabClass} value={MyPageTab.CALENDAR}>
+          캘린더 연결
         </Tabs.Trigger>
       </Tabs.List>
       <Tabs.Content
@@ -61,6 +70,13 @@ export default function MyPageTabs({ account, savedNotices, alerts, savedCount }
         className="mt-6 data-[state=inactive]:hidden"
       >
         {alerts}
+      </Tabs.Content>
+      <Tabs.Content
+        forceMount
+        value={MyPageTab.CALENDAR}
+        className="mt-6 data-[state=inactive]:hidden"
+      >
+        {calendar}
       </Tabs.Content>
     </Tabs.Root>
   );

@@ -105,7 +105,7 @@ export default function HousingDetailSections({
             )}
           </section>
           {index === adIndex && (
-            <AdSlot placement={AdPlacement.DETAIL_MIDDLE} className="lg:hidden" />
+            <AdSlot placement={AdPlacement.DETAIL_MIDDLE} className="min-[90rem]:hidden" />
           )}
         </Fragment>
       ))}

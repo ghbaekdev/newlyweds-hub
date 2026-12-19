@@ -70,7 +70,7 @@ export default function AlertSettingsPanel({ settings, hasRegions, publicKey }: 
   }
 
   return (
-    <div className="grid gap-3 sm:gap-4">
+    <div className="hub-split">
       <section aria-labelledby="alert-device" className="hub-card p-5 sm:p-7">
         <h2 id="alert-device" className="text-lg font-bold">
           {device.subscribed ? '이 기기에서 알림을 받고 있어요' : '마감 전에 알려드려요'}

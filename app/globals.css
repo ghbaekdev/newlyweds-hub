@@ -199,6 +199,11 @@ body {
   @apply text-hub-muted hover:text-hub-ink underline underline-offset-4;
 }
 
+/* 넓은 화면에서 왼쪽에 할 일, 오른쪽에 세부 내용을 두는 두 칸 배치 */
+@utility hub-split {
+  @apply grid gap-3 sm:gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start;
+}
+
 /* 카드 안의 줄 목록. 좁은 화면은 옅은 선으로, 넓은 화면은 hub-card-row의 여백과 hover로 줄을 나눈다. */
 @utility hub-results {
   @apply divide-hub-canvas divide-y sm:divide-y-0;

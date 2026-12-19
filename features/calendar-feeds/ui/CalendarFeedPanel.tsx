@@ -19,6 +19,13 @@ const notes = [
   '이 주소를 아는 사람은 내 관심 공고 일정을 볼 수 있어요.',
 ];
 
+/** 연결하기 전에 보여주는, 캘린더에 들어갈 일정 */
+const events = [
+  { label: '접수', description: '접수 시작일과 마감일' },
+  { label: '발표', description: '분양 공고의 당첨자 발표일' },
+  { label: '계약', description: '분양 공고의 계약 일정' },
+];
+
 const linkClass =
   'bg-hub-filter-blue-surface text-hub-blue-ink hover:bg-hub-filter-blue-hover focus-visible:outline-ring inline-flex min-h-12 cursor-pointer items-center justify-center rounded-xl px-4 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors';
 
@@ -50,25 +57,21 @@ export default function CalendarFeedPanel({ links, appleCalendar }: Props) {
   }
 
   return (
-    <section
-      id="calendar-feed"
-      aria-labelledby="calendar-feed-title"
-      className="hub-card scroll-mt-6 p-5 sm:p-7"
-    >
-      <h2 id="calendar-feed-title" className="text-lg font-bold">
-        캘린더 연결
-      </h2>
-      {links === undefined ? (
-        <p role="status" className="text-hub-muted mt-1 text-sm">
-          캘린더 연결 상태를 불러오지 못했어요.
-        </p>
-      ) : (
-        <p className="text-hub-muted mt-1 text-sm leading-relaxed">
-          관심 공고의 접수·발표·계약 일정이 내 캘린더에 들어가요.
-        </p>
-      )}
-      {links === undefined ? null : links === null ? (
-        <>
+    <div id="calendar-feed" className={cn('scroll-mt-6', links !== undefined && 'hub-split')}>
+      <section aria-labelledby="calendar-feed-title" className="hub-card p-5 sm:p-7">
+        <h2 id="calendar-feed-title" className="text-lg font-bold">
+          캘린더 연결
+        </h2>
+        {links === undefined ? (
+          <p role="status" className="text-hub-muted mt-1 text-sm">
+            캘린더 연결 상태를 불러오지 못했어요.
+          </p>
+        ) : (
+          <p className="text-hub-muted mt-1 text-sm leading-relaxed">
+            관심 공고의 접수·발표·계약 일정이 내 캘린더에 들어가요.
+          </p>
+        )}
+        {links === undefined ? null : links === null ? (
           <Button
             type="button"
             variant="primary"
@@ -84,10 +87,8 @@ export default function CalendarFeedPanel({ links, appleCalendar }: Props) {
           >
             연결하기
           </Button>
-        </>
-      ) : (
-        <div className="mt-4 grid gap-3">
-          <div className={cn('grid gap-2', appleCalendar && 'sm:grid-cols-2')}>
+        ) : (
+          <div className={cn('mt-4 grid gap-2', appleCalendar && 'sm:grid-cols-2 lg:grid-cols-1')}>
             {appleCalendar && (
               <a href={links.webcal} className={linkClass}>
                 애플 캘린더에 추가
@@ -97,6 +98,31 @@ export default function CalendarFeedPanel({ links, appleCalendar }: Props) {
               구글 캘린더에 추가
             </a>
           </div>
+        )}
+      </section>
+      {links === null && (
+        <section aria-labelledby="calendar-events-title" className="hub-card p-5 sm:p-7">
+          <h2 id="calendar-events-title" className="mb-1 text-lg font-bold">
+            연결하면 이런 일정이 들어가요
+          </h2>
+          <dl className="divide-hub-canvas divide-y">
+            {events.map(({ label, description }) => (
+              <div key={label} className="flex min-h-13 items-center gap-6 py-3">
+                <dt className="font-semibold">{label}</dt>
+                <dd className="text-hub-muted text-sm">{description}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+      {links && (
+        <section
+          aria-labelledby="calendar-address-title"
+          className="hub-card grid gap-3 p-5 sm:p-7"
+        >
+          <h2 id="calendar-address-title" className="text-lg font-bold">
+            주소로 직접 연결
+          </h2>
           <input
             type="text"
             readOnly
@@ -152,8 +178,8 @@ export default function CalendarFeedPanel({ links, appleCalendar }: Props) {
               </Button>
             </ConfirmAction>
           </div>
-        </div>
+        </section>
       )}
-    </section>
+    </div>
   );
 }

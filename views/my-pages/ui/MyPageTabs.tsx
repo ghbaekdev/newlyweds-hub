@@ -53,7 +53,7 @@ export default function MyPageTabs({ account, savedNotices, alerts, calendar, sa
       <Tabs.Content
         forceMount
         value={MyPageTab.ACCOUNT}
-        className="mt-3 grid gap-3 data-[state=inactive]:hidden sm:mt-4 sm:gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_1fr] lg:items-start"
+        className="hub-split mt-3 data-[state=inactive]:hidden sm:mt-4 lg:grid-rows-[auto_1fr]"
       >
         {account}
       </Tabs.Content>
@@ -67,14 +67,14 @@ export default function MyPageTabs({ account, savedNotices, alerts, calendar, sa
       <Tabs.Content
         forceMount
         value={MyPageTab.ALERTS}
-        className="mt-3 max-w-3xl data-[state=inactive]:hidden sm:mt-4"
+        className="mt-3 data-[state=inactive]:hidden sm:mt-4"
       >
         {alerts}
       </Tabs.Content>
       <Tabs.Content
         forceMount
         value={MyPageTab.CALENDAR}
-        className="mt-3 max-w-3xl data-[state=inactive]:hidden sm:mt-4"
+        className="mt-3 data-[state=inactive]:hidden sm:mt-4"
       >
         {calendar}
       </Tabs.Content>

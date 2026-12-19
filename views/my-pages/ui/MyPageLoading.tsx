@@ -27,7 +27,7 @@ export default function MyPageLoading() {
               알림
             </span>
           </div>
-          <div className="mt-3 grid gap-3 sm:mt-4 sm:gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
+          <div className="hub-split mt-3 sm:mt-4">
             <div className="hub-card grid gap-3 p-5 sm:p-7">
               <Skeleton className="h-4 w-24" />
               <Skeleton className="h-6 w-3/4" />

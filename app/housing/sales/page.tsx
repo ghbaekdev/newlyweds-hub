@@ -34,13 +34,11 @@ async function Sales() {
     getMyhomeCatalog().catch(() => null),
     currentHousehold(),
   ]);
-  const fetchedAt = snapshot?.fetchedAt ?? catalog?.fetchedAt;
-  if (!fetchedAt) throw new Error('분양 공고 목록이 없어요.');
+  if (!snapshot && !catalog) throw new Error('분양 공고 목록이 없어요.');
 
   return (
     <SaleNoticesView
       sales={listSales({ snapshot, catalog: catalog?.notices ?? [], household, now })}
-      fetchedAt={fetchedAt}
       applyhomeMissing={!snapshot}
     />
   );

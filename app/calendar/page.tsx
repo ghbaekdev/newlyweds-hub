@@ -83,7 +83,6 @@ async function NoticeCalendar() {
     <NoticeCalendarView
       notices={notices}
       today={koreanToday(now)}
-      fetchedAt={snapshot?.fetchedAt ?? catalog.fetchedAt}
       signedIn={Boolean(account)}
       hasConditions={Boolean(household)}
       conditionsFailed={household === undefined}

@@ -13,7 +13,6 @@ export const housingNoticesDescription =
 
 type Props = {
   notices: HousingNoticeSummary[];
-  fetchedAt: string;
   signedIn: boolean;
   /** 저장한 조건으로 판정한 결과가 공고에 붙어 있는지 */
   hasConditions: boolean;
@@ -24,7 +23,6 @@ type Props = {
 
 export default function HousingNoticesView({
   notices,
-  fetchedAt,
   signedIn,
   hasConditions,
   conditionsFailed,
@@ -48,17 +46,7 @@ export default function HousingNoticesView({
   return (
     <main className="hub-page">
       <div className="hub-container hub-page-content">
-        <PageHeading title="주택 공고" description={housingNoticesDescription}>
-          <p className="text-hub-muted flex items-center gap-1.5 text-sm">
-            업데이트
-            <time dateTime={fetchedAt}>
-              {new Intl.DateTimeFormat('ko-KR', {
-                dateStyle: 'medium',
-                timeZone: 'Asia/Seoul',
-              }).format(new Date(fetchedAt))}
-            </time>
-          </p>
-        </PageHeading>
+        <PageHeading title="주택 공고" description={housingNoticesDescription} />
         <HousingKindTabs current={MyhomeKind.RENT} />
         <HousingNoticeList
           notices={notices}

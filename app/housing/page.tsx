@@ -63,7 +63,6 @@ async function HousingNotices() {
   return (
     <HousingNoticesView
       notices={notices}
-      fetchedAt={catalog.fetchedAt}
       signedIn={Boolean(account)}
       hasConditions={Boolean(household)}
       conditionsFailed={household === undefined}

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
+import { housingDocuments } from '../../entities/housing-notices/lib/housingDocuments.ts';
 import { processPdf } from './document-files.mjs';
 import { consolidateLhCorrections, discoverLhPdf } from './lh-corrections.mjs';
 import { syncDocument } from './official-documents.mjs';
@@ -716,4 +717,65 @@ test('a PDF notice is not marked as converted', async (t) => {
   );
   assert.equal(result.pdfStatus, 'linked');
   assert.equal(result.pdfConverted, undefined);
+});
+
+const ghPdfBoard = async (t, titles) => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'myhome-gh-pdfs-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const page = 'https://www.gh.or.kr/gh/announcement-of-salerental001.do?mode=view&articleNo=65477';
+  const download = (number) => `${page.replace('mode=view', 'mode=download')}&attachNo=${number}`;
+  const files = new Map();
+  const hashes = [];
+  for (const index of titles.keys()) {
+    const bytes = Buffer.from(`%PDF-${index + 1}`);
+    files.set(download(index + 1), bytes);
+    const parse = async () => ({ pageCount: 40 + index, textPages: 40, pages: [] });
+    hashes.push((await processPdf(directory, bytes, parse)).hash);
+  }
+  const links = titles.map(
+    (title, index) =>
+      `<a href="?mode=download&amp;articleNo=65477&amp;attachNo=${index + 1}">다운로드<span>${title} </span></a>`,
+  );
+  t.mock.method(globalThis, 'fetch', async (input) => {
+    if (String(input) === page) return new Response(links.join(''));
+    const bytes = files.get(String(input));
+    return bytes ? new Response(bytes) : assert.fail(`Unexpected address: ${input}`);
+  });
+  return { directory, page, download, hashes };
+};
+
+for (const [name, suffix] of [
+  ['corrected notices', '_수정'],
+  ['notices', ''],
+]) {
+  test(`a GH post with one PDF per complex keeps every one of its ${name}`, async (t) => {
+    const { directory, page, download, hashes } = await ghPdfBoard(t, [
+      `구리역_모집공고${suffix}.pdf`,
+      `초지역_모집공고${suffix}.pdf`,
+    ]);
+    const result = await syncDocument({ slug: 'gh-65477', officialUrl: page }, directory);
+    assert.equal(result.pdfStatus, 'parsed');
+    assert.equal(result.pdfUrl, download(1));
+    assert.equal(result.pdfHash, hashes[0]);
+    assert.deepEqual(result.pdfAnnexes, [
+      {
+        title: `초지역_모집공고${suffix}`,
+        pdfUrl: download(2),
+        pdfHash: hashes[1],
+        pageCount: 41,
+      },
+    ]);
+    assert.equal(housingDocuments({ slug: 'gh-65477', title: '공고', ...result }).length, 2);
+  });
+}
+
+test('a GH post that mixes several corrections with other notices stays pending', async (t) => {
+  const { directory, page } = await ghPdfBoard(t, [
+    '구리역_모집공고.pdf',
+    '구리역_모집공고_수정.pdf',
+    '초지역_모집공고_수정.pdf',
+  ]);
+  const result = await syncDocument({ slug: 'gh-65477', officialUrl: page }, directory);
+  assert.equal(result.pdfStatus, 'correction_pending');
+  assert.equal(result.pdfUrl, null);
 });

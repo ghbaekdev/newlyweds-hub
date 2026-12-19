@@ -153,16 +153,19 @@ function linkedFiles($, page, provider) {
 
 const isHwpNotice = (title) => /공고.*\.hwpx?$/iu.test(title.trim());
 
+/** 링크 글자에서 버튼 이름과 확장자를 뺀 공고문 이름 */
+const noticeName = (title) =>
+  title
+    .trim()
+    .replace(/^다운로드\s*/u, '')
+    .replace(/\.(?:hwpx?|pdf)$/iu, '');
+
 /** PDF로 바꿀 HWP 공고문. 정정본이 있으면 정정본만 쓴다. */
 export function hwpNotices(files, referer) {
   const notices = new Map();
   for (const { title, url } of files) {
     if (!isHwpNotice(title)) continue;
-    const name = title
-      .trim()
-      .replace(/^다운로드\s*/u, '')
-      .replace(/\.hwpx?$/iu, '');
-    notices.set(String(url), { title: name, url: String(url), referer });
+    notices.set(String(url), { title: noticeName(title), url: String(url), referer });
   }
   const corrected = [...notices.values()].filter(({ title }) => /정정|수정/u.test(title));
   return corrected.length ? corrected : [...notices.values()];
@@ -196,8 +199,15 @@ export function discoverBoardPdf(value, html, provider) {
   const corrected = main.filter(({ title }) => /정정|수정/.test(title));
   const candidates = corrected.length ? corrected : main;
   const originals = main.filter((file) => !corrected.includes(file));
+  // GH는 한 게시글에 단지별 공고문을 따로 올린다. 정정본과 원본이 섞이면 짝을 알 수 없어 보류한다.
+  const perComplex =
+    provider === 'gh' &&
+    candidates.length > 1 &&
+    candidates.length === main.length &&
+    new Set(candidates.map(({ title }) => title)).size === candidates.length;
   const annexes = files.flatMap((file) => {
     const { title, pdfUrl, format } = file;
+    if (perComplex && candidates.indexOf(file) > 0) return [{ title: noticeName(title), pdfUrl }];
     if (corrected.length === 1 && originals.includes(file))
       return [{ title: '정정 전 공식 공고문', pdfUrl }];
     if (
@@ -208,7 +218,7 @@ export function discoverBoardPdf(value, html, provider) {
     return [{ title, pdfUrl, ...(format === 'xlsx' && { format }) }];
   });
   return {
-    pdfUrl: candidates.length === 1 ? candidates[0].pdfUrl : null,
+    pdfUrl: candidates.length === 1 || perComplex ? candidates[0].pdfUrl : null,
     ...(!main.length &&
       rawFiles.some(({ title }) => isHwpNotice(title)) && {
         hwpOnly: true,
@@ -224,7 +234,7 @@ export function discoverBoardPdf(value, html, provider) {
             .map(({ title }) => title.normalize('NFKC'))
             .sort()
             .join('|'),
-          missingOriginal: originals.length === 0,
+          missingOriginal: originals.length === 0 && !perComplex,
         }
       : {}),
   };

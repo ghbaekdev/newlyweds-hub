@@ -19,6 +19,13 @@ export async function getGeocodedAddresses(): Promise<GeocodedAddress[]> {
   'use cache';
   cacheLife('days');
   cacheTag(GEOCODED_ADDRESSES_CACHE_TAG);
+  return readSharedAddresses();
+}
+
+async function readSharedAddresses(): Promise<GeocodedAddress[]> {
+  'use cache: remote';
+  cacheLife('days');
+  cacheTag(GEOCODED_ADDRESSES_CACHE_TAG);
   await io();
   const client = createServerSupabase();
   const rows: GeocodedAddressRow[] = [];

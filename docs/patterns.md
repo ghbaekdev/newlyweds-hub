@@ -16,15 +16,23 @@ import 'server-only';
 import { createServerSupabase } from '@/shared/lib/supabase/serverClient';
 
 export async function getBenefits(): Promise<Benefit[]> {
-  'use cache';
-  cacheLife('hours');
-  cacheTag('benefits');
+  'use cache'; // 서버 메모리
+  cacheLife('days');
+  cacheTag(BENEFITS_CACHE_TAG);
+  return readSharedBenefits();
+}
+
+async function readSharedBenefits(): Promise<Benefit[]> {
+  'use cache: remote'; // 서버끼리 함께 쓰는 캐시
+  cacheLife('days');
+  cacheTag(BENEFITS_CACHE_TAG);
   const { data, error } = await createServerSupabase().from('benefits').select(COLUMNS);
   if (error) throw new Error(`Supabase benefits: ${error.message}`);
   return data as unknown as Benefit[];
 }
 ```
 
+- Supabase에서 읽는 공개 데이터는 위처럼 두 단계로 캐시한다. 이유는 [State Management](state-management.md#캐시-규칙)에 있다.
 - 캐시 태그는 `entities/{domain}/model/cacheTags.ts`에 상수로 두고, 새 태그는 `app/api/revalidate/route.ts`의 허용 목록에도 넣는다.
 - 인자가 큰 객체면 캐시 키가 커지므로 주소·ID 같은 작은 값으로 받는 내부 함수에 `'use cache'`를 둔다. 예: `getHousingDetail`
 - 사용자별 데이터(`cookies()`를 읽는 함수)는 캐시하지 않는다.

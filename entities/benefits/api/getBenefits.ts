@@ -17,6 +17,13 @@ export async function getBenefits(): Promise<Benefit[]> {
   'use cache';
   cacheLife('days');
   cacheTag(BENEFITS_CACHE_TAG);
+  return readSharedBenefits();
+}
+
+async function readSharedBenefits(): Promise<Benefit[]> {
+  'use cache: remote';
+  cacheLife('days');
+  cacheTag(BENEFITS_CACHE_TAG);
 
   const { data, error } = await createServerSupabase()
     .from('benefits')

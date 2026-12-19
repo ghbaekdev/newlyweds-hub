@@ -21,6 +21,13 @@ async function readCachedSnapshot() {
   'use cache';
   cacheLife('days');
   cacheTag(SALE_NOTICES_CACHE_TAG);
+  return readSharedSnapshot();
+}
+
+async function readSharedSnapshot() {
+  'use cache: remote';
+  cacheLife('days');
+  cacheTag(SALE_NOTICES_CACHE_TAG);
   return readSnapshot();
 }
 

@@ -33,6 +33,13 @@ async function readCachedDetails() {
   'use cache';
   cacheLife('days');
   cacheTag(HousingCacheTag.DETAILS);
+  return readSharedDetails();
+}
+
+async function readSharedDetails() {
+  'use cache: remote';
+  cacheLife('days');
+  cacheTag(HousingCacheTag.DETAILS);
   return readDetails();
 }
 

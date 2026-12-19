@@ -21,6 +21,13 @@ async function readDetail(slug: string) {
   'use cache';
   cacheLife('days');
   cacheTag(HousingCacheTag.DETAILS);
+  return readSharedDetail(slug);
+}
+
+async function readSharedDetail(slug: string) {
+  'use cache: remote';
+  cacheLife('days');
+  cacheTag(HousingCacheTag.DETAILS);
   await io();
   const { data, error } = await createServerSupabase()
     .from('housing_notice_details')

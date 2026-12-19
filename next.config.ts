@@ -2,6 +2,8 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Vercel에서 요청 사이에 남지 않는 기본 메모리 캐시를 대신한다 (docs/state-management.md)
+  cacheHandlers: { default: require.resolve('./cache-handlers/memory.mjs') },
   // useMemo/useCallback 대신 컴파일러가 메모이제이션한다 (docs/conventions.md)
   reactCompiler: true,
   partialPrefetching: true,

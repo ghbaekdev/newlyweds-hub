@@ -17,8 +17,17 @@ export async function getMyhomeCatalog(fresh = false): Promise<MyhomeCatalog | n
 async function readCachedCatalog() {
   'use cache';
   cacheTag(HousingCacheTag.CATALOG);
-  const catalog = await readCatalog();
+  const catalog = await readSharedCatalog();
   // 게시본 대신 로컬 사본을 읽었으면 Supabase가 돌아오는 대로 바꾸도록 짧게 둔다.
+  if (catalog?.verificationUnavailable) cacheLife('minutes');
+  else cacheLife('days');
+  return catalog;
+}
+
+async function readSharedCatalog() {
+  'use cache: remote';
+  cacheTag(HousingCacheTag.CATALOG);
+  const catalog = await readCatalog();
   if (catalog?.verificationUnavailable) cacheLife('minutes');
   else cacheLife('days');
   return catalog;

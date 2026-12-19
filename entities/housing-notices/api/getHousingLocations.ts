@@ -22,6 +22,13 @@ export async function getHousingLocations(): Promise<HousingLocationRow[]> {
   'use cache';
   cacheLife('days');
   cacheTag(HousingCacheTag.DETAILS);
+  return readSharedLocations();
+}
+
+async function readSharedLocations(): Promise<HousingLocationRow[]> {
+  'use cache: remote';
+  cacheLife('days');
+  cacheTag(HousingCacheTag.DETAILS);
   await io();
   const client = createServerSupabase();
   const read = (columns: string) =>

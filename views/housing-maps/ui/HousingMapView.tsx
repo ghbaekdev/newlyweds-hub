@@ -356,7 +356,7 @@ export default function HousingMapView({
                         <Button
                           type="button"
                           variant="secondary"
-                          className="min-h-11 rounded-md px-4 font-semibold"
+                          className="min-h-11 cursor-pointer rounded-md px-4 font-semibold"
                           onClick={() => map.setFilters(emptyMapFilters)}
                         >
                           필터 초기화

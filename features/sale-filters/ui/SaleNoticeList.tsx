@@ -148,7 +148,12 @@ export default function SaleNoticeList({ sales }: Props) {
                 : '지금 접수 중이거나 예정인 분양 공고가 없어요.'}
             </p>
             {filtered && (
-              <Button type="button" variant="secondary" className="min-h-11" onClick={resetFilters}>
+              <Button
+                type="button"
+                variant="secondary"
+                className="min-h-11 cursor-pointer rounded-md px-4 font-semibold"
+                onClick={resetFilters}
+              >
                 필터 초기화
               </Button>
             )}

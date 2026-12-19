@@ -35,7 +35,9 @@ export default function LoginLoading() {
         </p>
         <div className="mx-auto mt-auto grid w-full max-w-md gap-2 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <Skeleton className="h-[3.375rem] w-full rounded-[0.875rem]" />
+          {/* 네이버 로그인 버튼 자리. 버튼을 다시 켤 때 함께 켠다.
           <Skeleton className="h-[3.375rem] w-full rounded-[0.875rem]" />
+          */}
           <div className="flex min-h-11 items-center justify-center">
             <Skeleton className="h-4 w-32" />
           </div>

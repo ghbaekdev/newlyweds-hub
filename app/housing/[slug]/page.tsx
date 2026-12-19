@@ -58,6 +58,7 @@ import { getSavedHousingNotices } from '@/entities/saved-housing-notices/api/get
 
 import { loginPath } from '@/shared/lib/auth/loginPath';
 import { koreanToday } from '@/shared/lib/koreanToday';
+import DetailCard from '@/shared/ui/DetailCard';
 import JsonLd from '@/shared/ui/JsonLd';
 import LoadingSkeleton from '@/shared/ui/LoadingSkeleton';
 import Skeleton from '@/shared/ui/Skeleton';
@@ -100,17 +101,25 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
   const [now, row] = await Promise.all([requestTime(), getHousingDetail(notice).catch(() => null)]);
   const detail = row?.result;
   const saveControl = (
-    <Suspense fallback={<Skeleton className="h-11 w-36 rounded-md" />}>
+    <Suspense fallback={<Skeleton className="h-11 w-36 rounded-xl" />}>
       <NoticeSaveControl slug={notice.slug} relatedSlugs={relatedSlugs} />
     </Suspense>
   );
+  const share = {
+    title: notice.title,
+    period: formatHousingPeriod(notice, detail?.facts),
+    path: canonicalHousingNoticePath(notice),
+    appKey: process.env.KAKAO_JAVASCRIPT_KEY,
+  };
   const benefitControl = (
-    <details id="housing-support" className="group border-hub-line scroll-mt-4 border-t pt-6">
+    <details id="housing-support" className="group hub-card scroll-mt-4 px-5 py-3 sm:px-8 sm:py-5">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-        <h2 className="text-xl font-bold tracking-tight">이 주택과 함께 볼 주거비 지원</h2>
+        <h2 className="text-lg font-bold tracking-tight sm:text-xl">
+          이 주택과 함께 볼 주거비 지원
+        </h2>
         <ChevronDown aria-hidden="true" className="size-5 shrink-0 group-open:rotate-180" />
       </summary>
-      <div id="housing-cost-support" className="scroll-mt-4 pt-3">
+      <div id="housing-cost-support" className="scroll-mt-4 pt-3 pb-3">
         <Suspense
           fallback={
             <LoadingSkeleton
@@ -150,13 +159,14 @@ export default async function Page({ params, searchParams }: PageProps<'/housing
           </Suspense>
         }
         saveControl={saveControl}
-        shareControl={
-          <ShareNoticeButton
-            title={notice.title}
-            period={formatHousingPeriod(notice, detail?.facts)}
-            path={canonicalHousingNoticePath(notice)}
-            appKey={process.env.KAKAO_JAVASCRIPT_KEY}
-          />
+        shareControl={<ShareNoticeButton {...share} />}
+        barControls={
+          <>
+            <Suspense fallback={<Skeleton className="size-13 rounded-[0.875rem]" />}>
+              <NoticeSaveControl slug={notice.slug} relatedSlugs={relatedSlugs} compact />
+            </Suspense>
+            <ShareNoticeButton {...share} compact />
+          </>
         }
         mapLink={
           hasHousingLocations(row) && (
@@ -262,8 +272,7 @@ function missingDetail(notice: MyhomeCatalogItem, now: number) {
 
 function AssessmentLoading() {
   return (
-    <section id="housing-match" className="border-hub-line scroll-mt-4 border-t pt-6">
-      <h2 className="text-xl font-bold tracking-tight">내 조건과 비교</h2>
+    <DetailCard id="housing-match" title="내 조건과 비교">
       <p role="status" className="sr-only">
         내 조건과 비교하는 중이에요.
       </p>
@@ -272,7 +281,7 @@ function AssessmentLoading() {
         <Skeleton className="bg-hub-soft h-4 w-full max-w-md" />
         <Skeleton className="bg-hub-soft h-4 w-2/3 max-w-sm" />
       </div>
-    </section>
+    </DetailCard>
   );
 }
 
@@ -305,7 +314,7 @@ function NoticeListLink({ href }: Pick<React.ComponentProps<typeof Link>, 'href'
   return (
     <Link
       href={href}
-      className="hub-source-link inline-flex min-h-11 items-center gap-2 text-sm font-semibold"
+      className="text-hub-muted hover:text-hub-ink inline-flex min-h-11 items-center gap-2 text-[0.9375rem] font-semibold"
     >
       <ArrowLeft size={16} aria-hidden="true" /> 공고 목록
     </Link>
@@ -378,12 +387,12 @@ async function NoticeAssessment({ notice, facts, now, searchParams }: NoticeAsse
   );
 }
 
-type NoticeSaveControlProps = { slug: string; relatedSlugs: string[] };
+type NoticeSaveControlProps = { slug: string; relatedSlugs: string[]; compact?: boolean };
 
-async function NoticeSaveControl({ slug, relatedSlugs }: NoticeSaveControlProps) {
+async function NoticeSaveControl({ slug, relatedSlugs, compact }: NoticeSaveControlProps) {
   const account = await getCurrentAccount();
   const saved = account ? await getSavedHousingNotices(account.id).catch(() => null) : [];
-  if (!saved) return <p role="status">관심 공고를 불러오지 못했어요.</p>;
+  if (!saved) return compact ? null : <p role="status">관심 공고를 불러오지 못했어요.</p>;
   // 같은 분양을 청약홈 공고로 저장했어도 저장된 것으로 본다. 목록을 못 읽으면 관련 slug만 본다.
   const [snapshot, catalog] = account
     ? await Promise.all([getSaleSnapshot().catch(() => null), getMyhomeCatalog().catch(() => null)])
@@ -397,6 +406,7 @@ async function NoticeSaveControl({ slug, relatedSlugs }: NoticeSaveControlProps)
       slug={slug}
       saved={saved.some((notice) => keys.includes(notice.notice_slug))}
       signedIn={Boolean(account)}
+      compact={compact}
     />
   );
 }

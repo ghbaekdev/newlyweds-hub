@@ -73,7 +73,7 @@ export default function Select({
           'focus-visible:outline-ring flex items-center justify-between gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed',
           appearance === 'hub' && 'hub-field',
           appearance === 'filter' &&
-            'bg-hub-filter-surface hover:bg-hub-filter-hover min-h-11 max-w-full gap-1 rounded-[7px] px-2 text-base font-semibold sm:gap-2 sm:px-3 sm:text-sm [&_svg]:size-2.5 sm:[&_svg]:size-3',
+            'bg-hub-filter-surface hover:bg-hub-filter-hover min-h-11 max-w-full gap-1 rounded-[0.625rem] px-3 text-sm font-semibold sm:gap-2 sm:px-3.5 [&_svg]:size-3',
           appearance === 'filter' &&
             highlighted &&
             'bg-hub-filter-blue-surface text-hub-filter-blue hover:bg-hub-filter-blue-hover',
@@ -95,7 +95,7 @@ export default function Select({
           position="popper"
           align="start"
           sideOffset={4}
-          className="border-hub-line text-hub-ink z-50 max-h-(--radix-select-content-available-height) max-w-(--radix-select-content-available-width) min-w-(--radix-select-trigger-width) overflow-hidden rounded-md border bg-white"
+          className="border-hub-line text-hub-ink z-50 max-h-(--radix-select-content-available-height) max-w-(--radix-select-content-available-width) min-w-(--radix-select-trigger-width) overflow-hidden rounded-xl border bg-white shadow-[0_8px_24px_rgb(25_31_40/0.1)]"
         >
           <SelectPrimitive.ScrollUpButton className="flex justify-center py-1">
             <ChevronUpIcon aria-hidden="true" className="size-4" />
@@ -118,7 +118,7 @@ export function SelectItem({ children, className, value, ...props }: SelectItemP
       data-slot="select-item"
       value={`:${value}`}
       className={cn(
-        'data-[highlighted]:bg-hub-soft data-[state=checked]:text-hub-accent relative flex min-h-9 cursor-default items-center rounded-md py-1.5 pr-8 pl-2 text-sm outline-hidden select-none',
+        'data-[highlighted]:bg-hub-soft data-[state=checked]:text-hub-accent relative flex min-h-9 cursor-default items-center rounded-lg py-1.5 pr-8 pl-2.5 text-sm outline-hidden select-none',
         className,
       )}
       {...props}

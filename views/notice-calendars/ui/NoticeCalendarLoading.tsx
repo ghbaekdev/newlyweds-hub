@@ -9,24 +9,24 @@ export default function NoticeCalendarLoading() {
     <main className="hub-page" aria-busy="true">
       <div className="hub-container hub-page-content">
         <PageHeading title="공고 캘린더" description="임대·분양 공고의 접수 일정을 날짜로 봐요." />
-        <div className="grid min-w-0 gap-5 sm:gap-6">
-          <div className="flex flex-wrap gap-1.5 sm:gap-2">
-            <Skeleton className="h-11 w-40 rounded-lg" />
-            <Skeleton className="h-11 w-16 rounded-[7px]" />
-            <Skeleton className="h-11 w-28 rounded-[7px]" />
-            <Skeleton className="h-11 w-40 rounded-[7px]" />
+        <div className="grid min-w-0 gap-3 sm:gap-4">
+          <div className="flex flex-wrap gap-2">
+            <Skeleton className="h-11.5 w-40 rounded-[0.875rem]" />
+            <Skeleton className="h-11.5 w-18 rounded-xl bg-white" />
+            <Skeleton className="h-11.5 w-30 rounded-xl bg-white" />
+            <Skeleton className="h-11.5 w-41 rounded-xl bg-white" />
           </div>
-          <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_21.5rem] lg:gap-10">
-            <div className="min-w-0">
-              <div className="mb-1 flex h-11 items-center">
+          <div className="grid min-w-0 gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_23rem]">
+            <div className="hub-card p-3 sm:p-6">
+              <div className="mb-2 flex h-11 items-center">
                 <Skeleton className="h-6 w-32" />
               </div>
-              <div className="border-hub-line grid grid-cols-7 overflow-hidden rounded-lg border">
-                <div className="bg-hub-filter-surface col-span-7 h-7 lg:h-8" />
+              <div className="grid grid-cols-7 overflow-hidden">
+                <div className="bg-hub-filter-surface col-span-7 h-7 rounded-[0.625rem] lg:h-8" />
                 {days.map((day) => (
                   <div
                     key={day}
-                    className="border-hub-line flex min-h-18 flex-col items-center gap-2 border-t border-l py-1 nth-[7n+2]:border-l-0 lg:min-h-64 lg:items-start lg:px-1 lg:pt-1.5"
+                    className="border-hub-canvas flex min-h-18 flex-col items-center gap-2 border-b py-1 lg:min-h-64 lg:items-start lg:px-1 lg:pt-1.5"
                   >
                     <Skeleton className="size-7 rounded-full" />
                     <Skeleton className="h-3 w-8 lg:w-3/4" />
@@ -34,7 +34,7 @@ export default function NoticeCalendarLoading() {
                 ))}
               </div>
             </div>
-            <div className="grid min-w-0 content-start gap-5 lg:mt-2">
+            <div className="hub-card grid content-start gap-5 p-5 sm:p-7">
               <Skeleton className="h-7 w-40" />
               {rows.map((row) => (
                 <div key={row} className="grid gap-2">

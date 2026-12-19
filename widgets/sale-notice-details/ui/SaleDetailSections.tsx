@@ -13,6 +13,7 @@ import type {
   SpecialDemand,
 } from '@/entities/sale-notices/model/types';
 
+import DetailCard from '@/shared/ui/DetailCard';
 import ExpandableTable from '@/shared/ui/ExpandableTable';
 import Table, { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/Table';
 
@@ -73,7 +74,9 @@ export default function SaleDetailSections({
       title: '신혼 물량',
       content: (
         <>
-          <p className="font-semibold">{newlywedSupply(notice)}</p>
+          <p className="bg-hub-filter-blue-surface text-hub-blue-ink rounded-[0.875rem] px-4 py-3.5 font-bold tabular-nums">
+            {newlywedSupply(notice)}
+          </p>
           <DataTable
             label="주택형별 공급"
             // 좁은 화면에서 신혼 물량이 먼저 보이도록 앞에 둔다.
@@ -99,11 +102,14 @@ export default function SaleDetailSections({
       id: 'sale-schedule',
       title: '접수 일정',
       content: (
-        <dl className="grid grid-cols-[minmax(6rem,auto)_1fr] gap-x-4 gap-y-2 tabular-nums">
+        <dl className="max-sm:divide-hub-canvas grid tabular-nums max-sm:divide-y sm:grid-cols-3 sm:gap-2">
           {schedule.map(({ label, value }) => (
-            <div key={label} className="contents">
-              <dt className="text-hub-muted">{label}</dt>
-              <dd>{value}</dd>
+            <div
+              key={label}
+              className="sm:bg-hub-canvas flex justify-between gap-4 py-2.5 sm:block sm:rounded-[0.875rem] sm:px-4 sm:py-3"
+            >
+              <dt className="text-hub-subtle text-[0.9375rem] sm:text-sm">{label}</dt>
+              <dd className="font-semibold max-sm:text-right">{value}</dd>
             </div>
           ))}
         </dl>
@@ -131,7 +137,7 @@ export default function SaleDetailSections({
           {notice.catalogSlugs[0] && (
             <Link
               href={`/housing/${encodeURIComponent(notice.catalogSlugs[0])}`}
-              className="hub-source-link inline-flex min-h-11 items-center text-sm font-semibold"
+              className="text-hub-blue-ink inline-flex min-h-11 items-center text-[0.9375rem] font-bold hover:underline"
             >
               공고문 기준 자격 보기
             </Link>
@@ -143,7 +149,7 @@ export default function SaleDetailSections({
       id: 'sale-details',
       title: '공급 정보',
       content: (
-        <dl className="grid grid-cols-[minmax(6rem,auto)_1fr] gap-x-4 gap-y-2">
+        <dl className="divide-hub-canvas divide-y">
           {[
             ['사업주체', notice.developer],
             ['시공사', notice.builder],
@@ -152,9 +158,9 @@ export default function SaleDetailSections({
           ].map(
             ([label, value]) =>
               value && (
-                <div key={label} className="contents">
-                  <dt className="text-hub-muted">{label}</dt>
-                  <dd>{value}</dd>
+                <div key={label} className="flex justify-between gap-4 py-2.5 sm:justify-start">
+                  <dt className="text-hub-subtle shrink-0 sm:w-24">{label}</dt>
+                  <dd className="font-semibold max-sm:text-right">{value}</dd>
                 </div>
               ),
           )}
@@ -164,20 +170,9 @@ export default function SaleDetailSections({
   ];
 
   return sections.map(({ id, title, content }, index) => (
-    <section
-      key={id}
-      id={id}
-      aria-labelledby={`${id}-heading`}
-      className="border-hub-line scroll-mt-4 border-t pt-6"
-    >
-      <h2 id={`${id}-heading`} className="text-xl font-bold tracking-tight">
-        <span className="text-hub-muted mr-2 tabular-nums">
-          {String(index + 1).padStart(2, '0')}
-        </span>
-        {title}
-      </h2>
+    <DetailCard key={id} id={id} title={title} number={index + 1}>
       <div className="mt-3 space-y-3 leading-relaxed">{content}</div>
-    </section>
+    </DetailCard>
   ));
 }
 
@@ -253,26 +248,26 @@ function DataTable({ label, headers, rows, textColumns = 1 }: DataTableProps) {
       <div className="overflow-x-auto" role="region" aria-label={`${label} 표`} tabIndex={0}>
         <Table className="w-full border-collapse text-left text-sm">
           <caption className="pb-2 text-left font-semibold">{label}</caption>
-          <TableHeader className="bg-hub-soft">
+          <TableHeader className="bg-hub-canvas">
             <TableRow>
               {headers.map((header, index) => (
                 <TableHead
                   key={header}
                   scope="col"
-                  className={`px-3 py-2 whitespace-nowrap ${align(index)}`}
+                  className={`text-hub-muted px-3 py-2.5 whitespace-nowrap ${align(index)}`}
                 >
                   {header}
                 </TableHead>
               ))}
             </TableRow>
           </TableHeader>
-          <TableBody className="divide-hub-line divide-y">
+          <TableBody className="divide-hub-canvas divide-y">
             {rows.map((row, rowIndex) => (
               <TableRow key={rowIndex}>
                 {row.map((cell, index) => (
                   <TableCell
                     key={index}
-                    className={`px-3 py-2 whitespace-nowrap tabular-nums ${align(index)}`}
+                    className={`px-3 py-3 whitespace-nowrap tabular-nums ${align(index)}`}
                   >
                     {cell}
                   </TableCell>

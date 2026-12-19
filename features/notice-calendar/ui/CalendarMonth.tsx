@@ -35,7 +35,7 @@ type Props = {
 };
 
 const navButtonClass =
-  'text-hub-muted enabled:hover:bg-hub-filter-surface grid size-11 cursor-pointer place-items-center rounded-md disabled:cursor-not-allowed disabled:opacity-35';
+  'text-hub-muted enabled:hover:bg-hub-filter-surface grid size-11 cursor-pointer place-items-center rounded-xl disabled:cursor-not-allowed disabled:opacity-35';
 
 const toMonthDate = (month: string) => toLocalDate(`${month}-01`);
 
@@ -81,10 +81,10 @@ export default function CalendarMonth({
   }
 
   return (
-    <section aria-label="월간 달력" className="min-w-0">
-      <div className="mb-1 flex flex-wrap items-center justify-between gap-x-4">
+    <section aria-label="월간 달력" className="hub-card p-3 sm:p-6">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4">
         <div className="flex items-center">
-          <h2 className="mr-1 min-w-30 text-xl font-bold tracking-[-0.02em] tabular-nums">
+          <h2 className="mr-1 min-w-30 text-lg font-bold tracking-[-0.02em] tabular-nums max-sm:pl-1 sm:text-xl">
             {monthLabel(month)}
           </h2>
           <Button
@@ -108,7 +108,7 @@ export default function CalendarMonth({
           <Button
             type="button"
             onClick={() => onDateChange(today)}
-            className="text-hub-muted hover:bg-hub-filter-surface min-h-11 cursor-pointer rounded-md px-2.5 text-sm font-semibold"
+            className="bg-hub-filter-surface hover:bg-hub-filter-hover ml-1 min-h-11 cursor-pointer rounded-xl px-3.5 text-sm font-semibold"
           >
             오늘
           </Button>
@@ -162,17 +162,17 @@ export default function CalendarMonth({
           components={components}
           classNames={{
             month_caption: 'hidden',
-            month_grid: 'border-hub-line block overflow-clip rounded-lg border [&>thead]:block',
-            weekdays: 'bg-hub-filter-surface grid grid-cols-7',
+            month_grid: 'block overflow-clip [&>thead]:block',
+            weekdays: 'bg-hub-filter-surface grid grid-cols-7 rounded-[0.625rem]',
             weekday:
               'text-hub-muted py-1 text-center text-[0.8125rem] font-semibold lg:px-2 lg:py-1.5 lg:text-left',
             weeks: 'block',
-            week: 'border-hub-line grid grid-cols-7 border-t lg:min-h-26 lg:grid-rows-[2.5rem_minmax(0.5rem,1fr)]',
-            day: 'border-hub-line row-[1/-1] flex min-w-0 border-l first:border-l-0',
+            week: 'border-hub-canvas grid grid-cols-7 border-b last:border-b-0 lg:min-h-26 lg:grid-rows-[2.5rem_minmax(0.5rem,1fr)]',
+            day: 'border-hub-canvas row-[1/-1] flex min-w-0 lg:border-l lg:first:border-l-0',
           }}
         />
       </CellContext>
-      <p className="text-hub-muted mt-2 text-[0.8125rem] lg:hidden">
+      <p className="text-hub-subtle mt-2 px-2 pb-1 text-[0.8125rem] lg:hidden">
         {savedVisible
           ? '그날 접수를 시작하고 마감하는 공고 수예요. 별은 내 관심 공고 일정이에요.'
           : '그날 접수를 시작하고 마감하는 공고 수예요.'}
@@ -237,7 +237,7 @@ function CalendarWeek({ children, className, ...props }: WeekProps) {
                 aria-expanded={!folded}
                 aria-label={folded ? `지난 공고 ${count}건 보기` : '지난 공고 접기'}
                 onClick={toggle}
-                className="border-hub-line text-hub-muted hover:text-hub-ink hover:border-hub-control focus-visible:outline-ring pointer-events-auto sticky bottom-[calc(1rem+var(--hub-tab-bar))] flex h-8 cursor-pointer items-center gap-1 rounded-full border bg-white pr-2.5 pl-3.5 text-[0.8125rem] font-semibold tabular-nums shadow-[0_2px_8px_rgb(25_31_40/0.08)] transition-[color,border-color,scale] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-96 motion-reduce:transition-none"
+                className="bg-hub-canvas text-hub-muted hover:text-hub-ink hover:bg-hub-filter-hover focus-visible:outline-ring pointer-events-auto sticky bottom-[calc(1rem+var(--hub-tab-bar))] flex h-8 cursor-pointer items-center gap-1 rounded-full pr-2.5 pl-3.5 text-[0.8125rem] font-semibold tabular-nums transition-[color,background-color,scale] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-96 motion-reduce:transition-none"
               >
                 {folded ? `지난 공고 ${count}건` : '접기'}
                 <ChevronDown
@@ -274,7 +274,7 @@ function CalendarCell({ className, children, ...props }: DayButtonProps) {
       aria-label={cellLabel(day.isoDate, entry)}
       aria-current={modifiers.today ? 'date' : undefined}
       className={cn(
-        'hover:bg-hub-row-hover focus-visible:outline-ring flex min-h-18 w-full min-w-0 cursor-pointer flex-col items-center py-1 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 lg:items-start lg:px-1 lg:pt-1.5',
+        'hover:bg-hub-card-hover focus-visible:outline-ring flex min-h-18 w-full min-w-0 cursor-pointer flex-col items-center py-1 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 max-lg:rounded-xl lg:items-start lg:px-1 lg:pt-1.5',
         modifiers.selected && 'bg-hub-filter-blue-surface hover:bg-hub-filter-blue-surface',
         modifiers.outside && 'hover:text-hub-muted text-[#6b7684]',
         className,
@@ -283,7 +283,7 @@ function CalendarCell({ className, children, ...props }: DayButtonProps) {
       <span
         className={cn(
           'relative grid size-7 shrink-0 place-items-center rounded-full text-[0.9375rem] font-semibold tabular-nums',
-          modifiers.today && 'bg-hub-accent text-white',
+          modifiers.today && 'bg-primary text-white',
           !modifiers.outside && day.isoDate < today && 'text-hub-muted',
         )}
       >

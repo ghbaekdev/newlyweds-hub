@@ -32,22 +32,22 @@ export default function CalendarDayPanel({
   return (
     <section
       aria-labelledby="calendar-day-heading"
-      className="min-w-0 lg:sticky lg:top-0 lg:-mx-3 lg:max-h-dvh lg:self-start lg:overflow-y-auto lg:px-3 lg:pb-6"
+      className="hub-card p-5 sm:p-7 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:self-start lg:overflow-y-auto"
     >
-      <div aria-live="polite" className="mb-4 lg:mt-2">
+      <div aria-live="polite" className="mb-4">
         <h2
           id="calendar-day-heading"
-          className="flex items-center gap-2 text-xl font-bold tracking-[-0.02em]"
+          className="flex items-center gap-2 text-lg font-bold tracking-[-0.02em] sm:text-xl"
         >
           {dayLabel(date)}
           {date === today && (
-            <Badge className="bg-hub-accent px-1.5 py-0.5 tracking-normal text-white">오늘</Badge>
+            <Badge className="bg-primary px-1.5 py-0.5 tracking-normal text-white">오늘</Badge>
           )}
         </h2>
         <p className="text-hub-muted mt-0.5 text-sm tabular-nums">{daySummary(day)}</p>
       </div>
       {loginHref && (
-        <p className="bg-hub-filter-surface text-hub-muted mb-5 rounded-lg px-3.5 py-3 text-sm leading-relaxed">
+        <p className="bg-hub-filter-surface text-hub-muted mb-5 rounded-2xl px-4 py-3.5 text-sm leading-relaxed">
           로그인하면 관심 공고의 특별공급·순위별 접수·발표·계약 일정이 달력에 따로 보여요.{' '}
           <Link
             href={loginHref}
@@ -61,7 +61,7 @@ export default function CalendarDayPanel({
       {savedFailed && (
         <p
           role="status"
-          className="bg-hub-filter-surface text-hub-muted mb-5 rounded-lg px-3.5 py-3 text-sm"
+          className="bg-hub-filter-surface text-hub-muted mb-5 rounded-2xl px-4 py-3.5 text-sm"
         >
           관심 공고를 불러오지 못했어요.
         </p>

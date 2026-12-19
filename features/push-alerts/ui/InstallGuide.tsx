@@ -9,7 +9,7 @@ export default function InstallGuide() {
   const { environment } = usePushDevice(null);
   if (environment !== PushEnvironment.NEEDS_INSTALL) return null;
   return (
-    <div className="bg-hub-filter-surface rounded-2xl p-5">
+    <div className="bg-hub-canvas rounded-2xl p-5">
       <PushEnvironmentGuide environment={environment} />
     </div>
   );

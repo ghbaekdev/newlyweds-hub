@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react';
 
+import { ApplicationStatus } from '@/entities/housing-notices/model/applicationStatus';
+
+import Badge from '@/shared/ui/Badge';
 import Button from '@/shared/ui/Button';
 
 type Props = {
@@ -9,7 +12,6 @@ type Props = {
   announceDate?: string | null;
   period?: string;
   facts?: string[];
-  backLink: ReactNode;
   saveControl?: ReactNode;
   shareControl?: ReactNode;
   /** 지도 화면이 이 공고를 보여줄 때 "지도에서 보기" */
@@ -30,7 +32,6 @@ export default function HousingNoticeHeader({
   announceDate,
   period,
   facts,
-  backLink,
   saveControl,
   shareControl,
   mapLink,
@@ -41,22 +42,38 @@ export default function HousingNoticeHeader({
   children,
 }: Props) {
   return (
-    <header id="notice-overview" className="mb-8 scroll-mt-4 sm:mb-10">
-      <div className="mb-5 sm:mb-7">{backLink}</div>
-      <p className="text-hub-muted mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm font-medium">
-        <strong className="text-hub-accent font-semibold">{status}</strong>
-        <span>{metadata}</span>
-        {announceDate && (
-          <span className="tabular-nums">공고일 {announceDate.replaceAll('-', '.')}</span>
-        )}
-      </p>
+    <header id="notice-overview" className="hub-card hub-card-body scroll-mt-4">
+      <div className="mb-3 flex items-start justify-between gap-4">
+        <p className="text-hub-subtle flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm sm:min-h-11">
+          <Badge tone={status === ApplicationStatus.OPEN ? 'blue' : 'neutral'}>{status}</Badge>
+          <span>{metadata}</span>
+          {announceDate && (
+            <span className="tabular-nums">공고일 {announceDate.replaceAll('-', '.')}</span>
+          )}
+        </p>
+        {/* 좁은 화면에서는 하단 막대(NoticeActionBar)가 대신한다. */}
+        <div className="flex shrink-0 items-center gap-2 max-sm:hidden">
+          {saveControl}
+          {shareControl}
+        </div>
+      </div>
       <h1 className="hub-page-heading">{title}</h1>
-      <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-2 text-sm">
+      <dl className="bg-hub-canvas mt-5 grid grid-cols-[4.5rem_1fr] gap-x-3 gap-y-1.5 rounded-2xl p-4 text-[0.9375rem] tabular-nums sm:px-6 sm:py-5 sm:text-base">
+        <dt className="text-hub-muted">신청 기간</dt>
+        <dd className="font-semibold">{period ?? '확인 필요'}</dd>
+        {facts && (
+          <>
+            <dt className="text-hub-muted">공급 조건</dt>
+            <dd>{facts.join(' · ')}</dd>
+          </>
+        )}
+      </dl>
+      <div className="mt-4 flex flex-wrap items-center gap-2 text-sm sm:mt-5 max-sm:[&>a]:grow max-sm:[&>a]:px-3 max-sm:[&>a]:whitespace-nowrap">
         {official && (
           <Button
             asChild
             variant="primary"
-            className="inline-flex min-h-11 items-center rounded-md px-4"
+            className="inline-flex min-h-13 items-center justify-center rounded-[0.875rem] px-7 max-sm:basis-full"
           >
             <a href={official.url} target="_blank" rel="noreferrer">
               {official.label}
@@ -70,27 +87,12 @@ export default function HousingNoticeHeader({
             href={pdfUrl}
             target="_blank"
             rel="noreferrer"
-            className="hub-source-link inline-flex min-h-11 items-center px-1"
+            className="text-hub-blue-ink inline-flex min-h-11 items-center px-3 font-bold hover:underline max-sm:hidden"
           >
             {pdfConverted ? 'PDF 변환본 보기' : '원문 보기'}
           </a>
         )}
-        {/* 줄이 바뀌어도 저장과 공유는 붙어 다닌다. */}
-        <div className="flex items-center gap-2">
-          {saveControl}
-          {shareControl}
-        </div>
       </div>
-      <dl className="mt-5 grid grid-cols-[4.5rem_1fr] gap-x-3 gap-y-1.5 tabular-nums">
-        <dt className="text-hub-muted">신청 기간</dt>
-        <dd className="font-semibold">{period ?? '확인 필요'}</dd>
-        {facts && (
-          <>
-            <dt className="text-hub-muted">공급 조건</dt>
-            <dd>{facts.join(' · ')}</dd>
-          </>
-        )}
-      </dl>
       {children}
     </header>
   );

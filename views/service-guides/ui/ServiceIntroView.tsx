@@ -30,34 +30,38 @@ const steps = [
   },
 ] as const;
 
-const headingClass = 'text-[1.625rem] leading-tight font-bold tracking-[-0.03em] sm:text-4xl';
-const bodyClass = 'text-hub-muted mt-4 leading-relaxed sm:text-[1.0625rem]';
-const splitClass = 'grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16';
+const headingClass = 'text-[1.375rem] leading-tight font-bold tracking-[-0.03em] sm:text-3xl';
+const bodyClass = 'text-hub-muted mt-3 leading-relaxed sm:text-[1.0625rem]';
+const splitClass =
+  'hub-card grid items-center p-5 sm:p-10 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-12';
 
 export default function ServiceIntroView() {
   return (
     <main className="hub-page">
-      <div className="hub-container grid gap-20 pt-10 pb-16 sm:gap-28 sm:pt-18 sm:pb-24">
+      <div className="hub-container hub-page-content grid gap-3 sm:gap-4">
         <section aria-labelledby="about-heading">
-          <div className="sm:text-center">
+          <div className="px-1 sm:pt-4 sm:text-center">
             <h1
               id="about-heading"
-              className="text-[2.125rem] leading-[1.18] font-bold tracking-[-0.04em] sm:text-[3.5rem]"
+              className="text-[2rem] leading-[1.2] font-extrabold tracking-[-0.04em] sm:text-[3.5rem]"
             >
               <span className="block">나에게 맞는 집,</span>
-              <span className="text-hub-accent block">놓치지 않도록.</span>
+              <span className="text-primary block">놓치지 않도록.</span>
             </h1>
-            <p className="text-hub-muted mt-5 text-[1.0625rem] leading-relaxed sm:text-xl">
+            <p className="text-hub-muted mt-3 text-base leading-relaxed sm:text-xl">
               임대·분양 공고를 한곳에 모으고, 우리 집 조건과 맞는지 비교해 드려요.
             </p>
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 sm:justify-center">
+            <div className="mt-6 grid gap-x-5 gap-y-1 sm:flex sm:items-center sm:justify-center">
               <NoticesLink />
-              <Link href="/guide" className="hub-source-link inline-flex min-h-11 items-center">
+              <Link
+                href="/guide"
+                className="text-hub-muted hover:text-hub-ink inline-flex min-h-11 items-center justify-center font-semibold"
+              >
                 이용 가이드 보기
               </Link>
             </div>
           </div>
-          <div className="mt-9 sm:mt-12">
+          <div className="mt-6 sm:mt-10">
             <ConditionMatchSample />
           </div>
         </section>
@@ -74,7 +78,7 @@ export default function ServiceIntroView() {
             <ul className="mt-5 grid gap-2.5">
               {noticePoints.map((point) => (
                 <li key={point} className="grid grid-cols-[1.25rem_1fr] gap-2.5 leading-relaxed">
-                  <Check aria-hidden="true" className="text-hub-accent mt-1 size-4.5" />
+                  <Check aria-hidden="true" className="text-primary mt-1 size-4.5" />
                   {point}
                 </li>
               ))}
@@ -94,7 +98,7 @@ export default function ServiceIntroView() {
             </p>
             <Link
               href="/map"
-              className="hub-source-link mt-3 inline-flex min-h-11 items-center font-semibold"
+              className="text-hub-blue-ink mt-3 inline-flex min-h-11 items-center font-bold hover:underline"
             >
               주택 지도 열기
             </Link>
@@ -113,7 +117,7 @@ export default function ServiceIntroView() {
             </p>
             <Link
               href="/calendar"
-              className="hub-source-link mt-3 inline-flex min-h-11 items-center font-semibold"
+              className="text-hub-blue-ink mt-3 inline-flex min-h-11 items-center font-bold hover:underline"
             >
               캘린더 열기
             </Link>
@@ -121,22 +125,22 @@ export default function ServiceIntroView() {
           <CalendarSample />
         </section>
 
-        <section aria-labelledby="about-start">
+        <section aria-labelledby="about-start" className="hub-card p-5 sm:p-10">
           <h2 id="about-start" className={headingClass}>
             이렇게 시작해요
           </h2>
-          <ol className="border-hub-line max-md:divide-hub-line mt-6 grid border-t max-md:divide-y md:mt-8 md:grid-cols-3 md:gap-10">
+          <ol className="mt-4 mb-3 grid gap-2 md:mt-6 md:grid-cols-3 md:gap-3">
             {steps.map(({ title, description }, index) => (
-              <li key={title} className="py-5">
-                <span className="text-hub-accent text-3xl font-bold tabular-nums">{index + 1}</span>
-                <h3 className="mt-2 text-lg font-bold tracking-tight">{title}</h3>
+              <li key={title} className="bg-hub-canvas rounded-2xl p-5">
+                <span className="text-primary text-2xl font-bold tabular-nums">{index + 1}</span>
+                <h3 className="mt-1 text-lg font-bold tracking-tight">{title}</h3>
                 <p className="text-hub-muted mt-1.5 leading-relaxed">{description}</p>
               </li>
             ))}
           </ol>
           <Link
             href="/guide"
-            className="hub-source-link inline-flex min-h-11 items-center font-semibold"
+            className="text-hub-blue-ink inline-flex min-h-11 items-center font-bold hover:underline"
           >
             이용 가이드에서 자세히 보기
           </Link>
@@ -144,12 +148,12 @@ export default function ServiceIntroView() {
 
         <section
           aria-labelledby="about-operator"
-          className="grid gap-5 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-16"
+          className="hub-card grid gap-2 p-5 sm:p-10 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12"
         >
-          <h2 id="about-operator" className="text-2xl font-bold tracking-tight">
+          <h2 id="about-operator" className="text-xl font-bold tracking-tight sm:text-2xl">
             운영 정보
           </h2>
-          <dl className="[&_dd]:text-hub-muted [&>div]:border-hub-line leading-relaxed [&_dt]:font-semibold [&>div]:grid [&>div]:gap-x-4 [&>div]:gap-y-1 [&>div]:border-t [&>div]:py-4 sm:[&>div]:grid-cols-[7rem_1fr]">
+          <dl className="[&_dd]:text-hub-muted [&>div]:border-hub-canvas leading-relaxed [&_dt]:font-semibold [&>div]:grid [&>div]:gap-x-4 [&>div]:gap-y-1 [&>div]:border-b [&>div]:py-4 [&>div]:last:border-b-0 sm:[&>div]:grid-cols-[7rem_1fr]">
             <div>
               <dt>운영</dt>
               <dd>
@@ -199,7 +203,7 @@ export default function ServiceIntroView() {
 
         <section
           aria-labelledby="about-closing"
-          className="bg-hub-filter-blue-surface flex flex-wrap items-center justify-between gap-x-8 gap-y-5 rounded-2xl p-6 sm:p-8"
+          className="bg-hub-filter-blue-surface flex flex-wrap items-center justify-between gap-x-8 gap-y-5 rounded-[1.25rem] p-6 sm:rounded-3xl sm:p-10"
         >
           <h2
             id="about-closing"
@@ -218,7 +222,7 @@ function NoticesLink() {
   return (
     <Link
       href="/housing"
-      className="bg-hub-accent inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 font-semibold text-white hover:bg-blue-800 motion-safe:transition-colors"
+      className="bg-primary hover:bg-primary-hover inline-flex min-h-13 items-center justify-center gap-2 rounded-[0.875rem] px-6 text-[1.0625rem] font-bold text-white motion-safe:transition-colors max-sm:w-full"
     >
       주택 공고 보기
       <ArrowRight aria-hidden="true" className="size-4 shrink-0" />

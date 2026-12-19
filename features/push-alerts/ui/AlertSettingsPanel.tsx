@@ -70,8 +70,8 @@ export default function AlertSettingsPanel({ settings, hasRegions, publicKey }: 
   }
 
   return (
-    <div className="grid gap-8">
-      <section aria-labelledby="alert-device" className="bg-hub-filter-surface rounded-2xl p-5">
+    <div className="grid gap-3 sm:gap-4">
+      <section aria-labelledby="alert-device" className="hub-card p-5 sm:p-7">
         <h2 id="alert-device" className="text-lg font-bold">
           {device.subscribed ? '이 기기에서 알림을 받고 있어요' : '마감 전에 알려드려요'}
         </h2>
@@ -88,13 +88,13 @@ export default function AlertSettingsPanel({ settings, hasRegions, publicKey }: 
                 variant={device.subscribed ? 'secondary' : 'primary'}
                 pending={device.pending}
                 onClick={toggleDevice}
-                className="min-h-12 cursor-pointer rounded-xl px-4 font-bold"
+                className="min-h-13 cursor-pointer rounded-[0.875rem] px-4 font-bold"
               >
                 {device.subscribed ? '이 기기에서 끄기' : '알림 켜기'}
               </Button>
               {!device.subscribed && <AlertConsentNote />}
               {device.subscribed && justEnabled && (
-                <div className="border-hub-line mt-1 grid gap-3 border-t pt-4">
+                <div className="border-hub-canvas mt-1 grid gap-3 border-t pt-4">
                   <p className="text-hub-muted text-sm leading-relaxed">
                     새 공고 소식은 {followChannel.name}에서도 받아볼 수 있어요.
                   </p>
@@ -109,23 +109,23 @@ export default function AlertSettingsPanel({ settings, hasRegions, publicKey }: 
       </section>
 
       {shown === undefined && (
-        <p role="status" className="text-hub-muted text-sm">
+        <p role="status" className="hub-card text-hub-muted p-5 text-sm sm:px-7">
           알림 설정을 불러오지 못했어요. 새로고침해 주세요.
         </p>
       )}
       {shown && (
-        <section aria-labelledby="alert-kinds">
-          <h2 id="alert-kinds" className="text-hub-muted mb-1 text-sm font-semibold">
+        <section aria-labelledby="alert-kinds" className="hub-card p-5 sm:p-7">
+          <h2 id="alert-kinds" className="mb-1 text-lg font-bold">
             받을 알림
           </h2>
-          <ul className="divide-hub-line divide-y">
+          <ul className="divide-hub-canvas divide-y">
             {kinds.map(({ kind, label, description }) => {
               const locked = kind === AlertKind.MATCHES && !hasRegions;
               const checked = shown[kind] && !locked;
               return (
                 <li key={kind} className="flex min-h-16 items-center justify-between gap-4 py-3">
                   <div>
-                    <label htmlFor={`alert-${kind}`} className="font-medium">
+                    <label htmlFor={`alert-${kind}`} className="font-semibold">
                       {label}
                     </label>
                     <p className="text-hub-muted mt-0.5 text-sm">

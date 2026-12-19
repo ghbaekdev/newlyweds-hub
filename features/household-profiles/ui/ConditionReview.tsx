@@ -19,7 +19,7 @@ export default function ConditionReview({ profile, patch, excluded, hasApplied, 
   return (
     <>
       {conditionGroupsFor(profile).map(({ title, steps }) => (
-        <section key={title} className="border-hub-line grid gap-2 border-b pb-3">
+        <section key={title} className="hub-card grid gap-1 px-5 py-3 sm:px-7 sm:py-4">
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-semibold">{title}</h2>
             <Button
@@ -44,7 +44,7 @@ export default function ConditionReview({ profile, patch, excluded, hasApplied, 
       ))}
       <ExcludedConditions labels={excluded} />
       {!Object.keys(patch ?? {}).length && (
-        <p className="text-hub-muted text-sm">
+        <p className="text-hub-muted px-1 text-sm">
           {hasApplied
             ? '바꾼 조건이 없어요. 적용한 조건은 그대로 유지돼요.'
             : '이전 질문에서 적용할 조건을 입력해 주세요.'}
@@ -57,7 +57,7 @@ export default function ConditionReview({ profile, patch, excluded, hasApplied, 
 export function ExcludedConditions({ labels }: { labels: string[] }) {
   if (!labels.length) return null;
   return (
-    <p role="status" className="bg-hub-soft rounded-lg p-3 text-sm">
+    <p role="status" className="hub-card p-5 text-sm sm:px-7">
       앞선 답변에 따라 적용에서 제외돼요. {labels.join(', ')}
     </p>
   );

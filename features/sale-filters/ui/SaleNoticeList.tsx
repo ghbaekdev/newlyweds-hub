@@ -1,5 +1,6 @@
 'use client';
 
+import { Check } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 
@@ -14,6 +15,7 @@ import Badge from '@/shared/ui/Badge';
 import Button from '@/shared/ui/Button';
 import FilterResetButton from '@/shared/ui/FilterResetButton';
 import SearchForm from '@/shared/ui/SearchForm';
+import SectionCard from '@/shared/ui/SectionCard';
 import Select, { SelectItem } from '@/shared/ui/Select';
 
 import { filterSales } from '../lib/filterSales';
@@ -69,11 +71,11 @@ export default function SaleNoticeList({ sales }: Props) {
   const showAd = visible.length >= LIST_AD_MIN_RESULTS;
   const adIndex = showAd ? LIST_AD_AFTER : visible.length;
   const rows = visible.map((sale) => (
-    <li key={sale.href} className="hub-row hover:bg-hub-row-hover focus-within:bg-hub-row-hover">
+    <li key={sale.href} className="hub-row">
       <Link
         href={`${sale.href}${view.size ? `?${view}` : ''}`}
         prefetch={false}
-        className="grid min-w-0 items-start gap-2 py-4 focus-visible:-outline-offset-2 lg:grid-cols-[minmax(0,1fr)_minmax(10rem,13rem)] lg:gap-x-5"
+        className="grid min-w-0 items-start gap-2 py-4 focus-visible:-outline-offset-2 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-x-5"
       >
         <SaleOverview sale={sale} />
       </Link>
@@ -81,53 +83,55 @@ export default function SaleNoticeList({ sales }: Props) {
   ));
 
   return (
-    <div className="grid min-w-0 gap-3">
-      <SearchForm
-        destinations={[{ href: PATH, title: '분양 공고 검색', label: '공고명, 지역 검색' }]}
-        query={filters.query}
-        className="hub-catalog-search"
-        appearance="soft"
-      />
-      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-        {fields.map(({ key, label, all, options }) => (
-          <Select
-            key={key}
-            aria-label={label}
-            appearance="filter"
-            highlighted={view.has(key)}
-            value={view.get(key) ?? ''}
-            onValueChange={(next) => changeView(key, next)}
+    <div className="hub-catalog">
+      <div className="hub-card grid gap-3 p-4 sm:gap-4 sm:px-8 sm:py-6">
+        <SearchForm
+          destinations={[{ href: PATH, title: '분양 공고 검색', label: '공고명, 지역 검색' }]}
+          query={filters.query}
+          appearance="soft"
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          {fields.map(({ key, label, all, options }) => (
+            <Select
+              key={key}
+              aria-label={label}
+              appearance="filter"
+              highlighted={view.has(key)}
+              value={view.get(key) ?? ''}
+              onValueChange={(next) => changeView(key, next)}
+            >
+              <SelectItem value="">{all}</SelectItem>
+              {options.map((option) => (
+                <SelectItem key={option} value={option}>
+                  {option}
+                </SelectItem>
+              ))}
+            </Select>
+          ))}
+          <Button
+            type="button"
+            aria-pressed={filters.newlywedOnly}
+            onClick={() => changeView('newlywed', filters.newlywedOnly ? '' : NEWLYWED_ON)}
+            className="bg-hub-filter-surface hover:bg-hub-filter-hover aria-pressed:bg-hub-filter-blue-surface aria-pressed:text-hub-filter-blue aria-pressed:hover:bg-hub-filter-blue-hover inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[0.625rem] px-3 text-sm font-semibold sm:px-3.5"
           >
-            <SelectItem value="">{all}</SelectItem>
-            {options.map((option) => (
-              <SelectItem key={option} value={option}>
-                {option}
-              </SelectItem>
-            ))}
-          </Select>
-        ))}
-        <Button
-          type="button"
-          aria-pressed={filters.newlywedOnly}
-          onClick={() => changeView('newlywed', filters.newlywedOnly ? '' : NEWLYWED_ON)}
-          className="bg-hub-filter-surface hover:bg-hub-filter-hover aria-pressed:bg-hub-filter-blue-surface aria-pressed:text-hub-filter-blue aria-pressed:hover:bg-hub-filter-blue-hover min-h-11 cursor-pointer rounded-[7px] px-2 text-base font-semibold sm:px-3 sm:text-sm"
-        >
-          신혼 물량 있는 공고만
-        </Button>
-        {filtered && <FilterResetButton onClick={resetFilters} />}
+            {filters.newlywedOnly && (
+              <Check aria-hidden="true" strokeWidth={3} className="size-3.5" />
+            )}
+            신혼 물량 있는 공고만
+          </Button>
+          {filtered && <FilterResetButton onClick={resetFilters} />}
+        </div>
       </div>
-      <section className="hub-catalog-results" aria-labelledby="sales-heading">
-        <div className="flex flex-wrap items-center justify-between gap-x-4">
-          <h2 id="sales-heading" className="hub-list-heading">
-            공고 목록{' '}
-            <span className="text-hub-muted text-sm font-medium tabular-nums" aria-live="polite">
-              {visible.length}건
-            </span>
-          </h2>
+      <SectionCard
+        id="sales-heading"
+        title="공고 목록"
+        count={visible.length}
+        unit="건"
+        action={
           <Select
             aria-label="공고 정렬"
             appearance="custom"
-            className="text-hub-muted hover:bg-hub-filter-surface min-h-11 rounded-md px-2 text-sm font-semibold [&_svg]:size-3"
+            className="text-hub-muted hover:bg-hub-filter-surface min-h-11 shrink-0 rounded-[0.625rem] px-2 text-sm font-semibold max-sm:-mr-2 [&_svg]:size-3"
             value={filters.sort}
             onValueChange={(value) => changeView('sort', value === SaleSort.LATEST ? '' : value)}
           >
@@ -136,10 +140,11 @@ export default function SaleNoticeList({ sales }: Props) {
               {filters.status === SaleStatus.CLOSED ? '최근마감순' : '마감임박순'}
             </SelectItem>
           </Select>
-        </div>
+        }
+      >
         {visible.length === 0 && (
           <div
-            className="border-hub-line grid justify-items-center gap-3 border-t px-4 py-12 text-center text-sm"
+            className="grid justify-items-center gap-3 px-4 py-12 text-center text-sm"
             role="status"
           >
             <p className="font-semibold">
@@ -151,7 +156,7 @@ export default function SaleNoticeList({ sales }: Props) {
               <Button
                 type="button"
                 variant="secondary"
-                className="min-h-11 cursor-pointer rounded-md px-4 font-semibold"
+                className="min-h-11 cursor-pointer rounded-xl px-4 font-semibold"
                 onClick={resetFilters}
               >
                 필터 초기화
@@ -166,7 +171,7 @@ export default function SaleNoticeList({ sales }: Props) {
           className={cn('border-hub-line border-t py-4', !showAd && 'hidden')}
         />
         <ul className="hub-results empty:hidden">{rows.slice(adIndex)}</ul>
-      </section>
+      </SectionCard>
     </div>
   );
 }
@@ -185,7 +190,7 @@ function SaleOverview({ sale }: SaleOverviewProps) {
             </Badge>
           )}
         </h3>
-        <p className="text-hub-muted text-sm tabular-nums">
+        <p className="text-hub-subtle text-sm tabular-nums">
           {[
             sale.kind,
             sale.location,
@@ -199,15 +204,17 @@ function SaleOverview({ sale }: SaleOverviewProps) {
         {sale.marks.length > 0 && (
           <p className="mt-1 flex flex-wrap gap-1.5">
             {sale.marks.map((mark) => (
-              <Badge key={mark} tone="accent">
+              <Badge key={mark} tone="blue">
                 {mark}
               </Badge>
             ))}
           </p>
         )}
       </div>
-      <div className="text-hub-muted flex flex-wrap gap-x-2 gap-y-0.5 text-sm tabular-nums">
-        <span className="text-hub-ink w-full font-semibold">{sale.status}</span>
+      <div className="text-hub-muted flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm tabular-nums lg:self-center">
+        <span className="flex lg:w-full">
+          <Badge tone={sale.status === SaleStatus.OPEN ? 'blue' : 'neutral'}>{sale.status}</Badge>
+        </span>
         {sale.schedule.map((text) => (
           <span key={text}>{text}</span>
         ))}

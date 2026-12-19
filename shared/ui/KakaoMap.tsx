@@ -51,7 +51,7 @@ const DEFAULT_LEVEL = 8;
 const OverlayZ = { MUTED: 1, DEFAULT: 2, CLUSTER: 3, ACTIVE: 4 } as const;
 
 const CLUSTER_CLASS =
-  'bg-hub-accent relative grid size-10 place-items-center rounded-full text-sm font-bold text-white tabular-nums shadow-[0_0_0_6px_rgb(32_75_197/0.18)]';
+  'bg-primary relative grid size-10 place-items-center rounded-full text-sm font-bold text-white tabular-nums shadow-[0_0_0_6px_rgb(49_130_246/0.2)]';
 
 function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -187,7 +187,7 @@ export default function KakaoMap({
             <Button
               type="button"
               variant="secondary"
-              className="min-h-11 rounded-lg px-4 text-sm font-semibold"
+              className="min-h-11 rounded-xl px-4 text-sm font-semibold"
               onClick={() => setAttempt((count) => count + 1)}
             >
               다시 시도
@@ -260,7 +260,7 @@ export default function KakaoMap({
       )}
 
       {ready && interactive && (
-        <div className="border-hub-line absolute top-3 right-3 z-10 flex flex-col overflow-hidden rounded-lg border bg-white shadow-[0_1px_5px_rgb(25_31_40/0.12)]">
+        <div className="absolute top-3 right-3 z-10 flex flex-col overflow-hidden rounded-[0.875rem] bg-white shadow-[0_2px_8px_rgb(25_31_40/0.14)]">
           <ZoomButton label="지도 확대" onClick={() => zoomBy(-1)}>
             <Plus aria-hidden="true" className="size-5" />
           </ZoomButton>

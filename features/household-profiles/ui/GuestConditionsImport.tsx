@@ -32,7 +32,7 @@ type Props = {
 type Result = Awaited<ReturnType<typeof resolveGuestConditions>>;
 
 const optionClass =
-  'bg-hub-filter-surface has-checked:bg-hub-filter-blue-surface has-focus-visible:outline-ring grid cursor-pointer gap-3 rounded-xl p-4 has-checked:shadow-[inset_0_0_0_2px_var(--color-hub-filter-blue)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 motion-safe:transition-colors';
+  'hub-card has-focus-visible:outline-ring grid cursor-pointer gap-3 p-5 sm:px-7 has-checked:shadow-[inset_0_0_0_2px_var(--color-primary)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 motion-safe:transition-shadow';
 
 export default function GuestConditionsImport({ guest, account, draft, next, resumePath }: Props) {
   const router = useRouter();
@@ -94,7 +94,7 @@ export default function GuestConditionsImport({ guest, account, draft, next, res
 
   return (
     <form
-      className="flex flex-1 flex-col"
+      className="flex flex-1 flex-col gap-6"
       onSubmit={(event) => {
         event.preventDefault();
         const choice = choosing ? picked : GuestImportChoice.IMPORT;
@@ -103,19 +103,20 @@ export default function GuestConditionsImport({ guest, account, draft, next, res
     >
       <FieldSet
         disabled={pending || Boolean(state?.signedOut)}
-        className="flex flex-1 flex-col gap-6"
+        // 배치는 form에 맡긴다. fieldset은 안쪽 높이를 늘리지 못한다.
+        className="contents"
       >
-        <header className="-mx-5 flex h-14 items-center justify-end px-2">
+        <header className="-mx-4 flex h-14 items-center justify-end px-2">
           <Link
             href={next}
-            className="text-hub-accent hover:bg-hub-row-hover focus-visible:outline-ring inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold focus-visible:outline-2"
+            className="text-hub-blue-ink hover:bg-hub-filter-hover focus-visible:outline-ring inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold focus-visible:outline-2"
           >
             나중에 정하기
           </Link>
         </header>
         <div className="grid gap-5 pt-2">
-          <div className="grid gap-2">
-            <h1 className="text-[1.625rem] leading-snug font-bold tracking-tight text-balance">
+          <div className="grid gap-2 px-1">
+            <h1 className="text-[1.625rem] leading-snug font-extrabold tracking-[-0.03em] text-balance">
               {title}
             </h1>
             <p className="text-hub-muted leading-relaxed">{lead}</p>
@@ -131,10 +132,10 @@ export default function GuestConditionsImport({ guest, account, draft, next, res
                       value={choice}
                       checked={picked === choice}
                       onChange={() => setPicked(choice)}
-                      className="accent-hub-filter-blue size-5 shrink-0"
+                      className="accent-primary size-5 shrink-0"
                     />
                     <span className="grid">
-                      <span className="font-semibold">{label}</span>
+                      <span className="text-[1.0625rem] font-bold">{label}</span>
                       <span className="text-hub-muted text-sm">{note}</span>
                     </span>
                   </span>
@@ -145,17 +146,21 @@ export default function GuestConditionsImport({ guest, account, draft, next, res
                   />
                 </label>
               ))}
-              <p className="text-hub-muted text-sm">서로 다른 답변만 보여 드려요.</p>
+              <p className="text-hub-muted px-1 text-sm">서로 다른 답변만 보여 드려요.</p>
             </div>
           ) : guest ? (
-            <ConditionAnswers profile={guest} answeredOnly emptyLabel="입력한 조건 없음" />
+            <div className="hub-card px-5 py-3 sm:px-7">
+              <ConditionAnswers profile={guest} answeredOnly emptyLabel="입력한 조건 없음" />
+            </div>
           ) : (
-            <ConditionAnswers
-              profile={draft}
-              steps={[...conditionQuestions.keys()]}
-              changes={draft ?? {}}
-              emptyLabel="입력한 답변 없음"
-            />
+            <div className="hub-card px-5 py-3 sm:px-7">
+              <ConditionAnswers
+                profile={draft}
+                steps={[...conditionQuestions.keys()]}
+                changes={draft ?? {}}
+                emptyLabel="입력한 답변 없음"
+              />
+            </div>
           )}
         </div>
         {state?.error && (
@@ -163,18 +168,18 @@ export default function GuestConditionsImport({ guest, account, draft, next, res
             {state.error}
           </p>
         )}
-        <div className="border-hub-line sticky bottom-0 z-10 -mx-5 mt-auto grid gap-2 border-t bg-white px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="sticky bottom-0 z-10 -mx-4 mt-auto grid gap-2 rounded-t-[1.25rem] bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-1px_0_var(--color-hub-line)] md:bottom-4 md:mx-0 md:mb-4 md:rounded-3xl md:px-8 md:pt-4 md:pb-4 md:shadow-[0_0_0_1rem_var(--color-hub-canvas)]">
           {!choosing && (
             <p className="text-hub-muted text-sm">
               {guest ? '저장하지 않으면' : '지우면'} 이 브라우저에 담아 둔 답변은 사라져요.
             </p>
           )}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 md:justify-end">
             {!choosing && (
               <Button
                 type="button"
                 variant="secondary"
-                className="min-h-12 shrink-0 rounded-xl px-4 text-sm font-semibold enabled:cursor-pointer"
+                className="min-h-13 shrink-0 rounded-[0.875rem] px-5 font-semibold enabled:cursor-pointer"
                 pending={requested === GuestImportChoice.DISCARD}
                 onClick={() => void resolve(GuestImportChoice.DISCARD)}
               >
@@ -184,7 +189,7 @@ export default function GuestConditionsImport({ guest, account, draft, next, res
             <Button
               type="submit"
               variant="primary"
-              className="min-h-12 w-full rounded-xl"
+              className="min-h-13 w-full rounded-[0.875rem] px-6 enabled:cursor-pointer md:w-auto md:min-w-48"
               disabled={choosing && !picked}
               pending={choosing ? pending : importing}
             >
@@ -206,7 +211,11 @@ export default function GuestConditionsImport({ guest, account, draft, next, res
         </div>
       </FieldSet>
       {state?.signedOut && (
-        <Button asChild variant="secondary" className="mt-2 min-h-11">
+        <Button
+          asChild
+          variant="secondary"
+          className="mb-4 flex min-h-12 items-center justify-center rounded-[0.875rem] bg-white font-semibold"
+        >
           <Link href={loginPath(next)}>다시 로그인</Link>
         </Button>
       )}

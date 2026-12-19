@@ -20,7 +20,7 @@ type Props = {
 /** 지도 화면 왼쪽(모바일은 시트)의 공고 목록. 줄 전체가 버튼이다. */
 export default function MapNoticeList({ entries, today, hovered, onHover, onSelect }: Props) {
   return (
-    <ul className="divide-hub-line border-hub-line divide-y border-t">
+    <ul className="divide-hub-canvas divide-y md:px-2">
       {entries.map(({ notice }) => {
         const timing = noticeTiming(notice, today);
         const [first, second] = describeMapNotice(notice);
@@ -36,16 +36,23 @@ export default function MapNoticeList({ entries, today, hovered, onHover, onSele
               onFocus={() => onHover(notice.key)}
               onBlur={() => onHover(null)}
               className={cn(
-                'hover:bg-hub-row-hover focus-visible:bg-hub-row-hover block w-full cursor-pointer px-5 py-3.5 text-left focus-visible:-outline-offset-2',
-                hovered === notice.key && 'bg-hub-row-hover',
+                'hover:bg-hub-card-hover focus-visible:bg-hub-card-hover block w-full cursor-pointer px-5 py-3.5 text-left focus-visible:-outline-offset-2 md:rounded-2xl md:px-3',
+                hovered === notice.key && 'bg-hub-card-hover',
               )}
             >
-              <span className="text-hub-filter-blue mb-1 flex gap-2 text-[13px] font-bold tabular-nums">
+              <span className="text-hub-filter-blue mb-1 flex min-h-6 items-center justify-between gap-2 text-[13px] font-bold tabular-nums">
                 <span>
                   {notice.kind} · {notice.status}
                 </span>
                 {timing && (
-                  <span className={timing.urgent ? 'text-hub-urgent' : undefined}>
+                  <span
+                    className={cn(
+                      'rounded-lg px-2 py-0.5',
+                      timing.urgent
+                        ? 'bg-hub-urgent-surface text-hub-urgent-ink'
+                        : 'bg-hub-filter-blue-surface',
+                    )}
+                  >
                     {timing.text}
                   </span>
                 )}
@@ -61,7 +68,7 @@ export default function MapNoticeList({ entries, today, hovered, onHover, onSele
               )}
               {station && <StationLine station={station} compact className="mt-1.5" />}
               {notice.conditionLabel && (
-                <span className="bg-hub-filter-blue-surface text-hub-filter-blue mt-1.5 inline-block rounded px-1.5 py-0.5 text-xs font-bold">
+                <span className="bg-hub-filter-blue-surface text-hub-filter-blue mt-1.5 inline-block rounded-md px-1.5 py-0.5 text-xs font-bold">
                   {notice.conditionLabel}
                 </span>
               )}

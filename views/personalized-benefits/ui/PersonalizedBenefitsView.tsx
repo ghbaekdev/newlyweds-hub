@@ -42,7 +42,7 @@ export const benefitGroupTabs = [
   [BenefitGroup.LIFE, '생활'],
 ] as const;
 
-const actionLink = 'text-hub-accent font-semibold underline underline-offset-4';
+const actionLink = 'text-hub-blue-ink font-bold hover:underline';
 
 export default function PersonalizedBenefitsView({
   candidates,
@@ -58,20 +58,17 @@ export default function PersonalizedBenefitsView({
 
   return (
     <main className="hub-page">
-      <div className="hub-reading hub-page-content">
-        <div className="max-w-3xl">
-          <Link
-            href="/benefits"
-            className="text-hub-accent -mt-2 mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold hover:underline"
-          >
-            <ArrowLeft size={16} aria-hidden="true" /> 전체 지원 혜택
-          </Link>
-          <PageHeading title="우리 집에 맞는 혜택" description={personalizedBenefitsDescription} />
-          <section
-            aria-labelledby="benefit-region"
-            className="border-hub-line space-y-3 border-y py-4"
-          >
-            <h2 id="benefit-region" className="font-bold">
+      <div className="hub-container hub-page-content sm:pt-6">
+        <Link
+          href="/benefits"
+          className="text-hub-blue-ink mb-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-[0.9375rem] font-semibold hover:underline"
+        >
+          <ArrowLeft size={16} aria-hidden="true" /> 전체 지원 혜택
+        </Link>
+        <PageHeading title="우리 집에 맞는 혜택" description={personalizedBenefitsDescription} />
+        <div className="grid items-start gap-3 sm:gap-4 lg:grid-cols-[21rem_minmax(0,1fr)]">
+          <section aria-labelledby="benefit-region" className="hub-card space-y-3 p-5 sm:p-7">
+            <h2 id="benefit-region" className="text-lg font-bold tracking-tight sm:text-xl">
               확인할 지역
             </h2>
             {accountState === BenefitAccountState.GUEST && (
@@ -89,19 +86,21 @@ export default function PersonalizedBenefitsView({
               </p>
             )}
             {accountState === BenefitAccountState.ACTIVE && (
-              <div className="space-y-2 text-sm">
+              <div className="grid gap-3 text-[0.9375rem]">
                 {profileError && <p role="status">가구 조건을 불러오지 못했어요.</p>}
                 {!profile && !profileError && (
                   <p>가구 프로필을 저장하면 지역 혜택도 확인할 수 있어요.</p>
                 )}
                 {profile && (
-                  <dl className="text-hub-muted flex flex-wrap gap-x-4 gap-y-1">
+                  <dl className="grid gap-2">
                     {addresses.map(({ role, province, district }) => (
-                      <div key={role} className="flex gap-1.5">
-                        <dt className="font-semibold">
+                      <div key={role} className="flex justify-between gap-4">
+                        <dt className="text-hub-subtle">
                           {role === 'applicant' ? '신청인' : '배우자'}
                         </dt>
-                        <dd>{[province, district].filter(Boolean).join(' ') || '주소 미입력'}</dd>
+                        <dd className="text-right font-semibold">
+                          {[province, district].filter(Boolean).join(' ') || '주소 미입력'}
+                        </dd>
                       </div>
                     ))}
                   </dl>
@@ -112,9 +111,12 @@ export default function PersonalizedBenefitsView({
               </div>
             )}
             {!!profile?.desired_regions.length && (
-              <form action={personalizedBenefitsPath} className="flex flex-wrap items-end gap-2">
+              <form
+                action={personalizedBenefitsPath}
+                className="border-hub-canvas grid gap-2 border-t pt-4"
+              >
                 {group && <input type="hidden" name="group" value={group} />}
-                <div className="grid min-w-44 gap-1.5 text-sm font-semibold">
+                <div className="grid gap-1.5 text-sm font-semibold">
                   <span aria-hidden="true">결과에 적용할 지역</span>
                   <FormSelect name="moveTo" defaultValue={region} aria-label="결과에 적용할 지역">
                     <SelectItem value="">현재 거주지</SelectItem>
@@ -125,14 +127,18 @@ export default function PersonalizedBenefitsView({
                     ))}
                   </FormSelect>
                 </div>
-                <Button type="submit" variant="primary" className="min-h-11 rounded-lg px-4">
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  className="min-h-13 cursor-pointer rounded-xl px-4 font-semibold"
+                >
                   지역 적용
                 </Button>
               </form>
             )}
           </section>
-          <section aria-labelledby="benefit-results" className="mt-7">
-            <h2 id="benefit-results" className="text-xl font-bold">
+          <section aria-labelledby="benefit-results" className="hub-card p-5 sm:p-7">
+            <h2 id="benefit-results" className="text-lg font-bold tracking-tight sm:text-xl">
               {region ? `${region.replace('|', ' ')} · 이사 후 검토` : '현재 조건의 혜택'}
             </h2>
             {region && (
@@ -140,14 +146,14 @@ export default function PersonalizedBenefitsView({
                 전입, 연속 거주 기간 등 이사 후 충족해야 할 조건은 공식 안내에서 확인하세요.
               </p>
             )}
-            <nav aria-label="혜택 유형" className="my-3 flex flex-wrap gap-2">
+            <nav aria-label="혜택 유형" className="mt-4 mb-1 flex flex-wrap gap-2">
               {benefitGroupTabs.map(([value, label]) => (
                 <Link
                   key={value}
                   href={personalizedBenefitsUrl(value, region)}
                   prefetch={false}
                   aria-current={group === value ? 'page' : undefined}
-                  className="text-hub-muted hover:bg-hub-row-hover aria-[current]:border-hub-accent aria-[current]:text-hub-accent inline-flex min-h-11 items-center border-b-2 border-transparent px-3 text-sm font-semibold"
+                  className="bg-hub-filter-surface text-hub-muted hover:bg-hub-filter-hover aria-[current]:bg-hub-ink inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold aria-[current]:font-bold aria-[current]:text-white"
                 >
                   {label}
                 </Link>

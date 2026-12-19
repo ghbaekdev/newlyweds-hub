@@ -53,7 +53,7 @@ export default function HousingBenefitResults({
               ? '현재 공고 일정이나 최신 조건을 확인하는 동안 혜택 후보를 보여드려요.'
               : '선택한 공급 지역과 주택 조건으로 지원 후보를 확인해요.'}
       </p>
-      <div className="border-hub-line space-y-3 rounded-lg border bg-white p-3 sm:p-4">
+      <div className="bg-hub-canvas space-y-3 rounded-2xl p-4 sm:p-5 [&_.hub-field]:bg-white">
         <p className="text-hub-muted text-sm">
           {kind === MyhomeKind.RENT ? '임대' : '분양'} 주택
           {region && ` · ${region.replace('|', ' ')}`}
@@ -74,7 +74,11 @@ export default function HousingBenefitResults({
                 ))}
               </FormSelect>
             </div>
-            <Button type="submit" variant="primary" className="min-h-11 rounded-md px-4">
+            <Button
+              type="submit"
+              variant="primary"
+              className="min-h-13 cursor-pointer rounded-xl px-5 text-base"
+            >
               지역 적용
             </Button>
           </form>
@@ -112,7 +116,11 @@ export default function HousingBenefitResults({
                 ))}
               </FormSelect>
             </div>
-            <Button type="submit" variant="primary" className="min-h-11 rounded-md px-4">
+            <Button
+              type="submit"
+              variant="primary"
+              className="min-h-13 cursor-pointer rounded-xl px-5 text-base"
+            >
               주택형 적용
             </Button>
           </form>

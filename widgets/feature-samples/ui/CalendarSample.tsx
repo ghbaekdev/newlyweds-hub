@@ -64,7 +64,7 @@ export default function CalendarSample() {
       <div
         role="img"
         aria-label="공고의 접수 기간이 날짜에 표시되고, 관심 공고에는 별이 붙은 달력"
-        className="border-hub-line overflow-hidden rounded-xl border bg-white tabular-nums"
+        className="overflow-hidden rounded-xl bg-white tabular-nums"
       >
         <div className="text-hub-muted grid grid-cols-7 py-1.5 text-center text-xs font-semibold">
           {WEEKDAYS.map((weekday) => (
@@ -72,7 +72,7 @@ export default function CalendarSample() {
           ))}
         </div>
         {weeks.map(({ days, bars }) => (
-          <div key={days[0].date} className="border-hub-line border-t lg:pb-3">
+          <div key={days[0].date} className="border-hub-canvas border-t lg:pb-3">
             <div className="grid grid-cols-7">
               {days.map(({ date, opens, closes, saved }) => (
                 <div
@@ -82,7 +82,7 @@ export default function CalendarSample() {
                   <span
                     className={cn(
                       'relative grid size-7 place-items-center rounded-full text-sm',
-                      date === today && 'bg-hub-accent text-white',
+                      date === today && 'bg-primary text-white',
                     )}
                   >
                     {date}
@@ -101,7 +101,7 @@ export default function CalendarSample() {
                   key={title}
                   className={cn(
                     'mx-1 mb-1 flex min-w-0 items-center gap-1.5 rounded-md px-1.5 text-[0.8125rem] font-semibold',
-                    saved ? 'bg-hub-accent text-white' : toneClass[tone].surface,
+                    saved ? 'bg-primary-hover text-white' : toneClass[tone].surface,
                     place,
                   )}
                 >

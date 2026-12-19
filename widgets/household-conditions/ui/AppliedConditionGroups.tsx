@@ -14,13 +14,13 @@ import type { HouseholdProfile } from '@/entities/household-profiles/model/types
 type Props = { household: HouseholdProfile | null | undefined; draftVersion?: string | null };
 
 const primaryLinkClass =
-  'bg-primary hover:bg-primary-hover focus-visible:outline-ring grid min-h-12 place-items-center rounded-xl px-4 font-semibold sm:justify-self-start sm:px-8 text-white focus-visible:outline-2 focus-visible:outline-offset-2';
+  'bg-primary hover:bg-primary-hover focus-visible:outline-ring mt-1 grid min-h-13 place-items-center rounded-[0.875rem] px-4 font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2';
 
-/** 진행 카드와 묶음별 조건 목록. 줄을 누르면 그 질문만 고친다. */
+/** 진행 카드와 묶음별 조건 카드. 넓은 화면에서 MyPageTabs의 두 칸에 나뉘어 놓인다. 줄을 누르면 그 질문만 고친다. */
 export default function AppliedConditionGroups({ household, draftVersion }: Props) {
   if (household === undefined) {
     return (
-      <p role="status" className="text-hub-muted text-sm">
+      <p role="status" className="hub-card text-hub-muted p-5 text-sm sm:p-7">
         적용된 조건을 불러오지 못했어요. 새로고침해 주세요.
       </p>
     );
@@ -36,12 +36,14 @@ export default function AppliedConditionGroups({ household, draftVersion }: Prop
   const missing = groups.find((group) => !filled.includes(group));
 
   return (
-    <div className="grid gap-7">
+    <>
+      <h2 className="sr-only">내 조건</h2>
       <section
+        id="household-conditions"
         aria-labelledby="condition-progress"
-        className="bg-hub-filter-blue-surface grid gap-3 rounded-2xl p-5"
+        className="hub-card grid scroll-mt-6 gap-3 p-5 sm:p-7"
       >
-        <p className="text-hub-filter-blue text-sm font-semibold tabular-nums">
+        <p className="text-hub-blue-ink text-sm font-bold tabular-nums">
           {filled.length} / {groups.length} 묶음 입력
         </p>
         <h3 id="condition-progress" className="text-lg leading-snug font-bold text-balance">
@@ -59,10 +61,10 @@ export default function AppliedConditionGroups({ household, draftVersion }: Prop
           aria-valuemin={0}
           aria-valuenow={filled.length}
           aria-valuemax={groups.length}
-          className="h-1.5 overflow-hidden rounded-full bg-white"
+          className="bg-hub-canvas h-1.5 overflow-hidden rounded-full"
         >
           <div
-            className="bg-hub-accent h-full rounded-full"
+            className="bg-primary h-full rounded-full"
             style={{ width: `${(100 * filled.length) / Math.max(groups.length, 1)}%` }}
           />
         </div>
@@ -76,40 +78,45 @@ export default function AppliedConditionGroups({ household, draftVersion }: Prop
           </p>
         )}
       </section>
-      {household &&
-        groups.map(({ title, rows }) => (
-          <section key={title} aria-label={title}>
-            {/* 질문 하나뿐인 묶음은 줄 이름이 곧 묶음 이름이라 머리글을 생략한다. */}
-            {!(rows.length === 1 && conditionQuestions[rows[0].step].label === title) && (
-              <h3 className="text-hub-muted mb-1 text-sm font-semibold">{title}</h3>
-            )}
-            <ul className="divide-hub-line divide-y">
-              {rows.map(({ step, line }) => (
-                <li key={step}>
-                  <Link
-                    href={`/my-page/conditions?item=${step}`}
-                    className="hover:bg-hub-row-hover focus-visible:outline-ring -mx-2 grid min-h-14 grid-cols-[1fr_auto] items-center gap-3 rounded-lg px-2 py-2.5 focus-visible:outline-2"
-                  >
-                    <span className="min-w-0">
-                      <span className="block font-medium">{conditionQuestions[step].label}</span>
-                      <span
-                        className={
-                          line
-                            ? 'text-hub-muted block text-sm wrap-anywhere'
-                            : 'text-hub-control block text-sm'
-                        }
-                      >
-                        {line ?? '입력 안 함'}
+      {household && (
+        <div className="grid gap-3 sm:gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          {groups.map(({ title, rows }) => (
+            <section key={title} aria-label={title} className="hub-card px-5 py-3 sm:px-7 sm:py-4">
+              {/* 질문 하나뿐인 묶음은 줄 이름이 곧 묶음 이름이라 머리글을 생략한다. */}
+              {!(rows.length === 1 && conditionQuestions[rows[0].step].label === title) && (
+                <h3 className="pt-2 pb-1 font-bold">{title}</h3>
+              )}
+              <ul className="divide-hub-canvas divide-y">
+                {rows.map(({ step, line }) => (
+                  <li key={step}>
+                    <Link
+                      href={`/my-page/conditions?item=${step}`}
+                      className="hover:bg-hub-card-hover focus-visible:outline-ring -mx-2 grid min-h-14 grid-cols-[1fr_auto] items-center gap-3 rounded-xl px-2 py-3 focus-visible:outline-2"
+                    >
+                      <span className="min-w-0">
+                        <span className="block font-semibold">
+                          {conditionQuestions[step].label}
+                        </span>
+                        <span
+                          className={
+                            line
+                              ? 'text-hub-muted block text-sm wrap-anywhere'
+                              : 'text-hub-subtle block text-sm'
+                          }
+                        >
+                          {line ?? '입력 안 함'}
+                        </span>
                       </span>
-                    </span>
-                    <ChevronRight aria-hidden="true" className="text-hub-control/60 size-5" />
-                    <span className="sr-only">수정</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-    </div>
+                      <ChevronRight aria-hidden="true" className="text-hub-control/60 size-5" />
+                      <span className="sr-only">수정</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
+    </>
   );
 }

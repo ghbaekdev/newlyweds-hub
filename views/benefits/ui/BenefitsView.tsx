@@ -17,7 +17,7 @@ export default function BenefitsView({ children }: Props) {
             <Button
               asChild
               variant="default"
-              className="bg-hub-filter-blue-surface text-hub-filter-blue hover:bg-hub-filter-blue-hover inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold"
+              className="bg-hub-filter-blue-surface text-hub-filter-blue hover:bg-hub-filter-blue-hover inline-flex min-h-12 items-center rounded-[0.875rem] px-4.5 text-[0.9375rem] font-bold"
             >
               <Link href={personalizedBenefitsPath} prefetch={false}>
                 우리 집에 맞는 혜택
@@ -25,7 +25,7 @@ export default function BenefitsView({ children }: Props) {
             </Button>
             <Link
               href="/benefits/raw"
-              className="hub-source-link inline-flex min-h-11 items-center text-sm"
+              className="text-hub-muted hover:text-hub-ink inline-flex min-h-11 items-center text-[0.9375rem] font-medium"
             >
               보조금24 원본 탐색
             </Link>

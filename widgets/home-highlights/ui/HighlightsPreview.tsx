@@ -8,6 +8,7 @@ import { SaleStatus } from '@/entities/sale-notices/model/types';
 
 import { cn } from '@/shared/lib/cn';
 import Badge from '@/shared/ui/Badge';
+import SectionCard from '@/shared/ui/SectionCard';
 
 import { highlightDateLabel } from '../lib/highlightDateLabel';
 import {
@@ -35,16 +36,15 @@ const lists = [
   { href: '/housing/sales', label: '분양 공고 모두 보기' },
 ];
 
-/** 섹션 아래에 더 보기 링크가 없을 때 목록으로 가는 길 */
+const moreClass =
+  'text-hub-muted hover:text-hub-ink inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4';
+
+/** 카드 아래에 더 보기 링크가 없을 때 목록으로 가는 길 */
 function ListLinks() {
   return (
-    <nav aria-label="공고 목록" className="flex flex-wrap gap-x-6">
+    <nav aria-label="공고 목록" className="flex flex-wrap gap-x-6 px-1">
       {lists.map(({ href, label }) => (
-        <Link
-          key={href}
-          href={href}
-          className="hub-source-link inline-flex min-h-11 items-center text-sm font-semibold"
-        >
+        <Link key={href} href={href} className={moreClass}>
           {label}
         </Link>
       ))}
@@ -75,26 +75,25 @@ const sections = {
 
 export default function HighlightsPreview({ groups, partial }: Props) {
   const missing = partial && (
-    <p role="status" className="text-hub-muted text-sm">
+    <p role="status" className="text-hub-muted px-1 text-sm">
       일부 공고를 불러오지 못했어요. 임대·분양 목록에서 다시 확인해 주세요.
     </p>
   );
 
   if (!groups?.length) {
     return (
-      <section aria-labelledby="hub-notices" className="min-w-0">
-        <h2 id="hub-notices" className="hub-list-heading border-hub-line hub-row -mx-3 border-b">
-          주택 공고
-        </h2>
-        <p className="text-hub-muted py-4 text-sm">
+      <SectionCard id="hub-notices" title="주택 공고" className="pb-3">
+        <p className="text-hub-muted py-2 text-sm sm:px-5">
           {!groups
             ? '공고를 불러오지 못했습니다.'
             : partial
               ? '일부 공고를 불러오지 못했어요. 불러온 공고 중에는 이번 주에 마감하거나 시작하는 공고가 없어요.'
               : '이번 주에 마감하거나 시작하는 공고가 없어요.'}
         </p>
-        <ListLinks />
-      </section>
+        <div className="sm:px-4">
+          <ListLinks />
+        </div>
+      </SectionCard>
     );
   }
 
@@ -105,15 +104,8 @@ export default function HighlightsPreview({ groups, partial }: Props) {
       const { title, rentals, sales } = sections[section];
       const rest = total - items.length;
       return (
-        <section key={section} aria-labelledby={`hub-${section}`} className="min-w-0">
-          <h2
-            id={`hub-${section}`}
-            className="hub-list-heading border-hub-line hub-row -mx-3 border-b"
-          >
-            {title}
-            <span className="text-hub-muted text-sm font-medium tabular-nums">{total}건</span>
-          </h2>
-          <ul className="divide-hub-line -mx-3 divide-y">
+        <SectionCard key={section} id={`hub-${section}`} title={title} count={total}>
+          <ul className="max-sm:divide-hub-canvas max-sm:divide-y">
             {items.map((item) => (
               <li key={item.key}>
                 <HighlightRow section={section} item={item} />
@@ -121,17 +113,17 @@ export default function HighlightsPreview({ groups, partial }: Props) {
             ))}
           </ul>
           {rest > 0 && (
-            <p className="border-hub-line text-hub-muted flex flex-wrap items-center gap-x-4 border-t text-sm">
+            <p className="border-hub-canvas text-hub-subtle flex flex-wrap items-center gap-x-4 border-t text-sm sm:mx-5 sm:mt-1">
               <span className="tabular-nums">외 {rest}건</span>
-              <Link href={rentals} className="hub-source-link inline-flex min-h-11 items-center">
+              <Link href={rentals} className={moreClass}>
                 임대 공고 보기
               </Link>
-              <Link href={sales} className="hub-source-link inline-flex min-h-11 items-center">
+              <Link href={sales} className={moreClass}>
                 분양 공고 보기
               </Link>
             </p>
           )}
-        </section>
+        </SectionCard>
       );
     }),
     ...(overflowing ? [] : [<ListLinks key="lists" />]),
@@ -141,6 +133,15 @@ export default function HighlightsPreview({ groups, partial }: Props) {
 
 type RowProps = { section: HighlightSection; item: HomeHighlight };
 
+/** 날짜 칩의 색. 마감이 코앞이면 붉게, 그 밖의 마감은 파랗게, 시작과 공고일은 회색으로 둔다. */
+function dateTone(section: HighlightSection, days: number) {
+  if (section !== HighlightSection.CLOSING) return 'bg-hub-canvas text-hub-muted';
+  return days <= URGENT_DAYS
+    ? 'bg-hub-urgent-surface text-hub-urgent-ink'
+    : 'bg-hub-filter-blue-surface text-hub-blue-ink';
+}
+
+/** 좁은 화면에서는 날짜 칩이 오른쪽에, 넓은 화면에서는 맨 앞 칸에 놓인다. */
 function HighlightRow({ section, item }: RowProps) {
   const { text: label, countdown } = highlightDateLabel(section, item.days, item.date);
   const dated = section !== HighlightSection.NEW;
@@ -149,45 +150,45 @@ function HighlightRow({ section, item }: RowProps) {
     <Link
       href={item.href}
       prefetch={false}
-      className="hub-row hover:bg-hub-row-hover flex flex-col gap-1 py-4 focus-visible:-outline-offset-2 sm:flex-row sm:items-baseline sm:gap-3"
+      className="hub-card-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 sm:grid-cols-[5.75rem_minmax(0,1fr)_auto] sm:gap-x-4"
     >
-      <span
-        className={cn(
-          'shrink-0 tabular-nums sm:w-[5.25rem]',
-          !dated && 'text-hub-muted font-medium',
-          dated && 'font-bold',
-          dated && (item.days <= URGENT_DAYS ? 'text-amber-800' : 'text-hub-accent'),
-        )}
-      >
-        {dated ? (
-          <>
-            <span aria-hidden={countdown}>{label}</span>
-            {countdown && (
-              <span className="sr-only">
-                {item.days}일 뒤 {sections[section].event}
-              </span>
-            )}
-          </>
-        ) : (
-          <time dateTime={item.date}>{label}</time>
-        )}
+      <span className="max-sm:col-start-2 max-sm:row-start-1">
+        <span
+          className={cn(
+            'inline-block rounded-lg px-2.5 py-1.5 text-sm font-bold whitespace-nowrap tabular-nums',
+            dateTone(section, item.days),
+          )}
+        >
+          {dated ? (
+            <>
+              <span aria-hidden={countdown}>{label}</span>
+              {countdown && (
+                <span className="sr-only">
+                  {item.days}일 뒤 {sections[section].event}
+                </span>
+              )}
+            </>
+          ) : (
+            <time dateTime={item.date}>{label}</time>
+          )}
+        </span>
       </span>
-      <span className="grid min-w-0 flex-1 gap-1">
-        <span className="hub-result-title">{item.title}</span>
-        <span className="text-hub-muted text-sm">
+      <span className="grid min-w-0 gap-1 max-sm:col-start-1 max-sm:row-start-1">
+        <span className="leading-snug font-semibold sm:text-[1.0625rem]">{item.title}</span>
+        <span className="text-hub-subtle text-[0.8125rem] sm:text-sm">
           {[item.typeLabel, item.supplier, item.location].filter(Boolean).join(' · ')}
         </span>
-        {(item.newlywed || item.desiredRegion) && (
-          <span className="mt-0.5 flex flex-wrap gap-1.5">
-            {item.newlywed && (
-              <Badge tone={item.kind === HighlightKind.SALE ? 'accent' : 'neutral'}>
-                {item.newlywed}
-              </Badge>
-            )}
-            {item.desiredRegion && <Badge>희망 지역</Badge>}
-          </span>
-        )}
       </span>
+      {(item.newlywed || item.desiredRegion) && (
+        <span className="flex flex-wrap gap-1.5 max-sm:col-span-2 sm:max-w-44 sm:justify-end">
+          {item.newlywed && (
+            <Badge tone={item.kind === HighlightKind.SALE ? 'blue' : 'neutral'}>
+              {item.newlywed}
+            </Badge>
+          )}
+          {item.desiredRegion && <Badge>희망 지역</Badge>}
+        </span>
+      )}
     </Link>
   );
 }

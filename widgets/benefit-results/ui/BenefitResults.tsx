@@ -42,7 +42,7 @@ export default function BenefitResults({ candidates, context, scope, asOf }: Pro
     return (
       <li
         key={benefit.service_id}
-        className="border-hub-line space-y-2 border-b py-4 last:border-0"
+        className="border-hub-canvas space-y-2 border-b py-5 last:border-0"
       >
         <p className="text-hub-muted text-xs font-medium">
           {[benefit.sigungu ?? benefit.sido ?? '전국', BenefitCategoryLabel[benefit.category]].join(
@@ -72,7 +72,7 @@ export default function BenefitResults({ candidates, context, scope, asOf }: Pro
               href={source}
               target="_blank"
               rel="noreferrer"
-              className="text-hub-accent font-semibold underline underline-offset-4"
+              className="text-hub-blue-ink font-bold hover:underline"
             >
               공식 안내
             </a>
@@ -104,7 +104,7 @@ export default function BenefitResults({ candidates, context, scope, asOf }: Pro
       )}
       {available.length > 0 && <ul>{available.map(renderRow)}</ul>}
       {unmet.length > 0 && (
-        <details className="border-hub-line mt-4 border-t pt-3">
+        <details className="border-hub-canvas mt-2 border-t py-3">
           <summary className="cursor-pointer text-sm font-semibold">
             조건 미충족 혜택 {unmet.length}건 보기
           </summary>

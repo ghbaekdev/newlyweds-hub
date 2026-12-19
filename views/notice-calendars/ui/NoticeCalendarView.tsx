@@ -1,3 +1,4 @@
+import { CalendarDays, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 
 import type { CalendarNotice } from '@/features/notice-calendar/model/types';
@@ -29,13 +30,15 @@ export default function NoticeCalendarView({ applyhomeMissing, ...calendar }: Pr
         <PageHeading title="공고 캘린더" description="임대·분양 공고의 접수 일정을 날짜로 봐요.">
           <Link
             href={calendar.signedIn ? calendarFeedPath : loginPath(calendarFeedPath)}
-            className="text-hub-accent inline-flex min-h-11 items-center text-sm font-semibold hover:underline"
+            className="text-hub-blue-ink sm:bg-hub-filter-blue-surface sm:hover:bg-hub-filter-blue-hover inline-flex min-h-11 items-center gap-2 text-[0.9375rem] font-bold max-sm:-my-2 max-sm:hover:underline sm:min-h-12 sm:rounded-[0.875rem] sm:px-4.5"
           >
+            <CalendarDays aria-hidden="true" className="size-4 max-sm:hidden" />
             내 캘린더에 연결
+            <ChevronRight aria-hidden="true" className="-ml-1.5 size-4 sm:hidden" />
           </Link>
         </PageHeading>
         {applyhomeMissing && (
-          <p role="status" className="bg-hub-filter-surface mb-4 rounded-md px-4 py-3 text-sm">
+          <p role="status" className="hub-card mb-3 px-5 py-4 text-sm sm:mb-4 sm:px-8">
             청약홈 공고를 불러오지 못했어요. 공급기관 공고만 보여드려요.
           </p>
         )}

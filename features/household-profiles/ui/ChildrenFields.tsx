@@ -56,7 +56,7 @@ export default function ChildrenFields({ value, onValueChange }: Props) {
           return (
             <RevealPanel key={keys[index]}>
               <div className="grid gap-1.5 pt-4">
-                <Label htmlFor={id} className="text-sm font-medium">
+                <Label htmlFor={id} className="text-[0.9375rem] font-semibold">
                   자녀 {index + 1} 출생 연월
                 </Label>
                 <div className="flex items-center gap-2">
@@ -78,7 +78,7 @@ export default function ChildrenFields({ value, onValueChange }: Props) {
                     type="button"
                     variant="secondary"
                     aria-label={`자녀 ${index + 1} 삭제`}
-                    className="min-h-11 shrink-0 rounded-md px-3 text-sm font-semibold"
+                    className="min-h-13 shrink-0 cursor-pointer rounded-xl px-4 text-sm font-semibold"
                     onClick={() => remove(index)}
                   >
                     삭제
@@ -94,7 +94,7 @@ export default function ChildrenFields({ value, onValueChange }: Props) {
           <Button
             type="button"
             variant="secondary"
-            className="min-h-11 rounded-md px-3 text-sm font-semibold"
+            className="min-h-12 cursor-pointer rounded-xl px-3 text-sm font-semibold"
             disabled={children.length >= maxChildren}
             onClick={add}
           >

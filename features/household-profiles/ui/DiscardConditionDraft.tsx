@@ -53,7 +53,7 @@ export default function DiscardConditionDraft({ version }: Props) {
             <Button
               type="button"
               variant="secondary"
-              className="min-h-11"
+              className="min-h-11 rounded-xl px-4 font-semibold"
               disabled={pending}
               onClick={() => setConfirm(false)}
             >

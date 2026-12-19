@@ -200,7 +200,7 @@ export default function HouseholdProfileForm({
   const fields = (
     <>
       {visibleQuestions.some((question) => sharedSteps.includes(question)) && (
-        <p className="text-hub-muted text-sm">
+        <p className="text-hub-muted px-1 text-[0.9375rem]">
           이 답변은 맞춤 혜택과 주택 공고에서 함께 사용돼요.
           {visibleQuestions.some((question) => residenceSteps.includes(question)) &&
             ' 실제 거주지는 공고의 자격이나 우선순위에 필요할 때 사용돼요.'}
@@ -210,15 +210,16 @@ export default function HouseholdProfileForm({
     </>
   );
   return (
-    <form ref={formRef} onSubmit={submit} noValidate className="flex flex-1 flex-col">
+    <form ref={formRef} onSubmit={submit} noValidate className="flex flex-1 flex-col gap-6">
       <MotionConfig
         transition={reducedMotion ? { duration: 0 } : { duration: 0.25, ease: 'easeOut' }}
       >
         <FieldSet
           disabled={pending || Boolean(state?.conflict || state?.signedOut)}
-          className="flex flex-1 flex-col gap-6"
+          // fieldset은 안쪽 높이를 늘리지 못해 하단 버튼이 떠 버린다. 배치는 form에 맡긴다.
+          className="contents"
         >
-          <header className="sticky top-0 z-10 -mx-5 bg-white">
+          <header className="bg-hub-canvas sticky top-0 z-10 -mx-4">
             <div className="flex h-14 items-center justify-between gap-2 px-2">
               {canGoBack ? (
                 <Button
@@ -244,7 +245,7 @@ export default function HouseholdProfileForm({
                 <Link
                   href={exitPath}
                   aria-label={exitLabel}
-                  className="text-hub-ink hover:bg-hub-row-hover focus-visible:outline-ring grid size-11 place-items-center rounded-full focus-visible:outline-2"
+                  className="text-hub-ink hover:bg-hub-filter-hover focus-visible:outline-ring grid size-11 place-items-center rounded-full focus-visible:outline-2"
                 >
                   <ChevronLeft aria-hidden="true" className="size-6" />
                 </Link>
@@ -253,7 +254,7 @@ export default function HouseholdProfileForm({
                 <Button
                   type="button"
                   variant="reset"
-                  className="rounded-full px-3 text-sm hover:no-underline"
+                  className="enabled:hover:bg-hub-filter-hover rounded-full px-3 text-[0.9375rem] hover:no-underline"
                   pending={pendingIntent === ConditionDraftIntent.REVIEW}
                   onClick={() => void run(ConditionDraftIntent.REVIEW)}
                 >
@@ -268,10 +269,10 @@ export default function HouseholdProfileForm({
                 aria-valuemin={0}
                 aria-valuenow={position}
                 aria-valuemax={stepCount}
-                className="bg-hub-soft h-0.5"
+                className="bg-hub-line h-1"
               >
                 <motion.div
-                  className="bg-hub-accent h-full rounded-r-full"
+                  className="bg-primary h-full rounded-r-full"
                   initial={false}
                   animate={{ width: `${(100 * position) / stepCount}%` }}
                 />
@@ -288,7 +289,7 @@ export default function HouseholdProfileForm({
                   title={step === reviewStep ? reviewTitle : (group?.title ?? '')}
                 >
                   {step === ConditionStep.REGION && (
-                    <p className="text-hub-muted text-sm">
+                    <p className="text-hub-muted px-1 text-[0.9375rem]">
                       지역 하나만 골라도 적용할 수 있어요.{' '}
                       {guest
                         ? '로그인 전에는 답변을 이 브라우저에만 담아 둬요.'
@@ -322,14 +323,16 @@ export default function HouseholdProfileForm({
                 </ConditionStepPanel>
                 {preview && (
                   <ConditionStepPanel direction={1} title={reviewTitle}>
-                    <ConditionAnswers
-                      profile={preview.profile}
-                      steps={[item]}
-                      changes={preview.change}
-                    />
+                    <div className="hub-card px-5 py-3 sm:px-7">
+                      <ConditionAnswers
+                        profile={preview.profile}
+                        steps={[item]}
+                        changes={preview.change}
+                      />
+                    </div>
                     <ExcludedConditions labels={preview.excluded} />
                     {preview.draft && (
-                      <div className="grid gap-2">
+                      <div className="hub-card grid gap-2 p-5 sm:px-7">
                         <h2 className="font-semibold">이어서 작성할 초안</h2>
                         <ConditionAnswers
                           profile={preview.draft.patch}
@@ -347,27 +350,27 @@ export default function HouseholdProfileForm({
             )}
           </div>
           {state?.error && (
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="px-1 text-sm text-red-700">
               {state.error}
             </p>
           )}
-          <div className="border-hub-line sticky bottom-0 z-10 -mx-5 mt-auto grid gap-2 border-t bg-white px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="sticky bottom-0 z-10 -mx-4 mt-auto grid gap-2 rounded-t-[1.25rem] bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-1px_0_var(--color-hub-line)] md:bottom-4 md:mx-0 md:mb-4 md:rounded-3xl md:px-8 md:pt-4 md:pb-4 md:shadow-[0_0_0_1rem_var(--color-hub-canvas)]">
             {preview && (
               <Button
                 type="button"
                 variant="secondary"
-                className="min-h-11 rounded-md px-3 text-sm font-semibold"
+                className="min-h-12 cursor-pointer rounded-[0.875rem] px-3 font-semibold"
                 onClick={() => setPreview(undefined)}
               >
                 다시 편집
               </Button>
             )}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 md:justify-end">
               {showStepActions && (
                 <Button
                   type="button"
                   variant="secondary"
-                  className="min-h-12 shrink-0 rounded-xl px-4 text-sm font-semibold enabled:cursor-pointer"
+                  className="min-h-13 shrink-0 rounded-[0.875rem] px-5 font-semibold enabled:cursor-pointer"
                   pending={pendingIntent === ConditionDraftIntent.SKIP}
                   onClick={() => void run(ConditionDraftIntent.SKIP)}
                 >
@@ -377,7 +380,7 @@ export default function HouseholdProfileForm({
               <Button
                 type="submit"
                 variant="primary"
-                className="min-h-12 w-full rounded-xl"
+                className="min-h-13 w-full rounded-[0.875rem] px-6 enabled:cursor-pointer md:w-auto md:min-w-48"
                 disabled={step === reviewStep && !hasChanges && !applied}
                 pending={submitting}
               >
@@ -412,14 +415,18 @@ export default function HouseholdProfileForm({
         <Button
           type="button"
           variant="secondary"
-          className="mt-2 min-h-11"
+          className="mb-4 flex min-h-12 items-center justify-center rounded-[0.875rem] bg-white font-semibold"
           onClick={() => router.refresh()}
         >
           최신 조건 열기
         </Button>
       )}
       {state?.signedOut && (
-        <Button asChild variant="secondary" className="mt-2 min-h-11">
+        <Button
+          asChild
+          variant="secondary"
+          className="mb-4 flex min-h-12 items-center justify-center rounded-[0.875rem] bg-white font-semibold"
+        >
           <Link href={loginPath(editPath)}>다시 로그인</Link>
         </Button>
       )}

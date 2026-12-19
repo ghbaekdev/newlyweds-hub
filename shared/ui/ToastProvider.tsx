@@ -32,7 +32,7 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
               onOpenChange={(open) => {
                 if (!open) setNotices((current) => current.filter((notice) => notice.id !== id));
               }}
-              className="border-hub-line text-hub-ink flex items-center gap-3 rounded-md border bg-white p-3"
+              className="text-hub-ink flex items-center gap-3 rounded-2xl bg-white p-3 shadow-[0_4px_20px_rgb(25_31_40/0.16)]"
             >
               <span
                 className={
@@ -46,7 +46,7 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
               <Toast.Title className="min-w-0 flex-1 text-sm font-semibold">{message}</Toast.Title>
               <Toast.Close
                 aria-label="알림 닫기"
-                className="text-hub-muted hover:bg-hub-soft rounded-md p-2"
+                className="text-hub-muted hover:bg-hub-soft rounded-xl p-2"
               >
                 <X size={16} aria-hidden="true" />
               </Toast.Close>

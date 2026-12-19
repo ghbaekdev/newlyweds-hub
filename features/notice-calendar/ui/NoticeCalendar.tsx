@@ -82,7 +82,7 @@ export default function NoticeCalendar({
   }
 
   return (
-    <div className="grid min-w-0 gap-5 sm:gap-6">
+    <div className="grid min-w-0 gap-3 sm:gap-4">
       {!hasConditions && !conditionsFailed && (
         <ConditionsInvite
           continuePath={conditionsEntryPath(
@@ -104,7 +104,7 @@ export default function NoticeCalendar({
         onChange={changeView}
         onReset={resetFilters}
       />
-      <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_21.5rem] lg:gap-10">
+      <div className="grid min-w-0 gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_23rem]">
         <CalendarMonth
           notices={visibleNotices}
           days={days}

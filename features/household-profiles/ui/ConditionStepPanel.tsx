@@ -54,14 +54,16 @@ export default function ConditionStepPanel({
       initial={direction === 0 ? false : 'enter'}
       animate="center"
       exit="exit"
-      className="grid w-full min-w-0 gap-5 [&[hidden]]:hidden"
+      className="grid w-full min-w-0 gap-4 [&[hidden]]:hidden"
     >
-      <div className="grid gap-1.5">
-        {eyebrow && <p className="text-hub-accent text-sm font-semibold tabular-nums">{eyebrow}</p>}
+      <div className="grid gap-1.5 px-1">
+        {eyebrow && (
+          <p className="text-hub-blue-ink text-[0.9375rem] font-semibold tabular-nums">{eyebrow}</p>
+        )}
         <h1
           ref={heading}
           tabIndex={-1}
-          className="text-[1.625rem] leading-snug font-bold tracking-tight text-balance outline-none"
+          className="text-[1.625rem] leading-snug font-extrabold tracking-[-0.03em] text-balance outline-none"
         >
           {title}
         </h1>

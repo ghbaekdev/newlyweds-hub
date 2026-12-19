@@ -7,18 +7,19 @@ export default function WithdrawalLoading({ label }: Props) {
   return (
     <main className="hub-page" aria-busy="true">
       <div className="hub-container hub-page-content">
-        <section className="mx-auto max-w-xl">
+        <section className="hub-card hub-card-body mx-auto max-w-xl">
           <p role="status" className="sr-only">
             {label}
           </p>
           <div aria-hidden="true">
-            <Skeleton className="h-8 w-32" />
+            <Skeleton className="bg-hub-soft size-12 rounded-2xl" />
+            <Skeleton className="mt-5 h-8 w-32" />
             <div className="mt-3 grid gap-2">
               <Skeleton className="bg-hub-soft h-4 w-full" />
               <Skeleton className="bg-hub-soft h-4 w-full" />
               <Skeleton className="bg-hub-soft h-4 w-2/3" />
             </div>
-            <Skeleton className="mt-6 h-11 w-40 rounded-md" />
+            <Skeleton className="mt-6 h-13 rounded-[0.875rem]" />
           </div>
         </section>
       </div>

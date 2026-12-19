@@ -29,7 +29,7 @@ export default function ExpandableTable({ rowCount, children }: Props) {
         aria-expanded={expanded}
         aria-controls={id}
         onClick={() => setExpanded(!expanded)}
-        className="border-hub-line text-hub-accent hover:bg-hub-row-hover focus-visible:outline-ring mt-2 min-h-11 w-full cursor-pointer rounded-md border text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors"
+        className="bg-hub-filter-surface text-hub-ink hover:bg-hub-filter-hover focus-visible:outline-ring mt-3 min-h-12 w-full cursor-pointer rounded-xl text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors"
       >
         {expanded ? '접기' : `${rowCount}개 모두 보기`}
       </button>

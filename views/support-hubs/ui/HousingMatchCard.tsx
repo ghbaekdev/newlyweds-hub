@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react';
+import { HousePlus } from 'lucide-react';
 import Link from 'next/link';
 
 import {
@@ -6,52 +6,88 @@ import {
   housingConditionPath,
 } from '@/features/housing-filters/lib/housingSearchParams';
 
-const conditionExamples = ['희망 지역', '혼인·자녀', '주택 소유·소득'] as const;
+type Props = {
+  /** 저장한 조건을 줄인 칩. 조건이 없으면 넘기지 않는다. */
+  conditions?: string[];
+};
 
-type Props = { hasConditions?: boolean };
+const cardClass =
+  'hub-card grid gap-4 p-5 pt-5.5 sm:px-8 sm:py-7 md:flex md:items-center md:justify-between md:gap-8';
+const actionsClass = 'flex flex-col md:shrink-0 md:flex-row-reverse md:items-center md:gap-5';
+const primaryClass =
+  'bg-primary hover:bg-primary-hover inline-flex h-13 items-center justify-center rounded-[0.875rem] px-7 font-bold text-white motion-safe:transition-colors sm:h-14 sm:rounded-2xl sm:text-[1.0625rem]';
+const secondaryClass =
+  'text-hub-muted hover:text-hub-ink inline-flex min-h-11 items-center justify-center text-[0.9375rem] font-medium';
 
-export default function HousingMatchCard({ hasConditions = false }: Props) {
-  const matchPath = hasConditions
-    ? `/housing?conditions=${CONDITIONS_ON}#my-conditions`
-    : housingConditionPath(new URLSearchParams());
+/** 홈 첫 카드. 조건이 없으면 입력을 권하고, 있으면 저장한 조건을 요약해 맞춤 공고로 보낸다. */
+export default function HousingMatchCard({ conditions }: Props) {
+  if (conditions) {
+    return (
+      <section aria-labelledby="hub-housing-match" className={cardClass}>
+        <div className="grid min-w-0 gap-3">
+          <h2
+            id="hub-housing-match"
+            className="text-lg font-bold tracking-tight sm:text-[1.375rem]"
+          >
+            내 조건
+          </h2>
+          {conditions.length > 0 && (
+            <ul aria-label="저장한 조건" className="flex flex-wrap gap-1.5">
+              {conditions.map((condition) => (
+                <li
+                  key={condition}
+                  className="bg-hub-canvas text-hub-muted rounded-lg px-2.5 py-1.5 text-[0.8125rem] font-medium"
+                >
+                  {condition}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div className={actionsClass}>
+          <Link
+            href={`/housing?conditions=${CONDITIONS_ON}#my-conditions`}
+            prefetch={false}
+            className={primaryClass}
+          >
+            맞춤 공고 보기
+          </Link>
+          <Link href="/my-page/conditions" prefetch={false} className={secondaryClass}>
+            조건 수정
+          </Link>
+        </div>
+      </section>
+    );
+  }
 
   return (
-    <section
-      aria-labelledby="hub-housing-match"
-      className="bg-hub-filter-blue-surface mt-5 grid gap-4 rounded-2xl p-5 sm:mt-6 sm:p-7 md:flex md:items-center md:justify-between md:gap-8"
-    >
-      <div>
-        <h2
-          id="hub-housing-match"
-          className="text-xl leading-tight font-bold tracking-tight sm:text-2xl"
-        >
-          내 조건에 맞는 주택 공고 찾기
-        </h2>
-        <p className="text-hub-muted mt-2 text-sm leading-relaxed sm:text-base">
-          우리 가구의 조건을 입력하면 공고별 신청 요건을 미리 확인할 수 있어요.
-        </p>
-        <ul aria-label="입력하는 조건 예시" className="mt-4 flex flex-wrap gap-2">
-          {conditionExamples.map((condition) => (
-            <li
-              key={condition}
-              className="text-hub-filter-blue rounded-md bg-white px-2.5 py-1 text-sm font-medium"
-            >
-              {condition}
-            </li>
-          ))}
-        </ul>
+    <section aria-labelledby="hub-housing-match" className={cardClass}>
+      <div className="flex min-w-0 items-start gap-3.5 sm:items-center sm:gap-4.5">
+        <span className="bg-hub-filter-blue-surface text-primary grid size-12 shrink-0 place-items-center rounded-2xl sm:size-15 sm:rounded-[1.25rem]">
+          <HousePlus aria-hidden="true" className="size-6.5 sm:size-8" />
+        </span>
+        <div className="grid min-w-0 gap-1 sm:gap-1.5">
+          <h2
+            id="hub-housing-match"
+            className="text-lg leading-snug font-bold tracking-tight sm:text-[1.375rem]"
+          >
+            내 조건에 맞는 주택 공고 찾기
+          </h2>
+          <p className="text-hub-muted text-sm leading-normal sm:text-base">
+            희망 지역, 혼인·자녀, 소득만 입력하면 공고별 신청 요건을 미리 확인해요.
+          </p>
+        </div>
       </div>
-      <div className="flex flex-col items-start md:shrink-0 md:items-center">
+      <div className={actionsClass}>
         <Link
-          href={matchPath}
+          href={housingConditionPath(new URLSearchParams())}
           prefetch={false}
-          className="bg-hub-accent inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold text-white hover:bg-blue-800 motion-safe:transition-colors sm:w-auto"
+          className={primaryClass}
         >
-          {hasConditions ? '맞춤 공고 보기' : '내 조건 입력하기'}
-          <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+          내 조건 입력하기
         </Link>
-        <Link href="/housing" className="hub-source-link inline-flex min-h-11 items-center text-sm">
-          전체 주택 공고 보기
+        <Link href="/housing" className={`${secondaryClass} max-sm:hidden`}>
+          전체 공고 보기
         </Link>
       </div>
     </section>

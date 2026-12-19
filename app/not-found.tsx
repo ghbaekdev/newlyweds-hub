@@ -12,15 +12,15 @@ export default function NotFound() {
         />
         <nav
           aria-label="다른 화면 찾기"
-          className="text-hub-accent flex flex-wrap gap-4 font-semibold"
+          className="hub-card divide-hub-canvas [&>a]:text-hub-ink [&>a]:hover:text-hub-blue-ink divide-y px-5 py-2 font-semibold sm:px-8 sm:py-4"
         >
-          <Link href="/" className="flex min-h-11 items-center underline">
+          <Link href="/" className="flex min-h-13 items-center">
             홈
           </Link>
-          <Link href="/housing" className="flex min-h-11 items-center underline">
+          <Link href="/housing" className="flex min-h-13 items-center">
             주택 공고
           </Link>
-          <Link href="/benefits" className="flex min-h-11 items-center underline">
+          <Link href="/benefits" className="flex min-h-13 items-center">
             지원 혜택
           </Link>
         </nav>

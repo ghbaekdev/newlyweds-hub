@@ -48,30 +48,32 @@ export default function LoginView({ next, issue }: LoginViewProps) {
 
   return (
     <AppScreen>
-      <header className="-mx-5 flex h-14 items-center px-2">
+      <header className="-mx-4 flex h-14 items-center px-2">
         <Link
           href={backPath}
           aria-label={next === accountPath ? '홈으로 이동' : '둘러보던 화면으로 돌아가기'}
-          className="text-hub-ink hover:bg-hub-row-hover focus-visible:outline-ring grid size-11 place-items-center rounded-full focus-visible:outline-2"
+          className="text-hub-ink hover:bg-hub-filter-hover focus-visible:outline-ring grid size-11 place-items-center rounded-full focus-visible:outline-2"
         >
           <X aria-hidden="true" className="size-6" />
         </Link>
       </header>
-      <section className="mx-auto w-full max-w-md px-1 pt-2">
-        <div className="bg-hub-filter-blue-surface text-hub-accent grid size-14 place-items-center rounded-2xl">
+      <section className="mx-auto w-full max-w-md pt-2">
+        <div className="bg-hub-filter-blue-surface text-primary grid size-14 place-items-center rounded-2xl">
           <House aria-hidden="true" className="size-7" />
         </div>
-        <h1 className="mt-6 text-[1.75rem] leading-snug font-bold tracking-tight">
+        <h1 className="mt-5 px-1 text-[1.75rem] leading-[1.3] font-extrabold tracking-[-0.03em]">
           {loginHeadline.map((line) => (
             <span key={line} className="block">
               {line}
             </span>
           ))}
         </h1>
-        <ul className="mt-9 grid gap-5">
+        <ul className="hub-card mt-6 grid gap-5 p-5 sm:p-7">
           {loginPerks.map(({ icon: Icon, title, description }) => (
-            <li key={title} className="grid grid-cols-[2.5rem_1fr] items-center gap-3.5">
-              <Icon aria-hidden="true" className="text-hub-accent size-6 justify-self-center" />
+            <li key={title} className="grid grid-cols-[2.75rem_1fr] items-center gap-3.5">
+              <span className="bg-hub-filter-blue-surface text-primary grid size-11 place-items-center rounded-[0.875rem]">
+                <Icon aria-hidden="true" className="size-5.5" />
+              </span>
               <span>
                 <span className="block font-semibold">{title}</span>
                 <span className="text-hub-muted block text-sm">{description}</span>
@@ -80,11 +82,11 @@ export default function LoginView({ next, issue }: LoginViewProps) {
           ))}
         </ul>
       </section>
-      <div className="sticky bottom-0 mx-auto mt-auto grid w-full max-w-md gap-1.5 bg-white px-1 pt-8 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="bg-hub-canvas sticky bottom-0 mx-auto mt-auto grid w-full max-w-md gap-2 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {message && (
           <p
             role="status"
-            className="bg-hub-filter-surface mb-1.5 flex gap-2.5 rounded-xl px-3.5 py-3 text-sm leading-relaxed"
+            className="mb-1 flex gap-2.5 rounded-2xl bg-white px-4 py-3 text-sm leading-relaxed"
           >
             <CircleAlert aria-hidden="true" className="text-hub-muted mt-0.5 size-4 shrink-0" />
             {message}
@@ -94,7 +96,7 @@ export default function LoginView({ next, issue }: LoginViewProps) {
           <input type="hidden" name="next" value={next} />
           <Button
             type="submit"
-            className="flex min-h-[3.375rem] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#fee500] px-4 font-semibold text-black/85 hover:bg-[#f1d900]"
+            className="flex min-h-[3.375rem] w-full cursor-pointer items-center justify-center gap-2 rounded-[0.875rem] bg-[#fee500] px-4 font-semibold text-black/85 hover:bg-[#f1d900]"
           >
             <KakaoSymbol className="size-[1.125rem]" />
             카카오 로그인
@@ -104,7 +106,7 @@ export default function LoginView({ next, issue }: LoginViewProps) {
           <input type="hidden" name="next" value={next} />
           <Button
             type="submit"
-            className="flex min-h-[3.375rem] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#03c75a] px-4 font-semibold text-white hover:bg-[#02b350]"
+            className="flex min-h-[3.375rem] w-full cursor-pointer items-center justify-center gap-2 rounded-[0.875rem] bg-[#03c75a] px-4 font-semibold text-white hover:bg-[#02b350]"
           >
             <NaverSymbol className="size-4" />
             네이버 로그인

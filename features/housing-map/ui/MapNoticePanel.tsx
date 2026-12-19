@@ -96,7 +96,7 @@ export default function MapNoticePanel({
         <button
           type="button"
           onClick={onBack}
-          className="text-hub-accent hover:bg-hub-row-hover focus-visible:outline-ring inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-md px-2 text-sm font-bold focus-visible:outline-2"
+          className="text-hub-accent hover:bg-hub-row-hover focus-visible:outline-ring inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-xl px-2 text-sm font-bold focus-visible:outline-2"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
           목록으로
@@ -128,7 +128,7 @@ export default function MapNoticePanel({
             <p className="text-hub-muted text-sm tabular-nums">{facts.join(' · ')}</p>
           )}
           {notice.conditionLabel && (
-            <span className="bg-hub-filter-blue-surface text-hub-filter-blue mt-2 inline-block rounded px-1.5 py-0.5 text-xs font-bold">
+            <span className="bg-hub-filter-blue-surface text-hub-filter-blue mt-2 inline-block rounded-md px-1.5 py-0.5 text-xs font-bold">
               {notice.conditionLabel}
             </span>
           )}
@@ -139,7 +139,7 @@ export default function MapNoticePanel({
             이 공고의 주소 {notice.places.length}곳
           </h3>
           {notice.places.length > MAX_PLACE_CHIPS ? (
-            <ul className="border-hub-line divide-hub-line max-h-60 divide-y overflow-y-auto rounded-lg border">
+            <ul className="bg-hub-canvas max-h-60 divide-y divide-white overflow-y-auto rounded-2xl">
               {notice.places.map((item, index) => {
                 const count = rent ? placeUnitCount(item) : null;
                 return (
@@ -152,7 +152,7 @@ export default function MapNoticePanel({
                         'flex min-h-11 w-full cursor-pointer items-center gap-2 px-3 text-left text-sm focus-visible:-outline-offset-2',
                         index === place
                           ? 'bg-hub-filter-blue-surface text-hub-filter-blue font-semibold'
-                          : 'hover:bg-hub-row-hover',
+                          : 'hover:bg-hub-filter-hover',
                       )}
                     >
                       <span className="w-6 shrink-0 tabular-nums">{order(index)}</span>
@@ -258,12 +258,12 @@ export default function MapNoticePanel({
       </div>
 
       {/* 세 버튼이 한 줄에 들어가지 않으면 공고 상세 보기가 아랫줄을 채운다. */}
-      <div className="border-hub-line flex shrink-0 flex-wrap gap-2 border-t px-5 py-3 whitespace-nowrap *:grow *:rounded-lg">
+      <div className="border-hub-line flex shrink-0 flex-wrap gap-2 border-t px-5 py-3 whitespace-nowrap *:grow *:rounded-xl">
         {current.position && (
           <Button
             asChild
             variant="secondary"
-            className="inline-flex min-h-11 items-center justify-center rounded-lg px-4"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl px-4"
           >
             <a
               href={`https://map.kakao.com/link/roadview/${current.position.lat},${current.position.lng}`}
@@ -278,7 +278,7 @@ export default function MapNoticePanel({
         <Button
           asChild
           variant="primary"
-          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg px-4"
+          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl px-4"
         >
           <Link href={notice.href}>공고 상세 보기</Link>
         </Button>

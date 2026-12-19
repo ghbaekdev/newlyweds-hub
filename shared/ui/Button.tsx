@@ -13,7 +13,7 @@ const buttonVariants = cva(
         default: '',
         primary:
           'bg-primary text-[1.0625rem] font-bold text-white hover:bg-primary-hover disabled:hover:bg-primary disabled:not-aria-busy:cursor-not-allowed disabled:not-aria-busy:opacity-50',
-        secondary: 'border-hub-control text-hub-accent hover:bg-hub-row-hover border bg-white',
+        secondary: 'bg-hub-filter-surface text-hub-ink hover:bg-hub-filter-hover',
         reset:
           'text-hub-accent enabled:hover:bg-hub-row-hover min-h-11 cursor-pointer text-left font-semibold hover:underline',
       },

@@ -25,7 +25,7 @@ export default function BenefitAssessmentDetails({ assessment, asOf }: Props) {
         <Badge
           tone={
             status === BenefitDecision.MET
-              ? 'accent'
+              ? 'blue'
               : status === BenefitDecision.CHECK
                 ? 'amber'
                 : 'neutral'

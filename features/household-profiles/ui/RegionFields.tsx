@@ -35,7 +35,7 @@ export default function RegionFields({
 
   return (
     <div className="grid grid-cols-2 gap-3">
-      <Label className="grid gap-1.5 text-sm font-medium">
+      <Label className="grid gap-2 text-[0.9375rem] font-semibold">
         시·도
         <Select
           aria-label="시·도"
@@ -51,7 +51,7 @@ export default function RegionFields({
           ))}
         </Select>
       </Label>
-      <Label className="grid gap-1.5 text-sm font-medium">
+      <Label className="grid gap-2 text-[0.9375rem] font-semibold">
         시·군·구
         <Select
           aria-label="시·군·구"

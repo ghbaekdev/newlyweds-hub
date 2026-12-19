@@ -1,5 +1,7 @@
 import { ApplicationStatus } from '@/entities/housing-notices/model/applicationStatus';
 
+import Badge from '@/shared/ui/Badge';
+
 import SampleFigure from './SampleFigure';
 
 const filters = ['지역', '거래 형태', '대상', '접수 상태'] as const;
@@ -30,20 +32,23 @@ export default function NoticeListSample() {
     <SampleFigure caption="주택 공고 목록의 예시예요. 실제 공고가 아니에요.">
       <ul aria-label="고를 수 있는 필터" className="mb-3 flex flex-wrap gap-1.5">
         {filters.map((filter) => (
-          <li key={filter} className="rounded-[7px] bg-white px-3 py-1.5 text-sm font-semibold">
+          <li
+            key={filter}
+            className="rounded-[0.625rem] bg-white px-3 py-1.5 text-sm font-semibold"
+          >
             {filter}
           </li>
         ))}
       </ul>
-      <ul className="divide-hub-line divide-y rounded-xl bg-white px-4">
+      <ul className="divide-hub-canvas divide-y rounded-xl bg-white px-4">
         {notices.map(({ title, facts, status, date }) => (
           <li key={title} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-3.5">
             <div className="min-w-0">
               <p className="leading-snug font-semibold">{title}</p>
               <p className="text-hub-muted mt-1 text-sm">{facts}</p>
             </div>
-            <p className="text-hub-muted flex gap-x-2 text-sm tabular-nums sm:block">
-              <span className="text-hub-ink font-semibold sm:block">{status}</span>
+            <p className="text-hub-muted flex items-center gap-x-2 text-sm tabular-nums sm:grid sm:justify-items-end sm:gap-1">
+              <Badge tone={status === ApplicationStatus.OPEN ? 'blue' : 'neutral'}>{status}</Badge>
               {date}
             </p>
           </li>

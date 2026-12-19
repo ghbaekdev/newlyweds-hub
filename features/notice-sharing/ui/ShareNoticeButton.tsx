@@ -26,7 +26,7 @@ type Props = {
 };
 
 const itemClass =
-  'hover:bg-hub-row-hover flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-md px-3 text-left text-sm font-semibold focus-visible:-outline-offset-2 disabled:cursor-wait disabled:opacity-50';
+  'hover:bg-hub-row-hover flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 text-left text-sm font-semibold focus-visible:-outline-offset-2 disabled:cursor-wait disabled:opacity-50';
 
 /** 휴대폰·태블릿만 기본 공유창을 쓴다. 데스크탑은 브라우저마다 지원이 달라 메뉴를 연다. */
 const usesShareSheet = () =>
@@ -109,8 +109,8 @@ export default function ShareNoticeButton({ title, period, path, appKey, compact
           aria-label="공고 공유"
           title={compact ? '공고 공유' : undefined}
           className={cn(
-            'text-hub-muted hover:bg-hub-soft hover:text-hub-accent inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-md text-sm font-semibold',
-            !compact && 'border-hub-line border px-3',
+            'text-hub-muted hover:bg-hub-filter-hover hover:text-hub-ink inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-xl text-sm font-semibold',
+            !compact && 'bg-hub-filter-surface px-4',
           )}
         >
           <Share aria-hidden="true" size={18} />
@@ -123,7 +123,7 @@ export default function ShareNoticeButton({ title, period, path, appKey, compact
           sideOffset={4}
           collisionPadding={8}
           aria-label="공고 공유"
-          className="border-hub-line text-hub-ink z-50 w-52 rounded-lg border bg-white p-1 shadow-lg"
+          className="border-hub-line text-hub-ink z-50 w-52 rounded-2xl border bg-white p-1.5 shadow-[0_8px_24px_rgb(25_31_40/0.1)]"
         >
           {appKey && (
             <Button

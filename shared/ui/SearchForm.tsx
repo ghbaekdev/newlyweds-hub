@@ -75,7 +75,7 @@ export default function SearchForm({
           className={cn(
             'relative min-w-0 flex-1',
             soft &&
-              'bg-hub-filter-surface focus-within:outline-hub-filter-blue rounded-lg focus-within:outline-2 focus-within:outline-offset-2',
+              'bg-hub-filter-surface focus-within:outline-hub-filter-blue rounded-xl focus-within:outline-2 focus-within:outline-offset-2',
           )}
         >
           <Search
@@ -102,12 +102,10 @@ export default function SearchForm({
         </div>
         <Button
           type="submit"
-          variant={soft ? 'default' : 'primary'}
+          variant="primary"
           className={cn(
             'min-h-12 cursor-pointer font-semibold',
-            soft
-              ? 'bg-hub-filter-blue-surface text-hub-filter-blue hover:bg-hub-filter-blue-hover rounded-lg px-4 sm:px-6'
-              : 'rounded-r-[5px] px-5 sm:px-7',
+            soft ? 'rounded-xl px-4 text-base sm:px-6' : 'rounded-r-[5px] px-5 sm:px-7',
           )}
         >
           검색

@@ -10,6 +10,7 @@ import { ConditionsOrigin } from '@/features/household-profiles/lib/conditionsOr
 import ConditionsInvite from '@/features/household-profiles/ui/ConditionsInvite';
 
 import { formatHousingLocations } from '@/entities/housing-notices/lib/formatHousingLocations';
+import { ApplicationStatus } from '@/entities/housing-notices/model/applicationStatus';
 import { HousingTarget } from '@/entities/housing-notices/model/housingDetail';
 import { AssessmentStatus } from '@/entities/housing-notices/model/housingNotice';
 import type { HousingNoticeSummary } from '@/entities/housing-notices/model/housingNotice';
@@ -22,6 +23,7 @@ import Badge from '@/shared/ui/Badge';
 import Button from '@/shared/ui/Button';
 import FilterResetButton from '@/shared/ui/FilterResetButton';
 import SearchForm from '@/shared/ui/SearchForm';
+import SectionCard from '@/shared/ui/SectionCard';
 import Select, { SelectItem } from '@/shared/ui/Select';
 
 import { filterHousingNotices } from '../lib/filterHousingNotices';
@@ -50,7 +52,7 @@ const formatRegion = (value: string) => value.replace('|', ' ');
 
 /** '내 조건에 맞는 공고만' 한 줄: 필터 칩과 같은 면, 켜지면 연파랑 */
 const CONDITION_ROW =
-  'flex min-h-12 w-full items-center justify-between gap-3 rounded-lg pr-3 text-base font-semibold motion-safe:transition-colors sm:w-fit sm:gap-6 sm:text-sm';
+  'flex min-h-12 w-full items-center justify-between gap-3 rounded-xl pr-3 text-[0.9375rem] font-semibold motion-safe:transition-colors lg:w-fit lg:gap-6';
 const CONDITION_HINT =
   'text-hub-muted hover:text-hub-ink inline-flex min-h-11 shrink-0 items-center gap-0.5 text-sm font-medium';
 /** 스위치. 켜지면 토스 파랑, 꺼지면 입력 테두리색 */
@@ -122,110 +124,116 @@ export default function HousingNoticeList({
     <li
       key={notice.slug}
       className={cn(
-        'hub-row hover:bg-hub-row-hover focus-within:bg-hub-row-hover',
-        actions && 'grid grid-cols-[minmax(0,1fr)_auto] items-start',
+        'hub-row',
+        actions && 'grid grid-cols-[minmax(0,1fr)_auto] items-start lg:items-center',
       )}
     >
       <Link
         href={`/housing/${notice.slug}${view.size ? `?${view}` : ''}`}
         prefetch={false}
-        className="grid min-w-0 items-start gap-2 py-4 focus-visible:-outline-offset-2 lg:grid-cols-[minmax(0,1fr)_minmax(10rem,13rem)] lg:gap-x-5"
+        className="grid min-w-0 items-start gap-2 py-4 focus-visible:-outline-offset-2 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-x-5"
       >
         <NoticeOverview notice={notice} />
         {useMyConditions && <NoticeAssessment notice={notice} />}
       </Link>
-      {actions && <div className="mt-1 pl-1">{actions[notice.slug]}</div>}
+      {actions && <div className="pl-1 max-lg:mt-1 max-sm:-mr-3">{actions[notice.slug]}</div>}
     </li>
   ));
 
   return (
-    <div className="grid min-w-0 gap-3">
-      <SearchForm
-        destinations={[
-          { href: '/housing', title: '주택 공고 검색', label: '공고명, 지역, 공급기관 검색' },
-        ]}
-        query={filters.query}
-        className="hub-catalog-search"
-        appearance="soft"
-      />
-      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-        {fields.map(({ key, label, options }) => {
-          // 목록에서 사라진 값으로 열어도 무엇으로 걸렀는지 보이게 한다.
-          const value = view.get(key) ?? '';
-          const choices = !value || options.includes(value) ? options : [value, ...options];
-          return (
-            <Select
-              key={key}
-              aria-label={label}
-              appearance="filter"
-              highlighted={Boolean(value)}
-              value={value}
-              onValueChange={(next) => changeView(key, next)}
-            >
-              <SelectItem value="">{label}</SelectItem>
-              {choices.map((option) => (
-                <SelectItem key={option} value={option}>
-                  {formatRegion(option)}
-                </SelectItem>
-              ))}
-            </Select>
-          );
-        })}
-        {filtered && (
-          // 좁은 화면에서는 혼자 한 줄을 차지하지 않게 아래 줄에 둔다.
-          <FilterResetButton onClick={resetFilters} className="max-sm:hidden" />
-        )}
-      </div>
-      <div id="my-conditions" className="scroll-mt-4">
-        {conditionsFailed ? (
-          <p role="status" className="text-hub-muted text-sm">
-            저장한 내 조건을 불러오지 못했어요. 새로고침해 주세요.
-          </p>
-        ) : hasConditions ? (
-          <div
-            className={cn(
-              CONDITION_ROW,
-              useMyConditions ? 'bg-hub-filter-blue-surface' : 'bg-hub-filter-surface',
+    <div className="hub-catalog">
+      <div className="hub-card grid gap-3 p-4 sm:gap-4 sm:px-8 sm:py-6">
+        <SearchForm
+          destinations={[
+            { href: '/housing', title: '주택 공고 검색', label: '공고명, 지역, 공급기관 검색' },
+          ]}
+          query={filters.query}
+          appearance="soft"
+        />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {fields.map(({ key, label, options }) => {
+              // 목록에서 사라진 값으로 열어도 무엇으로 걸렀는지 보이게 한다.
+              const value = view.get(key) ?? '';
+              const choices = !value || options.includes(value) ? options : [value, ...options];
+              return (
+                <Select
+                  key={key}
+                  aria-label={label}
+                  appearance="filter"
+                  highlighted={Boolean(value)}
+                  value={value}
+                  onValueChange={(next) => changeView(key, next)}
+                >
+                  <SelectItem value="">{label}</SelectItem>
+                  {choices.map((option) => (
+                    <SelectItem key={option} value={option}>
+                      {formatRegion(option)}
+                    </SelectItem>
+                  ))}
+                </Select>
+              );
+            })}
+            {filtered && (
+              // 좁은 화면에서는 혼자 한 줄을 차지하지 않게 아래 줄에 둔다.
+              <FilterResetButton onClick={resetFilters} className="max-sm:hidden" />
             )}
-          >
-            <label className="flex min-h-12 flex-1 cursor-pointer items-center gap-2.5 pl-3">
-              <Switch.Root
-                checked={useMyConditions}
-                onCheckedChange={(checked) =>
-                  changeView('conditions', checked ? CONDITIONS_ON : '')
-                }
-                className={CONDITION_SWITCH}
-              >
-                <Switch.Thumb className={CONDITION_THUMB} />
-              </Switch.Root>
-              <span className={cn(useMyConditions && 'text-hub-filter-blue')}>
-                내 조건에 맞는 공고만
-              </span>
-            </label>
-            <Link href={housingConditionPath(view)} className={CONDITION_HINT}>
-              조건 수정
-              <ChevronRight aria-hidden="true" className="size-4" />
-            </Link>
           </div>
-        ) : (
-          // 조건이 없으면 켤 수 없으니 한 줄 전체가 조건 입력으로 가는 링크다. 로그인하지 않아도 입력한다.
-          <Link
-            href={housingConditionPath(view)}
-            className={cn(CONDITION_ROW, 'bg-hub-filter-surface hover:bg-hub-filter-hover group')}
-          >
-            <span className="flex min-h-12 flex-1 items-center gap-2.5 pl-3">
-              <span aria-hidden="true" className={CONDITION_SWITCH}>
-                <span className={CONDITION_THUMB} />
-              </span>
-              내 조건에 맞는 공고만
-            </span>
-            <span className={cn(CONDITION_HINT, 'group-hover:text-hub-ink')}>
-              조건 입력
-              <ChevronRight aria-hidden="true" className="size-4" />
-            </span>
-          </Link>
-        )}
-        {filtered && <FilterResetButton onClick={resetFilters} className="ml-auto sm:hidden" />}
+          <div id="my-conditions" className="scroll-mt-4 max-lg:w-full">
+            {conditionsFailed ? (
+              <p role="status" className="text-hub-muted text-sm">
+                저장한 내 조건을 불러오지 못했어요. 새로고침해 주세요.
+              </p>
+            ) : hasConditions ? (
+              <div
+                className={cn(
+                  CONDITION_ROW,
+                  useMyConditions ? 'bg-hub-filter-blue-surface' : 'bg-hub-filter-surface',
+                )}
+              >
+                <label className="flex min-h-12 flex-1 cursor-pointer items-center gap-2.5 pl-3">
+                  <Switch.Root
+                    checked={useMyConditions}
+                    onCheckedChange={(checked) =>
+                      changeView('conditions', checked ? CONDITIONS_ON : '')
+                    }
+                    className={CONDITION_SWITCH}
+                  >
+                    <Switch.Thumb className={CONDITION_THUMB} />
+                  </Switch.Root>
+                  <span className={cn(useMyConditions && 'text-hub-filter-blue')}>
+                    내 조건에 맞는 공고만
+                  </span>
+                </label>
+                <Link href={housingConditionPath(view)} className={CONDITION_HINT}>
+                  조건 수정
+                  <ChevronRight aria-hidden="true" className="size-4" />
+                </Link>
+              </div>
+            ) : (
+              // 조건이 없으면 켤 수 없으니 한 줄 전체가 조건 입력으로 가는 링크다. 로그인하지 않아도 입력한다.
+              <Link
+                href={housingConditionPath(view)}
+                className={cn(
+                  CONDITION_ROW,
+                  'bg-hub-filter-surface hover:bg-hub-filter-hover group',
+                )}
+              >
+                <span className="flex min-h-12 flex-1 items-center gap-2.5 pl-3">
+                  <span aria-hidden="true" className={CONDITION_SWITCH}>
+                    <span className={CONDITION_THUMB} />
+                  </span>
+                  내 조건에 맞는 공고만
+                </span>
+                <span className={cn(CONDITION_HINT, 'group-hover:text-hub-ink')}>
+                  조건 입력
+                  <ChevronRight aria-hidden="true" className="size-4" />
+                </span>
+              </Link>
+            )}
+            {filtered && <FilterResetButton onClick={resetFilters} className="ml-auto sm:hidden" />}
+          </div>
+        </div>
       </div>
       {!hasConditions && !conditionsFailed && (
         <ConditionsInvite
@@ -234,27 +242,26 @@ export default function HousingNoticeList({
           origin={ConditionsOrigin.HOUSING}
         />
       )}
-      <section className="hub-catalog-results scroll-mt-4" aria-labelledby="notices-heading">
-        <div className="flex flex-wrap items-center justify-between gap-x-4">
-          <h2 id="notices-heading" className="hub-list-heading">
-            공고 목록{' '}
-            <span className="text-hub-muted text-sm font-medium tabular-nums" aria-live="polite">
-              {visible.length}건
-            </span>
-          </h2>
+      <SectionCard
+        id="notices-heading"
+        title="공고 목록"
+        count={visible.length}
+        unit="건"
+        action={
           <Select
             aria-label="공고 정렬"
             appearance="custom"
-            className="text-hub-muted hover:bg-hub-filter-surface min-h-11 rounded-md px-2 text-sm font-semibold [&_svg]:size-3"
+            className="text-hub-muted hover:bg-hub-filter-surface min-h-11 shrink-0 rounded-[0.625rem] px-2 text-sm font-semibold max-sm:-mr-2 [&_svg]:size-3"
             value={filters.sort}
             onValueChange={(value) => changeView('sort', value === HousingSort.LATEST ? '' : value)}
           >
             <SelectItem value={HousingSort.LATEST}>최신순</SelectItem>
             <SelectItem value={HousingSort.DEADLINE}>마감임박순</SelectItem>
           </Select>
-        </div>
+        }
+      >
         {useMyConditions && (
-          <div className="text-hub-muted mb-3 text-sm">
+          <div className="text-hub-subtle mb-1 flex flex-wrap items-center gap-x-4 text-sm sm:px-5">
             <p>저장한 조건으로 미리 확인한 결과예요. 최종 자격은 공급기관이 판단해요.</p>
             {narrowed.hidden > 0 && (
               <p className="flex flex-wrap items-center gap-x-2">
@@ -272,7 +279,7 @@ export default function HousingNoticeList({
         )}
         {visible.length === 0 && (
           <div
-            className="border-hub-line grid justify-items-center gap-3 border-t px-4 py-12 text-center text-sm"
+            className="grid justify-items-center gap-3 px-4 py-12 text-center text-sm"
             role="status"
           >
             <p className="font-semibold">
@@ -284,7 +291,7 @@ export default function HousingNoticeList({
               <Button
                 type="button"
                 variant="secondary"
-                className="min-h-11 cursor-pointer rounded-md px-4 font-semibold"
+                className="min-h-11 cursor-pointer rounded-xl px-4 font-semibold"
                 onClick={resetFilters}
               >
                 필터 초기화
@@ -299,7 +306,7 @@ export default function HousingNoticeList({
           className={cn('border-hub-line border-t py-4', !showAd && 'hidden')}
         />
         <ul className="hub-results empty:hidden">{rows.slice(adIndex)}</ul>
-      </section>
+      </SectionCard>
     </div>
   );
 }
@@ -319,7 +326,7 @@ function NoticeOverview({ notice }: NoticeProps) {
           {notice.title}
           {notice.isNew && <NewBadge />}
         </h3>
-        <p className="text-hub-muted text-sm">
+        <p className="text-hub-subtle text-sm">
           {[
             notice.supplier,
             location,
@@ -330,11 +337,15 @@ function NoticeOverview({ notice }: NoticeProps) {
             .join(' · ')}
         </p>
       </div>
-      <div className="text-hub-muted grid gap-0.5 text-sm tabular-nums">
-        <span className="text-hub-ink font-semibold">{notice.applicationStatus}</span>
-        {period.length
-          ? period.map((text) => <span key={String(text)}>{text}</span>)
-          : notice.announceDate && <span>공고일 {notice.announceDate.replaceAll('-', '. ')}</span>}
+      <div className="text-hub-muted flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm tabular-nums lg:col-start-2 lg:row-span-2 lg:grid lg:justify-items-start lg:self-center">
+        <Badge tone={notice.applicationStatus === ApplicationStatus.OPEN ? 'blue' : 'neutral'}>
+          {notice.applicationStatus}
+        </Badge>
+        {period.length ? (
+          <span>{period.join(' · ')}</span>
+        ) : (
+          notice.announceDate && <span>공고일 {notice.announceDate.replaceAll('-', '. ')}</span>
+        )}
       </div>
     </>
   );
@@ -354,8 +365,8 @@ function NoticeAssessment({ notice: { assessment } }: NoticeProps) {
     .filter(({ status }) => status === assessment.status && status !== AssessmentStatus.ELIGIBLE)
     .map(({ label, reason }) => `${label}: ${reason}`);
   return (
-    <div className="text-hub-muted flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm lg:col-span-2">
-      <Badge tone={assessment.status === AssessmentStatus.ELIGIBLE ? 'accent' : 'neutral'}>
+    <div className="text-hub-muted flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm lg:col-start-1 lg:row-start-2">
+      <Badge tone={assessment.status === AssessmentStatus.ELIGIBLE ? 'blue' : 'neutral'}>
         {assessment.status}
       </Badge>
       <span className="line-clamp-2 min-w-0 flex-1">

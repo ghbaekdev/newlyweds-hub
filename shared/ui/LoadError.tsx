@@ -13,14 +13,14 @@ export default function LoadError({ message, onRetry }: Props) {
   const [pending, startTransition] = useTransition();
 
   return (
-    <div className="border-hub-line flex flex-wrap items-center justify-between gap-3 border-y py-4">
+    <div className="hub-card flex flex-wrap items-center justify-between gap-3 p-5 sm:px-8">
       <p role="alert" className="text-hub-ink flex min-w-0 items-center gap-2 text-sm">
         {message}
       </p>
       <Button
         type="button"
         variant="secondary"
-        className="min-h-11 rounded-lg px-3 text-sm font-semibold"
+        className="min-h-11 cursor-pointer rounded-xl px-4 text-sm font-semibold"
         disabled={pending}
         onClick={() => startTransition(onRetry)}
       >

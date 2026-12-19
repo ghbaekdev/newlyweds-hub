@@ -143,7 +143,7 @@ export default function ConditionsInvite({
             event.preventDefault();
             (event.currentTarget as HTMLElement).focus();
           }}
-          className="text-hub-ink hub-sheet-in md:hub-dialog-in fixed inset-x-0 bottom-0 z-50 grid gap-6 rounded-t-2xl bg-white px-5 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_32px_rgb(25_31_40/0.16)] outline-none md:inset-auto md:top-1/2 md:left-1/2 md:w-[26rem] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl md:p-7 md:shadow-[0_16px_48px_rgb(25_31_40/0.2)]"
+          className="text-hub-ink hub-sheet-in md:hub-dialog-in fixed inset-x-0 bottom-0 z-50 grid gap-6 rounded-t-3xl bg-white px-5 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_32px_rgb(25_31_40/0.16)] outline-none md:inset-auto md:top-1/2 md:left-1/2 md:w-[26rem] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-3xl md:p-7 md:shadow-[0_16px_48px_rgb(25_31_40/0.2)]"
         >
           <Dialog.Close
             aria-label="닫기"
@@ -175,7 +175,7 @@ export default function ConditionsInvite({
                         pressed ? picked.filter((region) => region !== value) : [...picked, value],
                       )
                     }
-                    className="group border-hub-line hover:bg-hub-row-hover focus-visible:outline-ring aria-pressed:border-hub-accent aria-pressed:bg-hub-filter-blue-surface aria-pressed:text-hub-filter-blue grid min-h-16 cursor-pointer place-content-center gap-0.5 rounded-xl border px-1 text-center font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default aria-pressed:font-bold aria-pressed:shadow-[inset_0_0_0_1px_var(--color-hub-accent)] motion-safe:transition-colors"
+                    className="group bg-hub-filter-surface hover:bg-hub-filter-hover focus-visible:outline-ring aria-pressed:bg-hub-filter-blue-surface aria-pressed:text-hub-filter-blue grid min-h-16 cursor-pointer place-content-center gap-0.5 rounded-xl px-1 text-center font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default aria-pressed:font-bold aria-pressed:shadow-[inset_0_0_0_2px_var(--color-primary)] motion-safe:transition-colors"
                   >
                     {label}
                     <span className="text-hub-muted group-aria-pressed:text-hub-filter-blue text-xs font-medium tabular-nums">
@@ -198,7 +198,7 @@ export default function ConditionsInvite({
             <Button
               type="button"
               variant="primary"
-              className="min-h-13 cursor-pointer rounded-xl"
+              className="min-h-13 cursor-pointer rounded-[0.875rem]"
               disabled={!picked.length}
               pending={pending}
               onClick={() => void start()}

@@ -48,7 +48,7 @@ export default function MapFilterSheet({ notices, filters, openAt, onOpenChange,
         <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgb(25_31_40/0.32)]" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="text-hub-ink fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-2xl bg-white shadow-[0_-8px_32px_rgb(25_31_40/0.16)] outline-none md:inset-y-0 md:right-auto md:left-0 md:max-h-none md:w-[min(40rem,100vw)] md:rounded-none md:shadow-[8px_0_32px_rgb(25_31_40/0.16)]"
+          className="text-hub-ink fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-3xl bg-white shadow-[0_-8px_32px_rgb(25_31_40/0.16)] outline-none md:inset-y-0 md:right-auto md:left-0 md:max-h-none md:w-[min(40rem,100vw)] md:rounded-none md:shadow-[8px_0_32px_rgb(25_31_40/0.16)]"
         >
           {openAt && (
             <SheetBody
@@ -114,7 +114,7 @@ function SheetBody({ notices, filters, initialSection, onApply }: SheetBodyProps
         <Dialog.Title className="text-xl font-extrabold tracking-[-0.02em]">필터</Dialog.Title>
         <Dialog.Close
           aria-label="필터 닫기"
-          className="text-hub-muted hover:bg-hub-filter-surface focus-visible:outline-ring -mr-2 grid size-11 cursor-pointer place-items-center rounded-md focus-visible:outline-2"
+          className="text-hub-muted hover:bg-hub-filter-surface focus-visible:outline-ring -mr-2 grid size-11 cursor-pointer place-items-center rounded-xl focus-visible:outline-2"
         >
           <X aria-hidden="true" className="size-5" />
         </Dialog.Close>
@@ -216,7 +216,7 @@ function SheetBody({ notices, filters, initialSection, onApply }: SheetBodyProps
           type="button"
           // 내 조건 칩은 창 밖에 있으니 그대로 둔다.
           onClick={() => setDraft({ ...emptyMapFilters, conditions: draft.conditions })}
-          className="border-hub-control/40 hover:bg-hub-row-hover focus-visible:outline-ring min-h-13 cursor-pointer rounded-[10px] border text-base font-bold focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="bg-hub-filter-surface hover:bg-hub-filter-hover focus-visible:outline-ring min-h-13 cursor-pointer rounded-[0.875rem] text-base font-bold focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           초기화
         </button>
@@ -224,7 +224,7 @@ function SheetBody({ notices, filters, initialSection, onApply }: SheetBodyProps
           type="button"
           disabled={count === 0}
           onClick={() => onApply(draft)}
-          className="bg-hub-accent focus-visible:outline-ring disabled:bg-hub-soft disabled:text-hub-muted min-h-13 cursor-pointer rounded-[10px] text-base font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default"
+          className="bg-primary enabled:hover:bg-primary-hover focus-visible:outline-ring disabled:bg-hub-soft disabled:text-hub-muted min-h-13 cursor-pointer rounded-[0.875rem] text-base font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default"
         >
           <span aria-live="polite">
             {count ? (

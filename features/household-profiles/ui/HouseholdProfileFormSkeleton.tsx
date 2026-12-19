@@ -8,29 +8,29 @@ export default function HouseholdProfileFormSkeleton() {
         저장한 조건을 불러오는 중이에요.
       </p>
       <div aria-hidden="true" className="flex flex-1 flex-col gap-6">
-        <div className="-mx-5">
+        <div className="-mx-4">
           <div className="flex h-14 items-center justify-between px-2">
-            <Skeleton className="bg-hub-soft ml-2.5 size-6 rounded-full" />
-            <Skeleton className="bg-hub-soft mr-3 h-4 w-24" />
+            <Skeleton className="ml-2.5 size-6 rounded-full" />
+            <Skeleton className="mr-3 h-4 w-24" />
           </div>
-          <div className="bg-hub-soft h-0.5" />
+          <div className="bg-hub-line h-1" />
         </div>
-        <div className="grid gap-5 pt-2">
-          <div className="grid gap-1.5">
-            <Skeleton className="bg-hub-soft h-5 w-10" />
+        <div className="grid gap-4 pt-2">
+          <div className="grid gap-1.5 px-1">
+            <Skeleton className="h-5 w-10" />
             <Skeleton className="h-9 w-3/4" />
           </div>
-          <Skeleton className="bg-hub-soft h-4 w-full" />
-          <div className="grid gap-2">
+          <Skeleton className="mx-1 h-4 w-3/4" />
+          <div className="hub-card grid gap-2 p-5 sm:p-7">
             <Skeleton className="h-5 w-32" />
             {[0, 1, 2].map((option) => (
-              <Skeleton key={option} className="bg-hub-soft h-12 w-full rounded-lg" />
+              <Skeleton key={option} className="bg-hub-soft h-13 w-full rounded-xl" />
             ))}
           </div>
         </div>
-        <div className="border-hub-line -mx-5 mt-auto flex items-center gap-3 border-t px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <Skeleton className="bg-hub-soft h-12 w-20 shrink-0 rounded-xl" />
-          <Skeleton className="h-12 flex-1 rounded-xl" />
+        <div className="-mx-4 mt-auto flex items-center gap-2 rounded-t-[1.25rem] bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:mx-0 md:mb-4 md:justify-end md:rounded-3xl md:px-8 md:py-4">
+          <Skeleton className="bg-hub-soft h-13 w-20 shrink-0 rounded-[0.875rem]" />
+          <Skeleton className="h-13 flex-1 rounded-[0.875rem] md:max-w-48" />
         </div>
       </div>
     </div>

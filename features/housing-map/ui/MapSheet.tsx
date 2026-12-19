@@ -51,7 +51,7 @@ export default function MapSheet({ expanded, onExpandedChange, label, children }
       aria-label={label}
       className={cn(
         'z-20 flex flex-col bg-white',
-        'max-md:absolute max-md:inset-x-0 max-md:bottom-0 max-md:rounded-t-2xl max-md:shadow-[0_-4px_16px_rgb(25_31_40/0.14)] max-md:motion-safe:transition-[height] max-md:motion-safe:duration-300 max-md:motion-safe:ease-out',
+        'max-md:absolute max-md:inset-x-0 max-md:bottom-0 max-md:rounded-t-3xl max-md:shadow-[0_-4px_16px_rgb(25_31_40/0.14)] max-md:motion-safe:transition-[height] max-md:motion-safe:duration-300 max-md:motion-safe:ease-out',
         expanded ? 'max-md:h-[calc(100%-3rem)]' : 'max-md:h-48',
         'md:border-hub-line md:absolute md:inset-y-0 md:left-0 md:w-[400px] md:border-r',
       )}

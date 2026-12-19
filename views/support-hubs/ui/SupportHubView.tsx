@@ -7,36 +7,40 @@ import AdSlot from '@/shared/ui/AdSlot';
 import ChannelFollowCard from './ChannelFollowCard';
 
 type Props = {
+  /** 지금 상황을 말하는 첫 문장 */
+  headline: ReactNode;
   housingMatch: ReactNode;
-  /** 공고 섹션들. 급한 순서로 왼쪽 칸에 쌓인다. */
+  /** 공고 카드들. 급한 순서로 왼쪽 칸에 쌓인다. */
   highlights: ReactNode;
   benefits: ReactNode;
 };
 
-export default function SupportHubView({ housingMatch, highlights, benefits }: Props) {
+/** 회색 바탕에 카드를 쌓는 첫 화면 */
+export default function SupportHubView({ headline, housingMatch, highlights, benefits }: Props) {
   return (
     <main className="hub-page">
-      <div className="hub-container hub-page-content">
-        <header>
-          <h1 className="hub-page-heading">신혼부부 지원 찾기</h1>
-        </header>
-
+      <div className="hub-container hub-page-content flex flex-col gap-3 sm:gap-4">
+        {headline}
         {housingMatch}
 
-        <div className="mt-4 grid items-start gap-x-12 gap-y-10 sm:mt-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-          <div className="grid min-w-0 gap-y-10">{highlights}</div>
-          <div className="grid min-w-0 gap-y-10">
-            <section aria-labelledby="hub-benefits" className="min-w-0">
-              <div className="border-hub-line hub-row -mx-3 flex items-center justify-between gap-3 border-b">
-                <h2 id="hub-benefits" className="hub-list-heading">
+        <div className="grid items-start gap-3 sm:gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="grid min-w-0 gap-3 sm:gap-4">{highlights}</div>
+          <div className="grid min-w-0 gap-3 sm:gap-4">
+            {/* 좁은 화면에서는 제목이 바탕에 놓이고 혜택마다 카드가 된다. */}
+            <section
+              aria-labelledby="hub-benefits"
+              className="min-w-0 sm:rounded-3xl sm:bg-white sm:px-3 sm:pt-6 sm:pb-3"
+            >
+              <div className="flex min-h-11 items-center justify-between gap-3 px-1 max-sm:pt-2 max-sm:pb-1 sm:px-5">
+                <h2 id="hub-benefits" className="text-lg font-bold tracking-tight sm:text-xl">
                   지원 혜택
                 </h2>
                 <Link
                   href="/benefits"
-                  aria-label="지원 혜택 모두 보기"
-                  className="hub-source-link inline-flex min-h-11 shrink-0 items-center text-sm"
+                  aria-label="지원 혜택 전체 보기"
+                  className="text-hub-muted hover:text-hub-ink sm:text-hub-subtle inline-flex min-h-11 shrink-0 items-center text-sm sm:text-[0.9375rem]"
                 >
-                  모두 보기
+                  전체 보기
                 </Link>
               </div>
               {benefits}

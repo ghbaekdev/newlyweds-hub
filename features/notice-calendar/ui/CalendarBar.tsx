@@ -52,7 +52,7 @@ export default function CalendarBar({ bar, past, folded }: Props) {
       className={cn(
         'text-hub-ink relative mx-1 mb-1 flex min-w-0 items-center gap-1.5 rounded-md px-1.5 text-[0.8125rem] font-semibold tracking-[-0.01em] transition-[opacity,translate] duration-300 ease-out hover:brightness-95 motion-reduce:transition-none',
         surface,
-        highlighted && 'bg-hub-accent text-white',
+        highlighted && 'bg-primary-hover text-white',
         past && 'bg-hub-filter-surface text-hub-muted font-medium',
         folded ? 'pointer-events-none' : 'pointer-events-auto',
         folded && lane > 1 && '-translate-y-2 opacity-0',

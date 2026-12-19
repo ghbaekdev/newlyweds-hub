@@ -53,17 +53,17 @@ export default function BenefitRow({ benefit: b, audience }: BenefitRowProps) {
       : DEADLINE[b.deadline_type ?? DeadlineType.UNKNOWN];
 
   return (
-    <li id={`benefit-${b.service_id}`} className="target:bg-hub-soft scroll-mt-4">
+    <li id={`benefit-${b.service_id}`} className="target:bg-hub-canvas scroll-mt-4 sm:rounded-2xl">
       <Collapsible className="group">
-        <CollapsibleTrigger className="hub-row hover:bg-hub-row-hover focus-visible:bg-hub-row-hover focus-visible:outline-ring group/trigger grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 py-4 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 motion-safe:transition-colors lg:grid-cols-[minmax(0,1fr)_minmax(9rem,12rem)_auto] lg:gap-x-5">
+        <CollapsibleTrigger className="hub-row focus-visible:outline-ring group/trigger grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 py-4 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 lg:grid-cols-[minmax(0,1fr)_minmax(9rem,12rem)_auto] lg:gap-x-5">
           <span className="grid min-w-0 gap-1.5">
             <strong className="hub-result-title">{b.name}</strong>
-            <span className="text-hub-muted text-sm">
+            <span className="text-hub-subtle text-sm">
               {region || '지역 확인 필요'} · {CATEGORY[b.category] ?? b.category}
             </span>
             {audienceBadge && (
               <span className="flex">
-                <Badge tone="accent">{audienceBadge}</Badge>
+                <Badge tone="blue">{audienceBadge}</Badge>
               </span>
             )}
           </span>
@@ -80,7 +80,7 @@ export default function BenefitRow({ benefit: b, audience }: BenefitRowProps) {
           />
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <div className="hub-row grid max-w-3xl gap-4 pb-6">
+          <div className="grid max-w-3xl gap-4 pb-6 sm:px-5">
             {b.summary && <p className="text-hub-muted leading-relaxed">{b.summary}</p>}
             {b.stale_suspect && (
               <p className="text-sm font-medium text-amber-900">정보 확인 필요</p>
@@ -131,7 +131,7 @@ export default function BenefitRow({ benefit: b, audience }: BenefitRowProps) {
                   href={b.detail_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="hub-source-link flex min-h-11 items-center font-semibold"
+                  className="text-hub-blue-ink flex min-h-11 items-center font-bold hover:underline"
                 >
                   보조금24 원문
                 </a>
@@ -141,7 +141,7 @@ export default function BenefitRow({ benefit: b, audience }: BenefitRowProps) {
                   href={b.application.online_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="hub-source-link flex min-h-11 items-center font-semibold"
+                  className="text-hub-blue-ink flex min-h-11 items-center font-bold hover:underline"
                 >
                   온라인 신청
                 </a>

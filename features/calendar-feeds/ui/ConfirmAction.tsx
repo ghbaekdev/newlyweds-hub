@@ -31,7 +31,7 @@ export default function ConfirmAction({
             {description}
           </AlertDialog.Description>
           <div className="mt-5 grid grid-cols-2 gap-2">
-            <AlertDialog.Cancel className="border-hub-control text-hub-accent hover:bg-hub-row-hover focus-visible:outline-ring min-h-12 cursor-pointer rounded-xl border bg-white font-bold focus-visible:outline-2 focus-visible:outline-offset-2">
+            <AlertDialog.Cancel className="bg-hub-filter-surface text-hub-ink hover:bg-hub-filter-hover focus-visible:outline-ring min-h-12 cursor-pointer rounded-xl font-bold focus-visible:outline-2 focus-visible:outline-offset-2">
               취소
             </AlertDialog.Cancel>
             <AlertDialog.Action

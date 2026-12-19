@@ -46,9 +46,9 @@ export default function LocationPreview({ places, mapHref, appKey }: Props) {
     <div
       role="group"
       aria-labelledby="location-preview-heading"
-      className="border-hub-line overflow-hidden rounded-lg border bg-white"
+      className="bg-hub-canvas overflow-hidden rounded-2xl sm:grid sm:grid-cols-2 sm:grid-rows-[1fr_auto]"
     >
-      <div className="px-4 pt-4 pb-3">
+      <div className="px-4 pt-4 pb-3 sm:px-6 sm:pt-5">
         <h3 id="location-preview-heading" className="text-hub-muted text-[13px] font-semibold">
           주택 위치
         </h3>
@@ -66,11 +66,11 @@ export default function LocationPreview({ places, mapHref, appKey }: Props) {
           points={points}
           fitTo={placesBounds(places)}
           interactive={false}
-          className="h-40 sm:h-48"
+          className="h-40 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:h-full sm:min-h-60"
         />
       )}
       {(approximate || mapHref) && (
-        <div className="space-y-3 p-4">
+        <div className="space-y-3 p-4 sm:px-6 sm:pb-5">
           {approximate && (
             <p className="text-hub-muted text-sm">
               {places.length > 1 ? '점선 핀은 대략적인 위치예요.' : '대략적인 위치예요.'} 정확한
@@ -81,7 +81,7 @@ export default function LocationPreview({ places, mapHref, appKey }: Props) {
             <Button
               asChild
               variant="secondary"
-              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold"
+              className="hover:bg-hub-card-hover flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold"
             >
               <Link href={mapHref}>
                 <MapPinned aria-hidden="true" className="size-4" />

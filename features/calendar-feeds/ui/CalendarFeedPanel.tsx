@@ -20,7 +20,7 @@ const notes = [
 ];
 
 const linkClass =
-  'border-hub-control text-hub-accent hover:bg-hub-row-hover focus-visible:outline-ring inline-flex min-h-12 cursor-pointer items-center justify-center rounded-xl border bg-white px-4 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors';
+  'bg-hub-filter-blue-surface text-hub-blue-ink hover:bg-hub-filter-blue-hover focus-visible:outline-ring inline-flex min-h-12 cursor-pointer items-center justify-center rounded-xl px-4 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors';
 
 type Props = {
   /** 연결 전이면 null, 불러오지 못했으면 undefined */
@@ -53,7 +53,7 @@ export default function CalendarFeedPanel({ links, appleCalendar }: Props) {
     <section
       id="calendar-feed"
       aria-labelledby="calendar-feed-title"
-      className="bg-hub-filter-surface scroll-mt-6 rounded-2xl p-5"
+      className="hub-card scroll-mt-6 p-5 sm:p-7"
     >
       <h2 id="calendar-feed-title" className="text-lg font-bold">
         캘린더 연결
@@ -80,7 +80,7 @@ export default function CalendarFeedPanel({ links, appleCalendar }: Props) {
                 '캘린더를 연결하지 못했어요. 다시 시도해 주세요.',
               )
             }
-            className="mt-4 min-h-12 w-full cursor-pointer rounded-xl px-4 font-bold"
+            className="mt-4 min-h-13 w-full cursor-pointer rounded-[0.875rem] px-4 font-bold"
           >
             연결하기
           </Button>
@@ -103,7 +103,7 @@ export default function CalendarFeedPanel({ links, appleCalendar }: Props) {
             aria-label="구독 주소"
             value={links.https}
             onFocus={(event) => event.currentTarget.select()}
-            className="border-hub-control focus-visible:outline-ring min-h-12 w-full min-w-0 rounded-xl border bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="bg-hub-filter-surface focus-visible:outline-ring min-h-12 w-full min-w-0 rounded-xl px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
           />
           <Button
             type="button"
@@ -118,7 +118,7 @@ export default function CalendarFeedPanel({ links, appleCalendar }: Props) {
               <li key={note}>{note}</li>
             ))}
           </ul>
-          <div className="border-hub-line flex flex-wrap gap-x-4 border-t pt-3">
+          <div className="border-hub-canvas flex flex-wrap gap-x-4 border-t pt-3">
             <ConfirmAction
               title="주소를 다시 만들까요?"
               description="지금 주소는 바로 쓸 수 없게 돼요. 캘린더 앱에서 예전 구독을 지우고 다시 추가해 주세요."

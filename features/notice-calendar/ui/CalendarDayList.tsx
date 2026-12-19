@@ -23,13 +23,13 @@ export default function CalendarDayList({ day, monthFilteredOut, onReset }: Prop
     <>
       {sections.map(({ title, rows }) => (
         <section key={title} className="mt-5 first-of-type:mt-0">
-          <h3 className="border-hub-line flex items-baseline gap-1.5 border-b pb-2 text-[0.9375rem] font-bold">
+          <h3 className="flex items-baseline gap-1.5 pb-1 text-[0.9375rem] font-bold">
             {title}
             <span className="text-hub-muted text-[0.8125rem] font-medium tabular-nums">
               {rows.length}건
             </span>
           </h3>
-          <ul className="divide-hub-line -mx-2.5 divide-y">
+          <ul className="divide-hub-canvas divide-y">
             {rows.map(({ notice, stage }) => (
               <NoticeRow key={`${notice.key}-${stage}`} notice={notice} stage={stage} />
             ))}
@@ -39,7 +39,7 @@ export default function CalendarDayList({ day, monthFilteredOut, onReset }: Prop
       {sections.length === 0 && (
         <div
           role="status"
-          className="border-hub-line grid justify-items-center gap-3 border-t px-4 py-10 text-center text-sm first:border-t-0"
+          className="grid justify-items-center gap-3 px-4 py-10 text-center text-sm"
         >
           {monthFilteredOut ? (
             <>
@@ -47,7 +47,7 @@ export default function CalendarDayList({ day, monthFilteredOut, onReset }: Prop
               <Button
                 type="button"
                 variant="secondary"
-                className="min-h-11 cursor-pointer rounded-md px-4 font-semibold"
+                className="min-h-11 cursor-pointer rounded-xl px-4 font-semibold"
                 onClick={onReset}
               >
                 필터 초기화
@@ -66,16 +66,18 @@ type NoticeRowProps = { notice: CalendarNotice; stage: string | null };
 
 function NoticeRow({ notice, stage }: NoticeRowProps) {
   return (
-    <li className="hover:bg-hub-row-hover relative flex items-center gap-1 px-2.5 py-2.5">
+    <li className="group relative flex items-center gap-1 py-3">
       <div className="min-w-0 flex-1">
         {stage && <p className="text-hub-accent text-[0.8125rem] font-bold">{stage}</p>}
         <p className="text-[0.9375rem] leading-snug font-semibold">
           {/* 줄 전체가 상세로 가는 링크다. 지도 링크만 그 위에 올린다. */}
           <Link href={notice.href} prefetch={false} className="after:absolute after:inset-0">
-            <span className="line-clamp-2">{notice.title}</span>
+            <span className="line-clamp-2 group-hover:underline group-hover:underline-offset-4">
+              {notice.title}
+            </span>
           </Link>
         </p>
-        <p className="text-hub-muted mt-0.5 text-[0.8125rem] tabular-nums">{noticeMeta(notice)}</p>
+        <p className="text-hub-subtle mt-0.5 text-[0.8125rem] tabular-nums">{noticeMeta(notice)}</p>
       </div>
       {notice.mapHref && (
         <Link
@@ -83,7 +85,7 @@ function NoticeRow({ notice, stage }: NoticeRowProps) {
           prefetch={false}
           aria-label={`${notice.title} 지도에서 보기`}
           title="지도에서 보기"
-          className="text-hub-muted hover:bg-hub-filter-hover relative -mr-2 grid size-11 shrink-0 place-items-center rounded-md"
+          className="text-hub-muted hover:bg-hub-filter-hover relative -mr-2 grid size-11 shrink-0 place-items-center rounded-xl"
         >
           <MapPin aria-hidden="true" className="size-4.5" />
         </Link>

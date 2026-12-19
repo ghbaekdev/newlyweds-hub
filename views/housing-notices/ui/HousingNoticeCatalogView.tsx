@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { housingDetailToc } from '@/widgets/housing-notice-details/lib/housingDetailToc';
 import HousingDetailSections from '@/widgets/housing-notice-details/ui/HousingDetailSections';
 import HousingNoticeHeader from '@/widgets/housing-notice-headers/ui/HousingNoticeHeader';
+import NoticeActionBar from '@/widgets/housing-notice-headers/ui/NoticeActionBar';
 
 import {
   formatHousingPeriod,
@@ -20,6 +21,7 @@ import { MyhomeKind } from '@/entities/housing-notices/model/types';
 import { AdPlacement } from '@/shared/lib/adPlacements';
 import { cn } from '@/shared/lib/cn';
 import AdSlot from '@/shared/ui/AdSlot';
+import DetailCard from '@/shared/ui/DetailCard';
 import PageToc from '@/shared/ui/PageToc';
 
 type Props = {
@@ -31,6 +33,8 @@ type Props = {
   backLink: ReactNode;
   saveControl: ReactNode;
   shareControl: ReactNode;
+  /** 좁은 화면의 하단 막대에 넣을, 아이콘만 있는 저장·공유 버튼 */
+  barControls: ReactNode;
   /** 머리의 "지도에서 보기". 지도에 없는 공고면 비운다. */
   mapLink?: ReactNode;
   /** 머리의 "캘린더에서 보기". 캘린더에 없는 공고면 비운다. */
@@ -49,6 +53,7 @@ export default function HousingNoticeCatalogView({
   backLink,
   saveControl,
   shareControl,
+  barControls,
   mapLink,
   calendarLink,
   comparison,
@@ -66,7 +71,11 @@ export default function HousingNoticeCatalogView({
     !cancelled &&
     applicationStatus !== ApplicationStatus.CLOSED &&
     detail?.facts.application.methods.includes(ApplicationMethod.ONLINE);
+  const official = officialUrl
+    ? { url: officialUrl, label: online ? '온라인 신청' : '공식 공고 보기' }
+    : undefined;
   const documents = housingDocuments(notice);
+  const [pdf] = documents;
   const sources = new Map(
     (notice.aliases ?? []).flatMap(({ slug, officialUrl: url }) =>
       url && url !== officialUrl ? [[url, slug] as const] : [],
@@ -74,12 +83,12 @@ export default function HousingNoticeCatalogView({
   );
 
   return (
-    <main className="hub-page">
-      <div className={cn(detail ? 'hub-detail' : 'hub-reading', 'hub-page-content')}>
+    <main data-action-bar className="hub-page">
+      <div className={cn(detail ? 'hub-detail' : 'hub-reading', 'hub-page-content sm:pt-6')}>
+        <div className="px-1 max-lg:mb-1 lg:col-span-2 lg:-mb-2">{backLink}</div>
         {detail && <PageToc title="공고 목차" items={housingDetailToc(detail)} />}
-        <article className="relative min-w-0">
+        <article className="relative grid min-w-0 gap-3 sm:gap-4">
           <HousingNoticeHeader
-            backLink={backLink}
             saveControl={saveControl}
             shareControl={shareControl}
             mapLink={mapLink}
@@ -96,12 +105,8 @@ export default function HousingNoticeCatalogView({
             status={cancelled || correcting ? myhomePdfLabels[notice.pdfStatus] : applicationStatus}
             period={formatHousingPeriod(notice, detail?.facts)}
             facts={detail && housingFactsLine(detail.facts)}
-            official={
-              officialUrl
-                ? { url: officialUrl, label: online ? '온라인 신청' : '공식 공고 보기' }
-                : undefined
-            }
-            pdfUrl={documents[0]?.url}
+            official={official}
+            pdfUrl={pdf?.url}
             pdfConverted={notice.pdfConverted}
           >
             {locations.length > 1 && (
@@ -131,28 +136,23 @@ export default function HousingNoticeCatalogView({
               </ul>
             )}
           </HousingNoticeHeader>
-          <div className="min-w-0 space-y-8">
-            {detail ? (
-              <HousingDetailSections
-                detail={detail}
-                documents={documents}
-                overviewExtra={locationPreview}
-              >
-                {comparison}
-              </HousingDetailSections>
-            ) : (
-              <section className="border-hub-line border-t pt-6" aria-labelledby="detail-pending">
-                <h2 id="detail-pending" className="text-xl font-bold tracking-tight">
-                  공고 상세
-                </h2>
-                <p className="text-hub-muted mt-2">{detailMessage}</p>
-              </section>
-            )}
-            {!detail && comparison}
-            {/* 상세가 없는 공고는 내용이 적어 광고를 두지 않는다. */}
-            {detail && <AdSlot placement={AdPlacement.DETAIL_BOTTOM} />}
-            {benefitControl}
-          </div>
+          {detail ? (
+            <HousingDetailSections
+              detail={detail}
+              documents={documents}
+              overviewExtra={locationPreview}
+            >
+              {comparison}
+            </HousingDetailSections>
+          ) : (
+            <DetailCard id="detail-pending" title="공고 상세">
+              <p className="text-hub-muted mt-2">{detailMessage}</p>
+            </DetailCard>
+          )}
+          {!detail && comparison}
+          {/* 상세가 없는 공고는 내용이 적어 광고를 두지 않는다. */}
+          {detail && <AdSlot placement={AdPlacement.DETAIL_BOTTOM} />}
+          {benefitControl}
           {/* 본문을 읽는 동안 따라오게 본문 높이만큼의 칸 안에서 고정한다. */}
           {detail && (
             <div className="absolute inset-y-0 left-full ml-10 hidden min-[90rem]:block">
@@ -164,6 +164,14 @@ export default function HousingNoticeCatalogView({
           )}
         </article>
       </div>
+      <NoticeActionBar
+        controls={barControls}
+        original={
+          pdf
+            ? { url: pdf.url, label: notice.pdfConverted ? 'PDF 변환본 보기' : '원문 보기' }
+            : official
+        }
+      />
     </main>
   );
 }

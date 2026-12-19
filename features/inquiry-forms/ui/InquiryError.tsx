@@ -16,7 +16,7 @@ export default function InquiryError({ message }: Props) {
     <p
       ref={notice}
       tabIndex={-1}
-      className="rounded-md bg-red-50 p-3 text-sm leading-relaxed text-red-700 outline-none"
+      className="rounded-xl bg-red-50 p-3 text-sm leading-relaxed text-red-700 outline-none"
     >
       {message} 급한 문의는{' '}
       <a href={`mailto:${brand.contactEmail}`} className="underline underline-offset-4">

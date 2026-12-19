@@ -78,7 +78,7 @@ export default function CalendarDaySheet({ open, date, day, onClose, children }:
       inert={!open}
       style={dragged > 0 ? { translate: `0 ${dragged}px`, transition: 'none' } : undefined}
       className={cn(
-        'border-hub-line fixed inset-x-0 bottom-(--hub-tab-bar) z-20 flex max-h-[46dvh] flex-col rounded-t-2xl border-t bg-white shadow-[0_-8px_24px_rgb(25_31_40/0.12)] transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none lg:hidden',
+        'border-hub-line fixed inset-x-0 bottom-(--hub-tab-bar) z-20 flex max-h-[46dvh] flex-col rounded-t-3xl border-t bg-white shadow-[0_-8px_24px_rgb(25_31_40/0.12)] transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none lg:hidden',
         !open && 'pointer-events-none translate-y-full opacity-0',
       )}
     >
@@ -102,7 +102,7 @@ export default function CalendarDaySheet({ open, date, day, onClose, children }:
             type="button"
             aria-label="목록 닫기"
             onClick={onClose}
-            className="text-hub-muted hover:bg-hub-filter-surface grid size-11 shrink-0 cursor-pointer place-items-center rounded-md"
+            className="text-hub-muted hover:bg-hub-filter-surface grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl"
           >
             <X aria-hidden="true" className="size-5" />
           </Button>

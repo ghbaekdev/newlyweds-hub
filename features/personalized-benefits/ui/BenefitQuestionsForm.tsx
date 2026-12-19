@@ -30,15 +30,19 @@ export default function BenefitQuestionsForm({ id, scope, original, asOf }: Prop
           <BenefitAssessmentDetails assessment={original} asOf={asOf} />
         )}
       </div>
-      <details className="border-hub-line mt-3 border-t pt-3">
-        <summary className="text-hub-accent cursor-pointer text-sm font-semibold">
+      <details className="border-hub-canvas mt-3 border-t pt-3">
+        <summary className="text-hub-blue-ink cursor-pointer text-[0.9375rem] font-bold">
           추가 조건 입력
         </summary>
-        <form action={action} onSubmit={() => setSubmitted(values)} className="mt-3 space-y-3">
+        <form
+          action={action}
+          onSubmit={() => setSubmitted(values)}
+          className="bg-hub-canvas mt-3 space-y-4 rounded-2xl p-4 sm:p-5 [&_.hub-field]:bg-white"
+        >
           <p className="text-hub-muted text-sm">
             이 혜택의 자격 확인에만 사용하며 가구 프로필에 저장하지 않아요.
           </p>
-          <fieldset disabled={pending} className="grid gap-3 sm:grid-cols-2">
+          <fieldset disabled={pending} className="grid gap-4 sm:grid-cols-2">
             <legend className="sr-only">혜택별 자격 조건</legend>
             {benefitQuestions(id, scope.mode)
               .filter(({ name }) => !original.inferred?.includes(name))
@@ -94,7 +98,7 @@ export default function BenefitQuestionsForm({ id, scope, original, asOf }: Prop
             variant="primary"
             type="submit"
             pending={pending}
-            className="min-h-11 rounded-md px-4"
+            className="min-h-13 cursor-pointer rounded-xl px-5 text-base"
           >
             {pending ? '확인 중…' : '조건 확인'}
           </Button>

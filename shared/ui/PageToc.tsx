@@ -37,16 +37,16 @@ export default function PageToc({ title, items }: Props) {
     <nav
       ref={navRef}
       aria-label={title}
-      className="sticky top-6 hidden max-h-[calc(100dvh-3rem)] self-start overflow-y-auto text-sm lg:block"
+      className="sticky top-6 hidden max-h-[calc(100dvh-3rem)] self-start overflow-y-auto rounded-3xl bg-white p-3 text-sm lg:block"
     >
-      <p className="flex min-h-11 items-center pl-4 font-semibold">{title}</p>
-      <ol className="border-hub-line border-l">
+      <p className="flex min-h-11 items-center px-3 font-bold">{title}</p>
+      <ol className="grid gap-0.5">
         {items.map(({ id, label, number }) => (
           <li key={id}>
             <a
               href={`#${id}`}
               aria-current={id === current ? 'location' : undefined}
-              className="text-hub-muted hover:text-hub-ink aria-[current]:border-hub-accent aria-[current]:text-hub-ink -ml-px flex min-h-10 items-center gap-2 border-l-2 border-transparent py-1.5 pr-2 pl-3.5 -outline-offset-2! aria-[current]:font-semibold"
+              className="text-hub-muted hover:text-hub-ink hover:bg-hub-card-hover aria-[current]:bg-hub-filter-blue-surface aria-[current]:text-hub-blue-ink flex min-h-10 items-center gap-2 rounded-[0.625rem] px-3 py-1.5 -outline-offset-2! aria-[current]:font-bold"
             >
               {number && <span className="tabular-nums">{number}</span>}
               {label}

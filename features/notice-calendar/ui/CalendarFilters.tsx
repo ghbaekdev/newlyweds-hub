@@ -36,9 +36,9 @@ const kinds = [
 ];
 
 const toggleClass =
-  'bg-hub-filter-surface focus-visible:outline-ring inline-flex min-h-11 items-center gap-1.5 rounded-[7px] px-2 text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-3 sm:text-sm';
+  'focus-visible:outline-ring inline-flex min-h-11.5 items-center gap-1.5 rounded-xl bg-white px-3.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-[0.9375rem]';
 const activeToggleClass =
-  'hover:bg-hub-filter-hover aria-pressed:bg-hub-filter-blue-surface aria-pressed:text-hub-filter-blue aria-pressed:hover:bg-hub-filter-blue-hover cursor-pointer';
+  'hover:bg-hub-card-hover aria-pressed:bg-hub-filter-blue-surface aria-pressed:text-hub-filter-blue aria-pressed:hover:bg-hub-filter-blue-hover cursor-pointer';
 
 export default function CalendarFilters({
   view,
@@ -58,11 +58,11 @@ export default function CalendarFilters({
   );
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <div
         role="group"
         aria-label="종류"
-        className="bg-hub-filter-surface flex rounded-lg p-[0.1875rem]"
+        className="bg-hub-line flex rounded-[0.875rem] p-[0.1875rem]"
       >
         {kinds.map(({ value, label }) => (
           <Button
@@ -70,7 +70,7 @@ export default function CalendarFilters({
             type="button"
             aria-pressed={view.kind === value}
             onClick={() => onChange({ ...view, kind: value })}
-            className="text-hub-muted hover:text-hub-ink aria-pressed:text-hub-ink min-h-9.5 cursor-pointer rounded-md px-3 text-base font-semibold aria-pressed:bg-white aria-pressed:shadow-xs sm:px-3.5 sm:text-sm"
+            className="text-hub-muted hover:text-hub-ink aria-pressed:text-hub-ink min-h-10 cursor-pointer rounded-[0.6875rem] px-3.5 text-sm font-semibold aria-pressed:bg-white aria-pressed:font-bold sm:text-[0.9375rem]"
           >
             {label}
           </Button>
@@ -80,6 +80,10 @@ export default function CalendarFilters({
         aria-label="지역"
         appearance="filter"
         highlighted={view.region !== null}
+        className={cn(
+          'min-h-11.5 rounded-xl px-3.5 sm:text-[0.9375rem]',
+          view.region === null && 'hover:bg-hub-card-hover bg-white',
+        )}
         value={view.region ?? ''}
         onValueChange={(region) => onChange({ ...view, region: region || null })}
       >
@@ -90,7 +94,6 @@ export default function CalendarFilters({
           </SelectItem>
         ))}
       </Select>
-      <span aria-hidden="true" className="bg-hub-line mx-1 hidden h-5 w-px sm:block" />
       {signedIn ? (
         <Button
           type="button"

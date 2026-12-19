@@ -34,16 +34,16 @@ export default function ConditionAnswers({
   if (!answers.length)
     return emptyLabel ? <p className="text-hub-muted text-sm">{emptyLabel}</p> : null;
   return (
-    <dl className="divide-hub-line divide-y text-sm">
+    <dl className="divide-hub-canvas divide-y text-[0.9375rem]">
       {answers.map(({ key, label, value }) => (
         <div
           key={key}
           className={cn(
-            'grid gap-x-4 gap-y-1 py-2 sm:grid-cols-[minmax(8rem,1fr)_minmax(0,2fr)]',
+            'grid grid-cols-[minmax(7rem,2fr)_minmax(0,3fr)] gap-x-4 gap-y-1 py-2.5',
             highlightChanges && isChanged(key) && 'hub-changed-answer',
           )}
         >
-          <dt className="font-medium">{label}</dt>
+          <dt className="font-semibold">{label}</dt>
           <dd className="text-hub-muted wrap-anywhere">{value}</dd>
         </div>
       ))}

@@ -82,7 +82,7 @@ function OfferCard({ publicKey, onClose }: OfferCardProps) {
   return (
     <section
       aria-labelledby="alert-offer-title"
-      className="border-hub-line text-hub-ink fixed inset-x-4 bottom-[calc(1rem+var(--hub-tab-bar))] z-40 mx-auto max-w-sm rounded-2xl border bg-white p-5 shadow-lg sm:right-4 sm:left-auto sm:mx-0 sm:w-96"
+      className="border-hub-line text-hub-ink fixed inset-x-4 bottom-[calc(1rem+var(--hub-tab-bar))] z-40 mx-auto max-w-sm rounded-3xl border bg-white p-5 shadow-[0_8px_32px_rgb(25_31_40/0.16)] sm:right-4 sm:left-auto sm:mx-0 sm:w-96"
     >
       <Button
         type="button"

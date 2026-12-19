@@ -74,7 +74,12 @@ export default function BenefitFilterPanel({
       <FilterPanel
         activeCount={detailFilterCount}
         reset={
-          <Button type="button" onClick={reset} variant="reset" className="text-sm">
+          <Button
+            type="button"
+            onClick={reset}
+            variant="secondary"
+            className="min-h-11 cursor-pointer rounded-xl px-4 text-sm font-semibold"
+          >
             조건 초기화
           </Button>
         }
@@ -129,9 +134,9 @@ export default function BenefitFilterPanel({
           </>
         }
       >
-        <div className="flex flex-wrap items-start gap-x-6 gap-y-4 text-sm">
+        <div className="grid max-w-xl grid-cols-2 items-start gap-x-3 gap-y-4 text-sm">
           {status === MarriageFilter.MARRIED && (
-            <Label className="text-hub-muted grid w-40 gap-1 font-medium">
+            <Label className="text-hub-muted grid content-start gap-1.5 font-semibold">
               혼인 경과 년수
               <Input
                 type="number"
@@ -142,7 +147,7 @@ export default function BenefitFilterPanel({
               />
             </Label>
           )}
-          <Label className="text-hub-muted grid w-40 gap-1 font-medium">
+          <Label className="text-hub-muted grid content-start gap-1.5 font-semibold">
             나이 (부부 중 1명)
             <Input
               type="number"
@@ -152,24 +157,27 @@ export default function BenefitFilterPanel({
               placeholder="예: 32"
             />
           </Label>
-          <FieldSet className="grid">
+          <FieldSet className="col-span-2 grid">
             <FieldLegend className="text-hub-muted font-semibold">선택 조건</FieldLegend>
-            <Label className="flex min-h-9 items-center gap-2">
+            <Label className="flex min-h-11 items-center gap-2.5 text-[0.9375rem]">
               <Checkbox
+                className="size-5"
                 checked={ownsHome}
                 onCheckedChange={(checked) => setOwnsHome(checked === true)}
               />
               주택 보유
             </Label>
-            <Label className="flex min-h-9 items-center gap-2">
+            <Label className="flex min-h-11 items-center gap-2.5 text-[0.9375rem]">
               <Checkbox
+                className="size-5"
                 checked={includeBroad}
                 onCheckedChange={(checked) => setIncludeBroad(checked === true)}
               />
               대상을 포함하는 일반 사업도
             </Label>
-            <Label className="flex min-h-9 items-center gap-2">
+            <Label className="flex min-h-11 items-center gap-2.5 text-[0.9375rem]">
               <Checkbox
+                className="size-5"
                 checked={hideStale}
                 onCheckedChange={(checked) => setHideStale(checked === true)}
               />
@@ -177,14 +185,18 @@ export default function BenefitFilterPanel({
             </Label>
           </FieldSet>
           {categoryOptions.length > 0 && (
-            <Collapsible className="w-full">
-              <CollapsibleTrigger className="text-hub-muted min-h-11 cursor-pointer py-3 font-semibold before:mr-1 before:inline-block before:content-[\'▸\'] data-[state=open]:before:rotate-90">
+            <Collapsible className="col-span-2">
+              <CollapsibleTrigger className="text-hub-muted min-h-11 cursor-pointer py-3 font-semibold before:mr-1 before:inline-block before:content-['▸'] data-[state=open]:before:rotate-90">
                 지원 분야{categories.size > 0 && ` · ${categories.size}개 선택`}
               </CollapsibleTrigger>
               <CollapsibleContent>
                 {categoryOptions.map((category) => (
-                  <Label key={category} className="flex min-h-9 items-center gap-2">
+                  <Label
+                    key={category}
+                    className="flex min-h-11 items-center gap-2.5 text-[0.9375rem]"
+                  >
                     <Checkbox
+                      className="size-5"
                       checked={categories.has(category)}
                       onCheckedChange={(checked) => toggleCategory(category, checked === true)}
                     />

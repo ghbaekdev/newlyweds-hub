@@ -11,7 +11,7 @@ export default function NoticeCalendarLink({ href }: Props) {
     <Button
       asChild
       variant="secondary"
-      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md px-4 font-semibold"
+      className="inline-flex min-h-13 items-center justify-center gap-1.5 rounded-[0.875rem] px-4 font-semibold"
     >
       <Link href={href}>
         <CalendarDays aria-hidden="true" className="size-4" />

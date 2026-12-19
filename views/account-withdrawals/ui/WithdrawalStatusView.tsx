@@ -28,19 +28,18 @@ export default function WithdrawalStatusView({ status }: WithdrawalStatusViewPro
   return (
     <main className="hub-page">
       <div className="hub-container hub-page-content">
-        <Card as="section" className="mx-auto max-w-xl">
+        <Card as="section" className="hub-card hub-card-body mx-auto max-w-xl">
           <div role="status">
-            <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-            <p className="text-hub-muted mt-3 text-sm leading-6">{text}</p>
+            <h1 className="text-2xl font-extrabold tracking-tight">{title}</h1>
+            <p className="text-hub-muted mt-3 leading-relaxed">{text}</p>
           </div>
           {status === 'pending' && <WithdrawalStatusRefresh />}
-          <Button asChild>
-            <Link
-              href="/"
-              className="text-hub-accent mt-3 inline-flex min-h-11 items-center text-sm font-semibold hover:underline"
-            >
-              메인으로 이동
-            </Link>
+          <Button
+            asChild
+            variant="primary"
+            className="mt-5 flex min-h-13 items-center justify-center rounded-[0.875rem] px-4"
+          >
+            <Link href="/">메인으로 이동</Link>
           </Button>
         </Card>
       </div>

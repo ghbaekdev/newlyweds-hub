@@ -40,7 +40,7 @@ export default function MapSample() {
           <span
             key={position}
             className={cn(
-              'bg-hub-accent absolute grid size-10 -translate-1/2 place-items-center rounded-full text-sm font-bold text-white tabular-nums shadow-[0_0_0_6px_rgb(32_75_197/0.18)]',
+              'bg-primary absolute grid size-10 -translate-1/2 place-items-center rounded-full text-sm font-bold text-white tabular-nums shadow-[0_0_0_6px_rgb(49_130_246/0.2)]',
               position,
             )}
           >

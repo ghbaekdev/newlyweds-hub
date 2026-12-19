@@ -38,13 +38,13 @@ export default function ConditionMatchSample({ stacked }: Props) {
     <SampleFigure
       caption="내 조건과 비교한 결과의 예시예요. 최종 자격은 공급기관이 판단해요."
       className={cn(
-        'bg-hub-filter-blue-surface grid items-center gap-3',
+        'bg-hub-filter-blue-surface grid items-center gap-3 sm:rounded-3xl',
         !stacked && 'sm:p-7 md:grid-cols-[minmax(0,4fr)_auto_minmax(0,5fr)] md:gap-4',
       )}
     >
       <div className="rounded-xl bg-white p-5">
         <p className="text-hub-filter-blue text-sm font-bold">내가 등록한 조건</p>
-        <dl className="divide-hub-line mt-2 divide-y text-[0.9375rem]">
+        <dl className="divide-hub-canvas mt-2 divide-y text-[0.9375rem]">
           {conditions.map(([label, value]) => (
             <div key={label} className="flex justify-between gap-4 py-2.5">
               <dt className="text-hub-muted">{label}</dt>
@@ -56,18 +56,18 @@ export default function ConditionMatchSample({ stacked }: Props) {
       <ArrowRight
         aria-hidden="true"
         className={cn(
-          'text-hub-filter-blue size-6 rotate-90 justify-self-center',
+          'text-primary size-6 rotate-90 justify-self-center',
           !stacked && 'md:rotate-0',
         )}
       />
       <div className="rounded-xl bg-white p-5">
         <p className="text-hub-filter-blue text-sm font-bold">내 조건에 맞는 공고만</p>
-        <ul className="divide-hub-line mt-2 divide-y">
+        <ul className="divide-hub-canvas mt-2 divide-y">
           {results.map(({ title, status, reason }) => (
             <li key={title} className="py-3.5">
               <p className="leading-snug font-semibold">{title}</p>
               <p className="text-hub-muted mt-2 flex flex-wrap items-baseline gap-2 text-sm">
-                <Badge tone={status === AssessmentStatus.ELIGIBLE ? 'accent' : 'neutral'}>
+                <Badge tone={status === AssessmentStatus.ELIGIBLE ? 'blue' : 'neutral'}>
                   {status}
                 </Badge>
                 {reason}

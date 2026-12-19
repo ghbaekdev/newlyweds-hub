@@ -68,7 +68,7 @@ export default function MonthPicker({
           sideOffset={4}
           aria-label={label}
           data-slot="month-picker-calendar"
-          className="border-hub-line text-hub-ink z-50 grid w-64 max-w-[calc(100vw-1rem)] gap-3 rounded-md border bg-white p-3"
+          className="border-hub-line text-hub-ink z-50 grid w-64 max-w-[calc(100vw-1rem)] gap-3 rounded-2xl border bg-white p-3 shadow-[0_8px_24px_rgb(25_31_40/0.1)]"
         >
           <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2">
             <Button
@@ -108,7 +108,7 @@ export default function MonthPicker({
                   aria-pressed={value === candidate}
                   disabled={!validYear}
                   onClick={() => chooseMonth(candidate)}
-                  className="hover:bg-hub-row-hover aria-pressed:bg-hub-soft aria-pressed:text-hub-accent min-h-11 rounded-md text-sm disabled:opacity-40"
+                  className="hover:bg-hub-row-hover aria-pressed:bg-hub-filter-blue-surface aria-pressed:text-hub-accent min-h-11 rounded-lg text-sm disabled:opacity-40"
                 >
                   {month}월
                 </Button>

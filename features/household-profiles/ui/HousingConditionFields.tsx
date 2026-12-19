@@ -84,7 +84,7 @@ export default function HousingConditionFields({ initial, questions, hasPartner 
   function number(key: keyof typeof numbers) {
     const birthYear = key !== 'subscriptionPayments';
     return (
-      <Label className="grid gap-1.5 text-sm font-medium">
+      <Label className="grid gap-2 text-[0.9375rem] font-semibold">
         {numbers[key]}
         <Input
           type="number"
@@ -105,7 +105,7 @@ export default function HousingConditionFields({ initial, questions, hasPartner 
   function amount(key: ManwonKey, placeholder: string, hint?: string) {
     return (
       <div className="grid gap-1.5">
-        <Label htmlFor={manwonInputNames[key]} className="text-sm font-medium">
+        <Label htmlFor={manwonInputNames[key]} className="text-[0.9375rem] font-semibold">
           {amounts[key]}
         </Label>
         {hint && (
@@ -153,7 +153,7 @@ export default function HousingConditionFields({ initial, questions, hasPartner 
     <>
       <input type="hidden" name="housing_conditions" value={JSON.stringify(conditions)} />
       {questions.includes(ConditionStep.HOUSEHOLD) && (
-        <div className="grid gap-4">
+        <div className="hub-card grid gap-4 p-5 sm:p-7">
           <div>
             {number('applicantBirthYear')}
             <Reveal show={hasPartner}>
@@ -245,9 +245,12 @@ type SectionProps = { legend: string; children: ReactNode };
 
 function Section({ legend, children }: SectionProps) {
   return (
-    <FieldSet className="grid gap-4">
-      <FieldLegend className="mb-2 font-semibold">{legend}</FieldLegend>
-      {children}
-    </FieldSet>
+    // legend는 fieldset의 안쪽 여백을 따르지 않아 카드를 바깥에 둔다.
+    <div className="hub-card p-5 sm:p-7">
+      <FieldSet className="grid gap-5">
+        <FieldLegend className="mb-4 text-lg font-bold">{legend}</FieldLegend>
+        {children}
+      </FieldSet>
+    </div>
   );
 }

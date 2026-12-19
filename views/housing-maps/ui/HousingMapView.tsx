@@ -228,7 +228,7 @@ export default function HousingMapView({
   };
 
   return (
-    <main data-map-screen className="hub-page relative flex min-h-[560px] flex-col">
+    <main data-map-screen className="hub-page relative flex min-h-[560px] flex-col bg-white!">
       {!hasConditions && !conditionsFailed && (
         <ConditionsInvite
           continuePath={conditionsEntryPath(
@@ -245,7 +245,7 @@ export default function HousingMapView({
           <Link
             href="/housing"
             onClick={leaveMap}
-            className="text-hub-ink inline-flex min-h-11 items-center gap-1 justify-self-start rounded-md px-2 text-sm font-bold"
+            className="text-hub-ink inline-flex min-h-11 items-center gap-1 justify-self-start rounded-xl px-2 text-sm font-bold"
           >
             <ArrowLeft aria-hidden="true" className="size-4" />
             뒤로
@@ -307,7 +307,7 @@ export default function HousingMapView({
                 <Select
                   aria-label="공고 정렬"
                   appearance="custom"
-                  className="text-hub-muted hover:bg-hub-filter-surface min-h-11 shrink-0 rounded-md px-2 text-sm font-semibold [&_svg]:size-3"
+                  className="text-hub-muted hover:bg-hub-filter-surface min-h-11 shrink-0 rounded-xl px-2 text-sm font-semibold [&_svg]:size-3"
                   value={map.sort}
                   onValueChange={(value) => map.setSort(value as MapSort)}
                 >
@@ -327,7 +327,7 @@ export default function HousingMapView({
                 ) : (
                   <div
                     role="status"
-                    className="border-hub-line grid justify-items-center gap-3 border-t px-5 py-10 text-center text-sm"
+                    className="grid justify-items-center gap-3 px-5 py-10 text-center text-sm"
                   >
                     <p className="font-semibold">
                       {!notices.length
@@ -347,7 +347,7 @@ export default function HousingMapView({
                       <Button
                         asChild
                         variant="secondary"
-                        className="inline-flex min-h-11 items-center rounded-md px-4 font-semibold"
+                        className="inline-flex min-h-11 items-center rounded-xl px-4 font-semibold"
                       >
                         <Link href="/housing">공고 목록 보기</Link>
                       </Button>
@@ -356,7 +356,7 @@ export default function HousingMapView({
                         <Button
                           type="button"
                           variant="secondary"
-                          className="min-h-11 cursor-pointer rounded-md px-4 font-semibold"
+                          className="min-h-11 cursor-pointer rounded-xl px-4 font-semibold"
                           onClick={() => map.setFilters(emptyMapFilters)}
                         >
                           필터 초기화
@@ -375,7 +375,7 @@ export default function HousingMapView({
             <button
               type="button"
               onClick={map.applyBounds}
-              className="border-hub-line text-hub-accent hover:bg-hub-row-hover focus-visible:outline-ring absolute top-3 left-1/2 z-10 inline-flex min-h-11 -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border bg-white px-4 text-sm font-bold whitespace-nowrap shadow-[0_2px_8px_rgb(25_31_40/0.12)] focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="text-hub-accent hover:bg-hub-card-hover focus-visible:outline-ring absolute top-3 left-1/2 z-10 inline-flex min-h-11 -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full bg-white px-4.5 text-sm font-bold whitespace-nowrap shadow-[0_2px_8px_rgb(25_31_40/0.12)] focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               <RotateCw aria-hidden="true" className="size-4" />이 지역에서 다시 찾기
             </button>
@@ -397,7 +397,7 @@ export default function HousingMapView({
               onClick={locate}
               aria-label="내 위치로 지도 옮기기"
               title="내 위치"
-              className="border-hub-line text-hub-ink hover:bg-hub-row-hover focus-visible:outline-ring absolute right-3 z-10 grid size-11 cursor-pointer place-items-center rounded-lg border bg-white shadow-[0_1px_5px_rgb(25_31_40/0.12)] focus-visible:outline-2 focus-visible:outline-offset-2 max-md:top-[7.5rem] md:bottom-4"
+              className="text-hub-ink hover:bg-hub-card-hover focus-visible:outline-ring absolute right-3 z-10 grid size-11 cursor-pointer place-items-center rounded-[0.875rem] bg-white shadow-[0_2px_8px_rgb(25_31_40/0.14)] focus-visible:outline-2 focus-visible:outline-offset-2 max-md:top-[7.5rem] md:bottom-4"
             >
               <LocateFixed aria-hidden="true" className="size-5" />
             </button>

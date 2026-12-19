@@ -33,7 +33,7 @@ export default function CatalogSearch({
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
         appearance="custom"
-        className="bg-hub-filter-surface placeholder:text-hub-muted focus-visible:outline-ring min-h-12 w-full rounded-lg px-3 pl-10 focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="bg-hub-filter-surface placeholder:text-hub-muted focus-visible:outline-ring min-h-12 w-full rounded-xl px-3 pl-10 focus-visible:outline-2 focus-visible:outline-offset-2"
       />
     </div>
   );

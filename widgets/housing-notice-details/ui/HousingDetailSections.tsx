@@ -11,6 +11,7 @@ import type {
 
 import { AdPlacement } from '@/shared/lib/adPlacements';
 import AdSlot from '@/shared/ui/AdSlot';
+import DetailCard from '@/shared/ui/DetailCard';
 import ExpandableTable from '@/shared/ui/ExpandableTable';
 import Table, {
   TableBody,
@@ -41,14 +42,7 @@ export default function HousingDetailSections({
   const adIndex = middleAdIndex(detail.sections);
   return (
     <>
-      <section
-        id="detail-summary"
-        className="border-hub-line scroll-mt-4 border-t pt-6"
-        aria-labelledby="detail-summary-heading"
-      >
-        <h2 id="detail-summary-heading" className="text-xl font-bold tracking-tight">
-          핵심 요약
-        </h2>
+      <DetailCard id="detail-summary" title="핵심 요약">
         <ul className="mt-3 list-disc space-y-1.5 pl-5 leading-relaxed">
           {detail.summary.map((item, index) => (
             <li key={index}>{item}</li>
@@ -57,16 +51,16 @@ export default function HousingDetailSections({
         <p className="text-hub-muted mt-3 text-sm">
           공고문을 바탕으로 AI가 정리했어요. 최종 조건은 공식 공고문에서 확인해 주세요.
         </p>
-      </section>
+      </DetailCard>
       {children}
       {/* 넓은 화면에서는 왼쪽 목차(PageToc)가 대신한다. */}
-      <nav aria-label="공고 상세 목차" className="border-hub-line border-t pt-5 lg:hidden">
-        <ol className="flex flex-wrap gap-x-4 text-sm">
+      <nav aria-label="공고 상세 목차" className="hub-card p-5 sm:px-8 lg:hidden">
+        <ol className="flex flex-wrap gap-2 text-sm">
           {detail.sections.map(({ id, title }) => (
             <li key={id}>
               <a
                 href={`#detail-${id}`}
-                className="hub-source-link inline-flex min-h-11 items-center"
+                className="bg-hub-filter-surface text-hub-muted hover:bg-hub-filter-hover inline-flex min-h-11 items-center rounded-[0.625rem] px-3 font-semibold"
               >
                 {title}
               </a>
@@ -76,20 +70,12 @@ export default function HousingDetailSections({
       </nav>
       {detail.sections.map(({ id, title, source, blocks }, index) => (
         <Fragment key={id}>
-          <section
+          <DetailCard
             id={`detail-${id}`}
-            aria-labelledby={`detail-${id}-heading`}
-            className="border-hub-line scroll-mt-4 border-t pt-6"
+            title={title}
+            number={index + 1}
+            aside={<SourceLink source={source} documents={documents} />}
           >
-            <div className="flex flex-wrap items-baseline gap-x-3">
-              <h2 id={`detail-${id}-heading`} className="text-xl font-bold tracking-tight">
-                <span className="text-hub-muted mr-2 tabular-nums">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                {title}
-              </h2>
-              <SourceLink source={source} documents={documents} />
-            </div>
             <div className="mt-2 space-y-4">
               {blocks.map((block, blockIndex) => (
                 <div key={blockIndex}>
@@ -103,27 +89,20 @@ export default function HousingDetailSections({
             {id === HousingSectionId.OVERVIEW && overviewExtra && (
               <div className="mt-4">{overviewExtra}</div>
             )}
-          </section>
+          </DetailCard>
           {index === adIndex && (
             <AdSlot placement={AdPlacement.DETAIL_MIDDLE} className="min-[90rem]:hidden" />
           )}
         </Fragment>
       ))}
       {detail.unresolved.length > 0 && (
-        <section
-          id="detail-unresolved"
-          className="border-hub-line scroll-mt-4 border-t pt-6"
-          aria-labelledby="detail-unresolved-heading"
-        >
-          <h2 id="detail-unresolved-heading" className="text-xl font-bold tracking-tight">
-            공고문에서 확인하지 못한 내용
-          </h2>
+        <DetailCard id="detail-unresolved" title="공고문에서 확인하지 못한 내용">
           <ul className="mt-3 list-disc space-y-1.5 pl-5 leading-relaxed">
             {detail.unresolved.map((item, index) => (
               <li key={index}>{item}</li>
             ))}
           </ul>
-        </section>
+        </DetailCard>
       )}
     </>
   );
@@ -145,12 +124,23 @@ function DetailBlock({ block, label }: DetailBlockProps) {
       );
     case HousingBlockType.STEPS:
       return (
-        <ol className="space-y-3">
+        <ol className="grid gap-5 lg:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
           {block.items.map(({ label: step, when, how }, index) => (
-            <li key={index} className="border-hub-line border-l-2 pl-4">
-              <p className="font-semibold">{step}</p>
-              <p className="tabular-nums">{when}</p>
-              {how && <p className="text-hub-muted text-sm leading-relaxed">{how}</p>}
+            <li
+              key={index}
+              className="grid grid-cols-[1.75rem_minmax(0,1fr)] content-start gap-x-3 lg:block"
+            >
+              <span
+                aria-hidden="true"
+                className="bg-hub-filter-blue-surface text-hub-blue-ink grid size-7 place-items-center rounded-full text-sm font-bold tabular-nums lg:mb-2"
+              >
+                {index + 1}
+              </span>
+              <div>
+                <p className="font-semibold">{step}</p>
+                <p className="tabular-nums">{when}</p>
+                {how && <p className="text-hub-muted text-sm leading-relaxed">{how}</p>}
+              </div>
             </li>
           ))}
         </ol>
@@ -170,20 +160,24 @@ function DetailBlock({ block, label }: DetailBlockProps) {
                   {block.caption}
                 </TableCaption>
               )}
-              <TableHeader className="bg-hub-soft">
+              <TableHeader className="bg-hub-canvas">
                 <TableRow>
                   {block.headers.map((header, index) => (
-                    <TableHead key={index} scope="col" className="px-3 py-2 whitespace-nowrap">
+                    <TableHead
+                      key={index}
+                      scope="col"
+                      className="text-hub-muted px-3 py-2.5 whitespace-nowrap"
+                    >
                       {header}
                     </TableHead>
                   ))}
                 </TableRow>
               </TableHeader>
-              <TableBody className="divide-hub-line divide-y">
+              <TableBody className="divide-hub-canvas divide-y">
                 {block.rows.map((row, rowIndex) => (
                   <TableRow key={rowIndex}>
                     {row.map((cell, index) => (
-                      <TableCell key={index} className="min-w-20 px-3 py-2 align-top tabular-nums">
+                      <TableCell key={index} className="min-w-20 px-3 py-3 align-top tabular-nums">
                         {cell}
                       </TableCell>
                     ))}
@@ -209,7 +203,7 @@ function SourceLink({ source, documents }: SourceLinkProps) {
       target="_blank"
       rel="noreferrer"
       title={document.main ? undefined : document.title}
-      className="hub-source-link inline-flex min-h-11 items-center text-sm"
+      className="text-hub-subtle hover:text-hub-ink inline-flex min-h-11 items-center text-sm font-medium underline-offset-4 hover:underline"
     >
       {document.main ? '원문' : '별첨'} {source.page ? `p.${source.page}` : source.sheet}
     </a>

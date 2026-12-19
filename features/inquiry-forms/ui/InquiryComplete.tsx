@@ -25,7 +25,7 @@ export default function InquiryComplete({ onRestart }: Props) {
         <Button
           asChild
           variant="primary"
-          className="inline-flex min-h-12 items-center rounded-md px-5"
+          className="inline-flex min-h-13 items-center rounded-[0.875rem] px-5"
         >
           <Link href="/">홈으로</Link>
         </Button>
@@ -33,7 +33,7 @@ export default function InquiryComplete({ onRestart }: Props) {
           variant="secondary"
           type="button"
           onClick={onRestart}
-          className="min-h-12 rounded-md px-5 font-semibold"
+          className="min-h-13 cursor-pointer rounded-[0.875rem] px-5 font-semibold"
         >
           다른 문의 보내기
         </Button>

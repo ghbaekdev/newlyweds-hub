@@ -12,6 +12,7 @@ import InstallGuide from '@/features/push-alerts/ui/InstallGuide';
 import { AssessmentStatus } from '@/entities/housing-notices/model/housingNotice';
 
 import { brand } from '@/shared/lib/brand';
+import Badge from '@/shared/ui/Badge';
 import PageToc from '@/shared/ui/PageToc';
 
 const toc = [
@@ -59,10 +60,10 @@ export default function UsageGuideView() {
     <main className="hub-page">
       <div className="hub-detail hub-page-content">
         <PageToc title="이용 가이드" items={toc} />
-        <article className="min-w-0">
-          <header>
+        <article className="grid min-w-0 gap-3 sm:gap-4">
+          <header className="mb-1 px-1 sm:mb-2">
             <h1 className="hub-page-heading">이용 가이드</h1>
-            <p className="text-hub-muted mt-3 leading-relaxed">
+            <p className="text-hub-muted mt-2 leading-relaxed">
               공고를 찾고 내 조건과 비교하는 방법을 순서대로 정리했어요. 공고 보기와 조건 비교는
               로그인 없이 할 수 있고, 조건을 계정에 저장하거나 관심 공고를 모으려면 로그인이
               필요해요.
@@ -112,15 +113,23 @@ export default function UsageGuideView() {
             <ConditionMatchSample stacked />
             <dl className="[&_dd]:text-hub-muted mt-6 grid gap-2 leading-relaxed [&_dt]:font-semibold [&>div]:grid [&>div]:grid-cols-[5rem_1fr] [&>div]:gap-3">
               <div>
-                <dt>{AssessmentStatus.ELIGIBLE}</dt>
+                <dt>
+                  <Badge tone="blue">{AssessmentStatus.ELIGIBLE}</Badge>
+                </dt>
                 <dd>입력한 조건이 공고에 적힌 요건과 맞아요.</dd>
               </div>
               <div>
-                <dt>{AssessmentStatus.UNKNOWN}</dt>
+                <dt>
+                  <Badge>{AssessmentStatus.UNKNOWN}</Badge>
+                </dt>
                 <dd>입력하지 않은 조건이 있거나 공고 원문을 직접 봐야 해요.</dd>
               </div>
               <div>
-                <dt>{AssessmentStatus.INELIGIBLE}</dt>
+                <dt>
+                  <Badge className="bg-hub-urgent-surface text-hub-urgent-ink">
+                    {AssessmentStatus.INELIGIBLE}
+                  </Badge>
+                </dt>
                 <dd>맞지 않는 요건이 하나 이상 있어요.</dd>
               </div>
             </dl>
@@ -203,12 +212,12 @@ export default function UsageGuideView() {
           <section
             id="guide-faq"
             aria-labelledby="guide-faq-heading"
-            className="scroll-mt-6 pt-12 sm:pt-16"
+            className="hub-card hub-card-body scroll-mt-4"
           >
-            <h2 id="guide-faq-heading" className="text-2xl font-bold tracking-tight">
+            <h2 id="guide-faq-heading" className="text-xl font-bold tracking-tight sm:text-2xl">
               자주 묻는 질문
             </h2>
-            <dl className="divide-hub-line border-hub-line mt-5 divide-y border-y">
+            <dl className="divide-hub-canvas mt-3 divide-y">
               {questions.map(({ question, answer }) => (
                 <div key={question} className="py-5">
                   <dt className="text-[1.0625rem] font-semibold">{question}</dt>
@@ -254,15 +263,21 @@ type GuideSectionProps = {
 
 function GuideSection({ id, title, summary, steps, children }: GuideSectionProps) {
   return (
-    <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-6 pt-12 sm:pt-16">
-      <h2 id={`${id}-heading`} className="text-2xl font-bold tracking-tight">
+    <section
+      id={id}
+      aria-labelledby={`${id}-heading`}
+      className="hub-card hub-card-body scroll-mt-4"
+    >
+      <h2 id={`${id}-heading`} className="text-xl font-bold tracking-tight sm:text-2xl">
         {title}
       </h2>
       <p className="text-hub-muted mt-2 leading-relaxed">{summary}</p>
-      <ol className="divide-hub-line border-hub-line mt-5 divide-y border-y">
+      <ol className="divide-hub-canvas mt-3 divide-y">
         {steps.map((step, index) => (
-          <li key={index} className="grid grid-cols-[1.5rem_1fr] gap-2 py-3.5 leading-relaxed">
-            <span className="text-hub-accent font-bold tabular-nums">{index + 1}</span>
+          <li key={index} className="grid grid-cols-[1.5rem_1fr] gap-3 py-3.5 leading-relaxed">
+            <span className="bg-hub-filter-blue-surface text-hub-blue-ink mt-0.5 grid size-6 place-items-center rounded-lg text-sm font-bold tabular-nums">
+              {index + 1}
+            </span>
             <span>{step}</span>
           </li>
         ))}
@@ -276,7 +291,7 @@ type GuideLinkProps = { href: string; children: ReactNode };
 
 function GuideLink({ href, children }: GuideLinkProps) {
   return (
-    <Link href={href} className="hub-source-link font-semibold">
+    <Link href={href} className="text-hub-blue-ink font-semibold underline underline-offset-4">
       {children}
     </Link>
   );

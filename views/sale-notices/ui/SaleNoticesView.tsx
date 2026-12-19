@@ -19,10 +19,11 @@ export default function SaleNoticesView({ sales, applyhomeMissing }: Props) {
   return (
     <main className="hub-page">
       <div className="hub-container hub-page-content">
-        <PageHeading title="주택 공고" description={saleNoticesDescription} />
-        <HousingKindTabs current={MyhomeKind.SALE} />
+        <PageHeading title="주택 공고" description={saleNoticesDescription}>
+          <HousingKindTabs current={MyhomeKind.SALE} />
+        </PageHeading>
         {applyhomeMissing && (
-          <p role="status" className="bg-hub-filter-surface mb-4 rounded-md px-4 py-3 text-sm">
+          <p role="status" className="hub-card mb-3 px-5 py-4 text-sm sm:mb-4 sm:px-8">
             청약홈 공고를 불러오지 못했어요. 공급기관 공고만 보여드려요.
           </p>
         )}

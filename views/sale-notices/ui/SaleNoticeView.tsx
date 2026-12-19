@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import HousingNoticeHeader from '@/widgets/housing-notice-headers/ui/HousingNoticeHeader';
+import NoticeActionBar from '@/widgets/housing-notice-headers/ui/NoticeActionBar';
 import { saleDetailToc } from '@/widgets/sale-notice-details/lib/saleDetailToc';
 import SaleDetailSections, {
   formatSalePeriod,
@@ -27,6 +28,8 @@ type Props = {
   /** 머리의 "관심 공고" 저장 버튼. */
   saveControl?: ReactNode;
   shareControl: ReactNode;
+  /** 좁은 화면의 하단 막대에 넣을, 아이콘만 있는 저장·공유 버튼 */
+  barControls: ReactNode;
 };
 
 export default function SaleNoticeView({
@@ -39,15 +42,17 @@ export default function SaleNoticeView({
   calendarLink,
   saveControl,
   shareControl,
+  barControls,
 }: Props) {
   const prices = notice.houseTypes.flatMap(({ topPriceManwon }) => topPriceManwon ?? []);
+  const official = notice.url ? { url: notice.url, label: '청약홈 공고 보기' } : undefined;
   return (
-    <main className="hub-page">
-      <div className="hub-detail hub-page-content">
+    <main data-action-bar className="hub-page">
+      <div className="hub-detail hub-page-content sm:pt-6">
+        <div className="px-1 max-lg:mb-1 lg:col-span-2 lg:-mb-2">{backLink}</div>
         <PageToc title="공고 목차" items={saleDetailToc(notice, status)} />
-        <article className="relative min-w-0">
+        <article className="relative grid min-w-0 gap-3 sm:gap-4">
           <HousingNoticeHeader
-            backLink={backLink}
             mapLink={mapLink}
             calendarLink={calendarLink}
             saveControl={saveControl}
@@ -62,17 +67,15 @@ export default function SaleNoticeView({
               ...(prices.length ? [`${formatManwon(Math.min(...prices))}부터`] : []),
               newlywedSupply(notice),
             ]}
-            official={notice.url ? { url: notice.url, label: '청약홈 공고 보기' } : undefined}
+            official={official}
           />
-          <div className="min-w-0 space-y-8">
-            <SaleDetailSections
-              notice={notice}
-              status={status}
-              regionMarks={regionMarks}
-              locationPreview={locationPreview}
-            />
-            <AdSlot placement={AdPlacement.DETAIL_BOTTOM} />
-          </div>
+          <SaleDetailSections
+            notice={notice}
+            status={status}
+            regionMarks={regionMarks}
+            locationPreview={locationPreview}
+          />
+          <AdSlot placement={AdPlacement.DETAIL_BOTTOM} />
           {/* 본문을 읽는 동안 따라오게 본문 높이만큼의 칸 안에서 고정한다. */}
           <div className="absolute inset-y-0 left-full ml-10 hidden min-[90rem]:block">
             <AdSlot
@@ -82,6 +85,7 @@ export default function SaleNoticeView({
           </div>
         </article>
       </div>
+      <NoticeActionBar controls={barControls} original={official} />
     </main>
   );
 }

@@ -179,7 +179,7 @@ export default function InquiryForm() {
           type="submit"
           pending={isSubmitting}
           disabled={!isReady}
-          className="min-h-13 w-full rounded-md px-5"
+          className="min-h-13 w-full cursor-pointer rounded-[0.875rem] px-5"
         >
           {isSubmitting ? '보내는 중…' : '문의 보내기'}
         </Button>

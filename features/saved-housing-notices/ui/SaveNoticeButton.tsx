@@ -24,8 +24,8 @@ type Props = {
 
 export default function SaveNoticeButton({ slug, saved, signedIn, compact, loginNext }: Props) {
   const controlClass = cn(
-    'inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-    !compact && 'border-hub-line border px-3',
+    'inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+    !compact && 'bg-hub-filter-surface px-4',
   );
   const toast = useToast();
   const [optimisticSaved, setOptimisticSaved] = useOptimistic(saved);
@@ -55,7 +55,10 @@ export default function SaveNoticeButton({ slug, saved, signedIn, compact, login
   if (!signedIn) {
     return (
       <Link
-        className={cn(controlClass, 'text-hub-muted hover:bg-hub-soft hover:text-hub-accent')}
+        className={cn(
+          controlClass,
+          'text-hub-muted hover:bg-hub-filter-hover hover:text-hub-accent',
+        )}
         href={loginPath(loginNext ?? `/housing/${slug}`)}
         aria-label="로그인하고 관심 공고 저장"
         title="로그인하고 저장"
@@ -80,8 +83,11 @@ export default function SaveNoticeButton({ slug, saved, signedIn, compact, login
           controlClass,
           optimisticSaved
             ? // 아이콘만 있는 버튼은 채운 책갈피로 저장 상태를 보여준다.
-              cn('text-hub-accent', compact ? 'hover:bg-hub-row-hover' : 'bg-hub-soft')
-            : 'text-hub-muted hover:bg-hub-soft hover:text-hub-accent',
+              cn(
+                'text-hub-accent',
+                compact ? 'hover:bg-hub-filter-surface' : 'bg-hub-filter-blue-surface',
+              )
+            : 'text-hub-muted hover:bg-hub-filter-hover hover:text-hub-accent',
         )}
         type="submit"
         disabled={pending}

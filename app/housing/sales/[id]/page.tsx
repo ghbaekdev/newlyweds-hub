@@ -65,6 +65,12 @@ export default async function Page({ params, searchParams }: Props) {
     { opensOn: notice.application.startsOn, closesOn: notice.application.endsOn },
     today,
   );
+  const share = {
+    title: notice.title,
+    period: formatSalePeriod(notice.application),
+    path: saleNoticePath(notice.id),
+    appKey: process.env.KAKAO_JAVASCRIPT_KEY,
+  };
   const structured = structuredPage(saleNoticePath(notice.id));
   return (
     <>
@@ -83,17 +89,18 @@ export default async function Page({ params, searchParams }: Props) {
           </Suspense>
         }
         saveControl={
-          <Suspense fallback={<Skeleton className="h-11 w-36 rounded-md" />}>
+          <Suspense fallback={<Skeleton className="h-11 w-36 rounded-xl" />}>
             <SaleSaveControl notice={notice} />
           </Suspense>
         }
-        shareControl={
-          <ShareNoticeButton
-            title={notice.title}
-            period={formatSalePeriod(notice.application)}
-            path={saleNoticePath(notice.id)}
-            appKey={process.env.KAKAO_JAVASCRIPT_KEY}
-          />
+        shareControl={<ShareNoticeButton {...share} />}
+        barControls={
+          <>
+            <Suspense fallback={<Skeleton className="size-13 rounded-[0.875rem]" />}>
+              <SaleSaveControl notice={notice} compact />
+            </Suspense>
+            <ShareNoticeButton {...share} compact />
+          </>
         }
         mapLink={
           <Suspense>
@@ -157,7 +164,7 @@ function SaleListLink({ href }: { href: string }) {
   return (
     <Link
       href={href}
-      className="hub-source-link inline-flex min-h-11 items-center gap-2 text-sm font-semibold"
+      className="text-hub-muted hover:text-hub-ink inline-flex min-h-11 items-center gap-2 text-[0.9375rem] font-semibold"
     >
       <ArrowLeft size={16} aria-hidden="true" /> 분양 공고 목록
     </Link>
@@ -174,7 +181,7 @@ async function RegionMarks({ notice }: { notice: SaleNotice }) {
     <div className="space-y-2">
       <p className="flex flex-wrap gap-1.5">
         {marks.map((mark) => (
-          <Badge key={mark} tone="accent">
+          <Badge key={mark} tone="blue">
             {mark}
           </Badge>
         ))}
@@ -187,10 +194,10 @@ async function RegionMarks({ notice }: { notice: SaleNotice }) {
 }
 
 /** 청약홈 공고와 묶인 카탈로그 공고 가운데 어느 쪽으로 저장했어도 저장된 것으로 본다. */
-async function SaleSaveControl({ notice }: { notice: SaleNotice }) {
+async function SaleSaveControl({ notice, compact }: { notice: SaleNotice; compact?: boolean }) {
   const account = await getCurrentAccount();
   const saved = account ? await getSavedHousingNotices(account.id).catch(() => null) : [];
-  if (!saved) return <p role="status">관심 공고를 불러오지 못했어요.</p>;
+  if (!saved) return compact ? null : <p role="status">관심 공고를 불러오지 못했어요.</p>;
   const [catalog, snapshot] = account
     ? await Promise.all([getMyhomeCatalog().catch(() => null), getSaleSnapshot().catch(() => null)])
     : [null, null];
@@ -201,6 +208,7 @@ async function SaleSaveControl({ notice }: { notice: SaleNotice }) {
       slug={saleSaveKey(notice.id)}
       saved={saved.some(({ notice_slug }) => keys.includes(notice_slug))}
       signedIn={Boolean(account)}
+      compact={compact}
       loginNext={`/housing/sales/${notice.id}`}
     />
   );

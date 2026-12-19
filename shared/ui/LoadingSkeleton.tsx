@@ -4,7 +4,7 @@ import Skeleton from './Skeleton';
 
 type Props = {
   label?: string;
-  /** rows: 목록 행만, catalog: 검색·필터·목록, preview: 홈 미리보기 */
+  /** rows: 목록 행만, catalog: 검색·필터 카드와 목록 카드, preview: 홈 미리보기 */
   variant?: 'rows' | 'catalog' | 'preview';
   /** 행 개수 */
   rows?: number;
@@ -26,18 +26,13 @@ export default function LoadingSkeleton({
   className,
 }: Props) {
   const list = (
-    <ul
-      aria-hidden="true"
-      className={cn(
-        'divide-hub-line divide-y',
-        variant !== 'preview' && 'border-hub-line border-t',
-      )}
-    >
+    <ul aria-hidden="true" className="hub-results">
       {Array.from({ length: rows }, (_, index) => (
         <li
           key={index}
           className={cn(
             'grid items-start gap-2 py-4',
+            variant === 'catalog' && 'sm:px-5',
             variant !== 'preview' && 'lg:grid-cols-[minmax(0,1fr)_minmax(10rem,13rem)] lg:gap-x-5',
           )}
         >
@@ -64,22 +59,24 @@ export default function LoadingSkeleton({
         </p>
       )}
       {variant === 'catalog' ? (
-        <div aria-hidden="true" className="grid min-w-0 gap-3">
-          <Skeleton className="hub-catalog-search bg-hub-filter-surface h-12 rounded-lg" />
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            {Array.from({ length: filters }, (_, index) => (
-              <Skeleton
-                key={index}
-                className={cn(
-                  'bg-hub-filter-surface h-11 rounded-[7px]',
-                  chipWidths[index % chipWidths.length],
-                )}
-              />
-            ))}
+        <div aria-hidden="true" className="hub-catalog">
+          <div className="hub-card grid gap-3 p-4 sm:px-8 sm:py-6">
+            <Skeleton className="bg-hub-filter-surface h-12 rounded-xl" />
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              {Array.from({ length: filters }, (_, index) => (
+                <Skeleton
+                  key={index}
+                  className={cn(
+                    'bg-hub-filter-surface h-11 rounded-[0.625rem]',
+                    chipWidths[index % chipWidths.length],
+                  )}
+                />
+              ))}
+            </div>
+            {actions && <Skeleton className="bg-hub-filter-surface h-12 rounded-xl" />}
           </div>
-          {actions && <Skeleton className="bg-hub-filter-surface h-11 w-28 rounded-md" />}
-          <div className="min-w-0">
-            <div className="hub-list-heading">
+          <div className="hub-card px-5 pt-5 pb-2 sm:px-3 sm:pt-6 sm:pb-3">
+            <div className="flex min-h-11 items-center sm:px-5">
               <Skeleton className="h-7 w-28" />
             </div>
             {list}

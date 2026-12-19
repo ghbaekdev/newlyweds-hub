@@ -13,12 +13,12 @@ export default function LegalDocument({ title, effectiveDate, summary, children 
   return (
     <main className="hub-page">
       <article className="hub-reading hub-page-content">
-        <header className="mb-8 sm:mb-10">
+        <header className="mb-5 px-1 sm:mb-6">
           <h1 className="hub-page-heading">{title}</h1>
-          <p className="text-hub-muted mt-3 leading-relaxed">{summary}</p>
-          <p className="text-hub-muted mt-2 text-sm">시행일 {effectiveDate}</p>
+          <p className="text-hub-muted mt-2 leading-relaxed">{summary}</p>
+          <p className="text-hub-subtle mt-2 text-sm">시행일 {effectiveDate}</p>
         </header>
-        <div className="grid gap-10">{children}</div>
+        <div className="hub-card divide-hub-canvas divide-y px-5 sm:px-8">{children}</div>
       </article>
     </main>
   );
@@ -28,8 +28,8 @@ type SectionProps = { title: string; children: ReactNode };
 
 export function LegalSection({ title, children }: SectionProps) {
   return (
-    <section className="[&_a]:hub-source-link grid gap-3 leading-relaxed [&_ol]:grid [&_ol]:list-decimal [&_ol]:gap-1.5 [&_ol]:pl-5 [&_ul]:grid [&_ul]:list-disc [&_ul]:gap-1.5 [&_ul]:pl-5">
-      <h2 className="text-xl font-bold tracking-tight">{title}</h2>
+    <section className="[&_a]:hub-source-link grid gap-3 py-7 leading-relaxed sm:py-8 [&_ol]:grid [&_ol]:list-decimal [&_ol]:gap-1.5 [&_ol]:pl-5 [&_ul]:grid [&_ul]:list-disc [&_ul]:gap-1.5 [&_ul]:pl-5">
+      <h2 className="text-lg font-bold tracking-tight sm:text-xl">{title}</h2>
       {children}
     </section>
   );

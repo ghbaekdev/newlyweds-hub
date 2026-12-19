@@ -38,8 +38,14 @@
 
 @media (width < 40rem) {
   :root:not(:has(:is([data-app-screen], [data-map-screen]):not([style*='display: none']))) {
-    --hub-tab-bar: calc(3.625rem + 1px + env(safe-area-inset-bottom));
+    --hub-bottom-nav: calc(3.625rem + 1px + env(safe-area-inset-bottom));
+    --hub-tab-bar: var(--hub-bottom-nav);
     scroll-padding-bottom: var(--hub-tab-bar);
+  }
+
+  /* 공고 상세(data-action-bar)는 탭 위에 저장·공유·원문 막대(NoticeActionBar)가 하나 더 붙는다. */
+  :root:has([data-action-bar]:not([style*='display: none'])) {
+    --hub-tab-bar: calc(var(--hub-bottom-nav) + 4.5rem);
   }
 }
 
@@ -50,48 +56,69 @@ body {
 }
 
 @theme {
-  --color-hub-bg: #ffffff;
   --color-hub-ink: #191f28;
   --color-hub-muted: #4e5968;
-  --color-hub-accent: #204bc5;
+  --color-hub-accent: #1b64d9;
   --color-hub-soft: #eef0f3;
   --color-hub-row-hover: #f5f6f8;
   --color-hub-line: #e5e8eb;
   --color-hub-control: #858d99;
-  --color-hub-filter-surface: #f3f5f7;
-  --color-hub-filter-hover: #e9edf1;
-  --color-hub-filter-blue: #2359b2;
-  --color-hub-filter-blue-surface: #e8f1ff;
-  --color-hub-filter-blue-hover: #dceaff;
+  --color-hub-filter-surface: #f2f4f6;
+  --color-hub-filter-hover: #e5e8eb;
+  --color-hub-filter-blue: #1b64d9;
+  --color-hub-filter-blue-surface: #e8f3ff;
+  --color-hub-filter-blue-hover: #d6e8ff;
   /* 마감이 다가온 공고의 D-day */
   --color-hub-urgent: #d6336c;
+  /* 회색 바탕, 흰 카드, 카드 안의 옅은 글자와 색 칩 */
+  --color-hub-canvas: #f2f4f6;
+  --color-hub-card-hover: #f9fafb;
+  --color-hub-subtle: #6b7684;
+  --color-hub-blue-ink: #1b64d9;
+  --color-hub-urgent-surface: #ffeef3;
+  --color-hub-urgent-ink: #c2255c;
 }
 
 @utility hub-container {
-  @apply mx-auto w-full max-w-[74rem] px-5 sm:px-8;
+  @apply mx-auto w-full max-w-[74rem] px-4 sm:px-8;
 }
 
+/* 모든 화면의 회색 바탕. 내용은 그 위에 hub-card로 쌓는다. */
 @utility hub-page {
-  @apply bg-hub-bg text-hub-ink flex-1;
+  @apply bg-hub-canvas text-hub-ink flex-1;
   color-scheme: light;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
+/* 회색 바탕 위의 흰 카드. 테두리와 그림자 없이 모서리만 둥글다. */
+@utility hub-card {
+  @apply min-w-0 rounded-[1.25rem] bg-white sm:rounded-3xl;
+}
+
+/* 카드 안 목록의 한 줄. 넓은 화면에서는 줄마다 둥근 hover 배경이 생긴다. */
+@utility hub-card-row {
+  @apply sm:hover:bg-hub-card-hover py-3.5 focus-visible:-outline-offset-2 motion-safe:transition-colors sm:rounded-2xl sm:px-5 sm:py-4;
+}
+
+/* 링크 옆에 저장 버튼처럼 다른 동작이 있는 줄. 위아래 여백은 안쪽 링크가 갖는다. */
+@utility hub-row {
+  @apply sm:hover:bg-hub-card-hover sm:focus-within:bg-hub-card-hover motion-safe:transition-colors sm:rounded-2xl sm:px-5;
+}
+
+/* 카드 안쪽 여백. 목록 카드는 줄의 hover 배경이 들어가도록 SectionCard가 따로 정한다. */
+@utility hub-card-body {
+  @apply p-5 sm:p-8;
+}
+
+/* 화면의 첫 제목. 회색 바탕 위에 바로 놓는다. */
+@utility hub-page-heading {
+  @apply text-hub-ink text-[1.625rem] leading-[1.3] font-extrabold tracking-[-0.03em] sm:text-4xl sm:leading-[1.3];
+  text-wrap: balance;
+}
+
 @utility hub-catalog {
-  @apply grid min-w-0 gap-4 sm:gap-5;
-}
-
-@utility hub-catalog-search {
-  @apply w-full max-w-2xl;
-}
-
-@utility hub-catalog-results {
-  @apply min-w-0;
-}
-
-@utility hub-list-heading {
-  @apply flex flex-wrap items-baseline gap-2 py-3 text-xl font-bold tracking-tight;
+  @apply grid min-w-0 gap-3 sm:gap-4;
 }
 
 @utility hub-result-title {
@@ -100,7 +127,7 @@ body {
 }
 
 @utility hub-field {
-  @apply border-hub-control text-hub-ink disabled:bg-hub-row-hover disabled:text-hub-muted min-h-11 w-full min-w-0 rounded-md border bg-white px-3 text-base;
+  @apply bg-hub-filter-surface text-hub-ink disabled:text-hub-muted min-h-13 w-full min-w-0 rounded-xl border border-transparent px-4 text-base font-medium disabled:opacity-60;
 }
 
 /* 확인 화면에서 이번에 바뀐 답을 잠깐 짚어준다. */
@@ -156,34 +183,25 @@ body {
 }
 
 @utility hub-page-content {
-  @apply pt-7 pb-14 sm:pt-12 sm:pb-18;
-}
-
-@utility hub-page-heading {
-  @apply text-hub-ink text-[1.75rem] leading-tight font-bold tracking-[-0.035em] sm:text-4xl;
-  text-wrap: balance;
+  @apply pt-3 pb-10 sm:pt-11 sm:pb-14;
 }
 
 @utility hub-reading {
-  @apply mx-auto w-full max-w-[54rem] px-5 sm:px-8;
+  @apply mx-auto w-full max-w-[54rem] px-4 sm:px-8;
 }
 
 /* 왼쪽 목차와 본문. 좁은 화면에서는 hub-reading과 같다. */
 @utility hub-detail {
-  @apply mx-auto w-full max-w-[54rem] px-5 sm:px-8 lg:grid lg:max-w-[74rem] lg:grid-cols-[12.5rem_minmax(0,50rem)] lg:gap-12;
+  @apply mx-auto w-full max-w-[54rem] px-4 sm:px-8 lg:grid lg:max-w-[74rem] lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-4;
 }
 
 @utility hub-source-link {
   @apply text-hub-muted hover:text-hub-ink underline underline-offset-4;
 }
 
-/* 줄 목록. 줄의 hover 배경이 글자에 붙지 않게 목록을 양옆으로 0.75rem 넓히고, 줄은 hub-row로 같은 만큼 안쪽 여백을 줘서 글자는 제목과 맞춘다 */
+/* 카드 안의 줄 목록. 좁은 화면은 옅은 선으로, 넓은 화면은 hub-card-row의 여백과 hover로 줄을 나눈다. */
 @utility hub-results {
-  @apply divide-hub-line border-hub-line -mx-3 divide-y border-t;
-}
-
-@utility hub-row {
-  @apply px-3;
+  @apply divide-hub-canvas divide-y sm:divide-y-0;
 }
 
 @layer components {
@@ -194,6 +212,7 @@ body {
   }
 
   .hub-field::placeholder {
+    font-weight: 400;
     color: var(--color-muted-foreground);
     opacity: 1;
   }

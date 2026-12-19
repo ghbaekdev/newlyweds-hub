@@ -46,8 +46,9 @@ export default function HousingNoticesView({
   return (
     <main className="hub-page">
       <div className="hub-container hub-page-content">
-        <PageHeading title="주택 공고" description={housingNoticesDescription} />
-        <HousingKindTabs current={MyhomeKind.RENT} />
+        <PageHeading title="주택 공고" description={housingNoticesDescription}>
+          <HousingKindTabs current={MyhomeKind.RENT} />
+        </PageHeading>
         <HousingNoticeList
           notices={notices}
           hasConditions={hasConditions}

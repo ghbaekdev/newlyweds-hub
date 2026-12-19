@@ -24,6 +24,9 @@ const marriageOptions = [
   { value: MarriageStatusChoice.OTHER, label: '미혼' },
 ] as const;
 
+/** 질문 하나를 담는 흰 카드 */
+const cardClass = 'hub-card p-5 sm:p-7';
+
 export default function ConditionQuestionFields({ profile, questions }: Props) {
   const [marriageStatus, setMarriageStatus] = useState<MarriageStatus | ''>(
     profile?.marriage_status ?? '',
@@ -31,7 +34,7 @@ export default function ConditionQuestionFields({ profile, questions }: Props) {
   const partnered = hasPartner(marriageStatus || null);
 
   const marriageDate = (
-    <Label className="grid gap-1.5 text-sm font-medium">
+    <Label className="grid gap-2 text-[0.9375rem] font-semibold">
       혼인신고일
       <Input
         name="marriage_registered_on"
@@ -42,12 +45,14 @@ export default function ConditionQuestionFields({ profile, questions }: Props) {
   );
 
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-3">
       {questions.includes(ConditionStep.REGION) && (
-        <DesiredRegionFields initialRegions={profile?.desired_regions ?? []} />
+        <div className={cardClass}>
+          <DesiredRegionFields initialRegions={profile?.desired_regions ?? []} />
+        </div>
       )}
       {questions.includes(ConditionStep.MARRIAGE) && (
-        <div>
+        <div className={cardClass}>
           <ChoiceGroup
             label="어떤 상황인가요?"
             name="marriage_status"
@@ -66,29 +71,36 @@ export default function ConditionQuestionFields({ profile, questions }: Props) {
         </div>
       )}
       {!questions.includes(ConditionStep.MARRIAGE) &&
-        questions.includes(ConditionStep.MARRIAGE_DATE) &&
-        marriageDate}
+        questions.includes(ConditionStep.MARRIAGE_DATE) && (
+          <div className={cardClass}>{marriageDate}</div>
+        )}
       {questions.includes(ConditionStep.HOUSEHOLD) && (
-        <Label className="grid gap-1.5 text-sm font-medium">
-          가구원 수 (명)
-          <Input
-            name="household_size"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            placeholder="예: 2"
-            defaultValue={profile?.household_size ?? ''}
-          />
-        </Label>
+        <div className={cardClass}>
+          <Label className="grid gap-2 text-[0.9375rem] font-semibold">
+            가구원 수 (명)
+            <Input
+              name="household_size"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              placeholder="예: 2"
+              defaultValue={profile?.household_size ?? ''}
+            />
+          </Label>
+        </div>
       )}
       {questions.includes(ConditionStep.RESIDENCE) && (
-        <ResidenceFields person="applicant" label="본인 거주지" profile={profile} />
+        <div className={cardClass}>
+          <ResidenceFields person="applicant" label="본인 거주지" profile={profile} />
+        </div>
       )}
       {questions.includes(ConditionStep.PARTNER_RESIDENCE) && partnered && (
-        <ResidenceFields
-          person="partner"
-          label="배우자 또는 결혼 예정자 거주지"
-          profile={profile}
-        />
+        <div className={cardClass}>
+          <ResidenceFields
+            person="partner"
+            label="배우자 또는 결혼 예정자 거주지"
+            profile={profile}
+          />
+        </div>
       )}
       <HousingConditionFields
         initial={profile?.housing_conditions}

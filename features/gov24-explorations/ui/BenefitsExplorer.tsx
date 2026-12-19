@@ -20,6 +20,7 @@ import CatalogSearch from '@/shared/ui/CatalogSearch';
 import LoadError from '@/shared/ui/LoadError';
 import LoadingSkeleton from '@/shared/ui/LoadingSkeleton';
 import PageHeading from '@/shared/ui/PageHeading';
+import SectionCard from '@/shared/ui/SectionCard';
 import Select, { SelectItem } from '@/shared/ui/Select';
 
 import { useGov24Request } from '../model/useGov24Request';
@@ -50,10 +51,10 @@ export default function BenefitsExplorer() {
 
   return (
     <main className="hub-page">
-      <div className="hub-container hub-page-content">
+      <div className="hub-container hub-page-content sm:pt-6">
         <Link
           href="/benefits"
-          className="text-hub-muted -mt-2 mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold hover:underline"
+          className="text-hub-muted mb-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-[0.9375rem] font-semibold hover:underline"
         >
           <ArrowLeft size={16} aria-hidden="true" /> 지원 혜택
         </Link>
@@ -61,7 +62,7 @@ export default function BenefitsExplorer() {
           <Button
             onClick={retry}
             disabled={loading}
-            className="hover:bg-hub-row-hover inline-flex min-h-11 items-center gap-2 rounded-md px-2 text-sm font-semibold disabled:cursor-wait disabled:opacity-75"
+            className="hover:bg-hub-card-hover inline-flex min-h-11.5 cursor-pointer items-center gap-2 rounded-xl bg-white px-4 text-[0.9375rem] font-semibold disabled:cursor-wait disabled:opacity-75"
           >
             <RefreshCw
               size={16}
@@ -73,7 +74,7 @@ export default function BenefitsExplorer() {
         </PageHeading>
 
         {error && (
-          <div className="mb-6">
+          <div className="mb-3 sm:mb-4">
             <LoadError
               message={
                 data
@@ -86,13 +87,11 @@ export default function BenefitsExplorer() {
         )}
 
         {loading && !data && (
-          <div className="space-y-5">
-            <LoadingSkeleton label="보조금24 서비스 목록을 불러오는 중이에요." variant="catalog" />
-          </div>
+          <LoadingSkeleton label="보조금24 서비스 목록을 불러오는 중이에요." variant="catalog" />
         )}
 
         {data && (
-          <>
+          <div className="hub-catalog">
             <p role="status" className="sr-only">
               {loading
                 ? '서비스 목록을 갱신하는 중이에요.'
@@ -100,13 +99,15 @@ export default function BenefitsExplorer() {
                   ? `검색 결과 ${filtered.length}건`
                   : ''}
             </p>
-            <section aria-label="원본 서비스 검색" className="mb-5 grid gap-2">
+            <section
+              aria-label="원본 서비스 검색"
+              className="hub-card grid gap-3 p-4 sm:gap-4 sm:px-8 sm:py-6"
+            >
               <CatalogSearch
                 label="서비스명·기관·대상 검색"
                 value={query}
                 onValueChange={setQuery}
                 placeholder="서비스명·기관·대상 검색 (예: 서울, 전세)"
-                className="hub-catalog-search mb-2"
               />
               <div className="flex flex-wrap items-center gap-2">
                 {data.stats.byKeyword.map(([k, n]) => {
@@ -116,13 +117,13 @@ export default function BenefitsExplorer() {
                       key={k}
                       aria-pressed={on}
                       onClick={() => setKeywordOverrides((current) => ({ ...current, [k]: !on }))}
-                      className={`min-h-11 rounded-md px-3 py-1 text-sm ${
+                      className={`min-h-11 cursor-pointer rounded-[0.625rem] px-3.5 py-1 text-sm font-semibold ${
                         on
-                          ? 'bg-hub-filter-surface text-hub-ink hover:bg-hub-filter-hover font-semibold'
-                          : 'text-hub-muted hover:bg-hub-row-hover'
+                          ? 'bg-hub-filter-blue-surface text-hub-blue-ink hover:bg-hub-filter-blue-hover'
+                          : 'bg-hub-filter-surface text-hub-muted hover:bg-hub-filter-hover'
                       }`}
                     >
-                      {k} <span className="text-hub-muted tabular-nums">{n}</span>
+                      {k} <span className="font-medium tabular-nums opacity-80">{n}</span>
                     </Button>
                   );
                 })}
@@ -146,19 +147,18 @@ export default function BenefitsExplorer() {
               </div>
             </section>
 
-            <section aria-labelledby="raw-results">
-              <div className="hub-list-heading justify-between">
-                <h2 id="raw-results">
-                  서비스 목록{' '}
-                  <span className="text-hub-muted text-sm font-medium tabular-nums">
-                    {filtered.length.toLocaleString('ko-KR')}건
-                  </span>
-                </h2>
-                <p className="text-hub-muted text-sm font-normal tracking-normal">
+            <SectionCard
+              id="raw-results"
+              title="서비스 목록"
+              count={filtered.length}
+              unit="건"
+              action={
+                <p className="text-hub-subtle text-right text-[0.8125rem] sm:text-sm">
                   캐시 시각 {new Date(data.fetchedAt).toLocaleString('ko-KR')} · 조회수 순
                 </p>
-              </div>
-              <details>
+              }
+            >
+              <details className="sm:px-5">
                 <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">
                   매칭 통계 자세히
                 </summary>
@@ -183,7 +183,7 @@ export default function BenefitsExplorer() {
                   />
                 ))}
                 {filtered.length === 0 && (
-                  <li className="flex flex-wrap items-center justify-between gap-3 p-4">
+                  <li className="flex flex-wrap items-center justify-between gap-3 py-4 sm:px-5">
                     <p className="text-hub-muted text-sm">조건에 맞는 서비스가 없습니다.</p>
                     <Button
                       type="button"
@@ -199,11 +199,11 @@ export default function BenefitsExplorer() {
                   </li>
                 )}
               </ul>
-            </section>
-            {filtered.length > 300 && (
-              <p className="text-hub-muted mt-2 text-xs">상위 300건만 표시합니다.</p>
-            )}
-          </>
+              {filtered.length > 300 && (
+                <p className="text-hub-subtle py-3 text-sm sm:px-5">상위 300건만 표시합니다.</p>
+              )}
+            </SectionCard>
+          </div>
         )}
       </div>
     </main>
@@ -223,7 +223,7 @@ function ServiceRow({
   return (
     <li>
       <Button
-        className="group hub-row hover:bg-hub-row-hover grid min-h-11 w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 py-4 text-left focus-visible:-outline-offset-2"
+        className="group hub-row grid min-h-11 w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 py-4 text-left focus-visible:-outline-offset-2"
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={panelId}
@@ -251,7 +251,7 @@ function ServiceRow({
           ))}
         </span>
       </Button>
-      <div id={panelId} hidden={!open} className="hub-row">
+      <div id={panelId} hidden={!open} className="sm:px-5">
         {open && <ServiceDetail id={i.id} url={i.url} />}
       </div>
     </li>
@@ -260,8 +260,8 @@ function ServiceRow({
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <dt className="text-hub-muted text-sm">{label}</dt>
+    <div className="bg-hub-canvas rounded-2xl px-4 py-3">
+      <dt className="text-hub-subtle text-sm">{label}</dt>
       <dd className="mt-1 text-lg font-semibold tabular-nums">{value}</dd>
     </div>
   );
@@ -269,7 +269,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 function Breakdown({ title, rows }: { title: string; rows: [string, number][] }) {
   return (
-    <div className="border-hub-line border-t py-3 text-sm">
+    <div className="py-2 text-sm">
       <div className="text-hub-muted mb-2 text-xs">{title}</div>
       <ul className="space-y-0.5">
         {rows.slice(0, 6).map(([k, n]) => (
@@ -341,7 +341,7 @@ function ServiceDetail({ id, url }: { id: string; url: string }) {
           href={url}
           target="_blank"
           rel="noreferrer"
-          className="hub-source-link inline-flex min-h-11 items-center"
+          className="text-hub-blue-ink inline-flex min-h-11 items-center font-bold hover:underline"
         >
           보조금24에서 보기
         </a>

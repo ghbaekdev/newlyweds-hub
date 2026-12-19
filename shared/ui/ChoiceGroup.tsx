@@ -24,8 +24,8 @@ export default function ChoiceGroup<T extends string>({
 }: ChoiceGroupProps<T>) {
   const id = useId();
   return (
-    <div className="grid gap-1.5">
-      <p id={`${id}-label`} className="text-sm font-medium">
+    <div className="grid gap-2">
+      <p id={`${id}-label`} className="text-[0.9375rem] font-semibold">
         {label}
       </p>
       {hint && (
@@ -41,13 +41,13 @@ export default function ChoiceGroup<T extends string>({
         aria-describedby={hint ? `${id}-hint` : undefined}
         value={value}
         onValueChange={(next) => onValueChange(next as T | '')}
-        className="border-hub-control grid auto-cols-fr grid-flow-col gap-1 rounded-md border bg-white p-1"
+        className="grid auto-cols-fr grid-flow-col gap-2"
       >
         {options.map((option) => (
           <ToggleGroup.Item
             key={option.value}
             value={option.value}
-            className="data-[state=off]:hover:bg-hub-row-hover focus-visible:outline-ring data-[state=on]:text-hub-filter-blue relative min-h-11 cursor-pointer rounded-sm px-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed data-[state=on]:font-semibold"
+            className="bg-hub-filter-surface text-hub-muted data-[state=off]:hover:bg-hub-filter-hover focus-visible:outline-ring data-[state=on]:text-hub-blue-ink relative min-h-12 cursor-pointer rounded-xl px-1 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed data-[state=on]:font-bold sm:text-[0.9375rem]"
           >
             {option.value === value && (
               // layoutDependency: 위쪽 입력이 펼쳐져 묶음이 밀릴 때는 배경이 따로 움직이지 않는다.
@@ -55,7 +55,7 @@ export default function ChoiceGroup<T extends string>({
                 layoutId={`${id}-selected`}
                 layoutDependency={value}
                 aria-hidden="true"
-                className="bg-hub-filter-blue-surface absolute inset-0 rounded-sm"
+                className="bg-hub-filter-blue-surface absolute inset-0 rounded-xl shadow-[inset_0_0_0_2px_var(--color-primary)]"
               />
             )}
             <span className="relative">{option.label}</span>

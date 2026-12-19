@@ -26,15 +26,17 @@ export default function FilterPanel({
       <div
         className={cn(
           'flex flex-wrap',
-          compact ? 'items-center gap-1.5 sm:gap-2' : 'items-end gap-x-4 gap-y-2',
+          compact
+            ? 'items-center gap-2 lg:*:data-[slot=select-trigger]:w-full'
+            : 'items-end gap-x-4 gap-y-2',
         )}
       >
         {primaryFilters}
         <CollapsibleTrigger
           className={cn(
-            'group focus-visible:outline-ring inline-flex min-h-11 cursor-pointer items-center rounded-md text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2',
+            'group focus-visible:outline-ring inline-flex min-h-11 cursor-pointer items-center rounded-[0.625rem] text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2',
             compact
-              ? 'text-hub-muted hover:bg-hub-filter-surface data-[state=open]:bg-hub-filter-surface gap-1 px-1.5 sm:gap-1.5 sm:px-2.5'
+              ? 'text-hub-muted hover:bg-hub-filter-surface data-[state=open]:bg-hub-filter-surface gap-1 px-2.5 sm:gap-1.5 sm:px-3'
               : 'border-hub-control hover:bg-hub-row-hover gap-2 border px-3',
           )}
         >
@@ -57,7 +59,7 @@ export default function FilterPanel({
         forceMount
         className={cn(
           'border-hub-line data-[state=closed]:hidden',
-          compact ? 'mt-3 border-t pt-4' : 'mt-4 border-y py-4',
+          compact ? 'border-hub-canvas mt-4 border-t pt-4' : 'mt-4 border-y py-4',
         )}
       >
         {children}

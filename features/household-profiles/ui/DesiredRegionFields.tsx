@@ -30,7 +30,7 @@ export default function DesiredRegionFields({ initialRegions }: DesiredRegionFie
       <FieldLegend className="sr-only">희망 지역</FieldLegend>
       <div className="grid gap-3">
         <div className="grid min-w-0 auto-cols-fr grid-flow-col gap-3">
-          <Label className="grid gap-1.5 text-sm font-medium">
+          <Label className="grid gap-2 text-[0.9375rem] font-semibold">
             시·도
             <Select
               aria-label="시·도"
@@ -49,7 +49,7 @@ export default function DesiredRegionFields({ initialRegions }: DesiredRegionFie
             </Select>
           </Label>
           {districts.length > 0 && (
-            <Label className="grid gap-1.5 text-sm font-medium">
+            <Label className="grid gap-2 text-[0.9375rem] font-semibold">
               시·군
               <Select aria-label="시·군" value={district} onValueChange={setDistrict}>
                 <SelectItem value="">시·도 전체</SelectItem>
@@ -67,7 +67,7 @@ export default function DesiredRegionFields({ initialRegions }: DesiredRegionFie
           onClick={() => setSelected((current) => [...current, region])}
           disabled={!province || selected.includes(region)}
           variant="secondary"
-          className="disabled:text-hub-muted min-h-12 w-full rounded-xl px-3 text-sm font-semibold disabled:opacity-60"
+          className="disabled:text-hub-muted min-h-13 w-full rounded-xl px-3 font-semibold enabled:cursor-pointer disabled:opacity-60"
         >
           지역 추가
         </Button>
@@ -80,14 +80,14 @@ export default function DesiredRegionFields({ initialRegions }: DesiredRegionFie
             return (
               <li
                 key={region}
-                className="bg-hub-soft inline-flex items-center gap-2 rounded-md pl-3 text-sm"
+                className="bg-hub-filter-blue-surface text-hub-blue-ink inline-flex items-center gap-1 rounded-[0.625rem] pl-3.5 text-sm font-semibold"
               >
                 <input type="hidden" name="desired_regions" value={region} />
                 {label}
                 <Button
                   type="button"
                   aria-label={`${label} 삭제`}
-                  className="hover:bg-hub-line min-h-11 min-w-11 rounded-r-md text-base"
+                  className="hover:bg-hub-filter-blue-hover min-h-11 min-w-11 cursor-pointer rounded-r-[0.625rem] text-base"
                   onClick={() =>
                     setSelected((current) => current.filter((value) => value !== region))
                   }

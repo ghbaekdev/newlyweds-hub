@@ -30,6 +30,8 @@
  */
 @custom-variant map-screen (body:has([data-map-screen]:not([style*='display: none'])) &);
 @custom-variant own-screen (body:has(:is([data-app-screen], [data-map-screen]):not([style*='display: none'])) &);
+/* 노트북처럼 세로가 짧은 화면. 한 화면에 다 담기도록 여백을 줄일 때 쓴다. */
+@custom-variant short (@media (max-height: 760px));
 
 /* 좁은 화면 아래에 붙는 공통 탭(SiteNavigation)이 가리는 높이. 탭이 없는 화면에서는 0이다. */
 :root {

@@ -59,17 +59,17 @@ export default function LoginView({ next, issue }: LoginViewProps) {
         </Link>
       </header>
       <section className="mx-auto w-full max-w-md pt-2">
-        <div className="bg-hub-filter-blue-surface text-primary grid size-14 place-items-center rounded-2xl">
+        <div className="bg-hub-filter-blue-surface text-primary short:hidden grid size-14 place-items-center rounded-2xl">
           <House aria-hidden="true" className="size-7" />
         </div>
-        <h1 className="mt-5 px-1 text-[1.75rem] leading-[1.3] font-extrabold tracking-[-0.03em]">
+        <h1 className="short:mt-0 mt-5 px-1 text-[1.75rem] leading-[1.3] font-extrabold tracking-[-0.03em]">
           {loginHeadline.map((line) => (
             <span key={line} className="block">
               {line}
             </span>
           ))}
         </h1>
-        <ul className="hub-card mt-6 grid gap-5 p-5 sm:p-7">
+        <ul className="hub-card short:mt-4 short:gap-3.5 short:sm:p-5 mt-6 grid gap-5 p-5 sm:p-7">
           {loginPerks.map(({ icon: Icon, title, description }) => (
             <li key={title} className="grid grid-cols-[2.75rem_1fr] items-center gap-3.5">
               <span className="bg-hub-filter-blue-surface text-primary grid size-11 place-items-center rounded-[0.875rem]">
@@ -83,7 +83,7 @@ export default function LoginView({ next, issue }: LoginViewProps) {
           ))}
         </ul>
       </section>
-      <div className="bg-hub-canvas sticky bottom-0 mx-auto mt-auto grid w-full max-w-md gap-2 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="bg-hub-canvas short:pt-4 sticky bottom-0 mx-auto mt-auto grid w-full max-w-md gap-2 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {message && (
           <p
             role="status"
@@ -93,28 +93,31 @@ export default function LoginView({ next, issue }: LoginViewProps) {
             {message}
           </p>
         )}
-        <form method="post" action="/auth/kakao">
-          <input type="hidden" name="next" value={next} />
-          <Button
-            type="submit"
-            className="flex min-h-[3.375rem] w-full cursor-pointer items-center justify-center gap-2 rounded-[0.875rem] bg-[#fee500] px-4 font-semibold text-black/85 hover:bg-[#f1d900]"
-          >
-            <KakaoSymbol className="size-[1.125rem]" />
-            카카오 로그인
-          </Button>
-        </form>
-        {/* 네이버 로그인 검수가 끝나면 다시 켠다. 검수 전에는 등록된 아이디만 로그인된다.
-        <form method="post" action="/auth/naver">
-          <input type="hidden" name="next" value={next} />
-          <Button
-            type="submit"
-            className="flex min-h-[3.375rem] w-full cursor-pointer items-center justify-center gap-2 rounded-[0.875rem] bg-[#03c75a] px-4 font-semibold text-white hover:bg-[#02b350]"
-          >
-            <NaverSymbol className="size-4" />
-            네이버 로그인
-          </Button>
-        </form>
-        */}
+        {/* 세로가 짧고 폭이 넉넉하면 로그인 버튼을 한 줄에 나란히 놓는다. */}
+        <div className="short:sm:auto-cols-fr short:sm:grid-flow-col grid gap-2">
+          <form method="post" action="/auth/kakao">
+            <input type="hidden" name="next" value={next} />
+            <Button
+              type="submit"
+              className="flex min-h-[3.375rem] w-full cursor-pointer items-center justify-center gap-2 rounded-[0.875rem] bg-[#fee500] px-4 font-semibold text-black/85 hover:bg-[#f1d900]"
+            >
+              <KakaoSymbol className="size-[1.125rem]" />
+              카카오 로그인
+            </Button>
+          </form>
+          {/* 네이버 로그인 검수가 끝나면 다시 켠다. 검수 전에는 등록된 아이디만 로그인된다.
+          <form method="post" action="/auth/naver">
+            <input type="hidden" name="next" value={next} />
+            <Button
+              type="submit"
+              className="flex min-h-[3.375rem] w-full cursor-pointer items-center justify-center gap-2 rounded-[0.875rem] bg-[#03c75a] px-4 font-semibold text-white hover:bg-[#02b350]"
+            >
+              <NaverSymbol className="size-4" />
+              네이버 로그인
+            </Button>
+          </form>
+          */}
+        </div>
         <Link
           href={backPath}
           className="text-hub-muted hover:text-hub-ink flex min-h-11 items-center justify-center text-sm font-medium"
